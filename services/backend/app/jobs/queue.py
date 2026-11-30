@@ -11,6 +11,7 @@ Key ideas:
 * Handlers must be idempotent, because a crash after doing work but before saving "succeeded"
   means the work will run again.
 """
+
 import json
 import random
 import uuid
@@ -63,8 +64,15 @@ def enqueue(
     With a dedupe_key, enqueuing the same work twice returns the existing job id."""
     stmt = (
         pg_insert(Job)
-        .values(kind=kind, payload=payload, owner_id=owner_id, priority=priority,
-                dedupe_key=dedupe_key, max_attempts=max_attempts, progress={})
+        .values(
+            kind=kind,
+            payload=payload,
+            owner_id=owner_id,
+            priority=priority,
+            dedupe_key=dedupe_key,
+            max_attempts=max_attempts,
+            progress={},
+        )
         .on_conflict_do_nothing(index_elements=["dedupe_key"])
         .returning(Job.id)
     )
@@ -117,8 +125,10 @@ def claim() -> ClaimedJob | None:
 def _guarded_update(job: ClaimedJob, sql: str, **params: Any) -> bool:
     """Only the worker holding the current attempt may change the row."""
     with SessionLocal() as db:
-        result = db.execute(text(sql + " WHERE id = :id AND attempts = :attempts AND status = 'running'"),
-                            {"id": job.id, "attempts": job.attempts, **params})
+        result = db.execute(
+            text(sql + " WHERE id = :id AND attempts = :attempts AND status = 'running'"),
+            {"id": job.id, "attempts": job.attempts, **params},
+        )
         db.commit()
         return result.rowcount == 1
 
@@ -132,8 +142,12 @@ def heartbeat(job: ClaimedJob, progress: dict[str, Any] | None = None) -> bool:
                         progress = COALESCE(CAST(:progress AS jsonb), progress)
                     WHERE id = :id AND attempts = :attempts AND status = 'running'
                     RETURNING cancel_requested"""),
-            {"id": job.id, "attempts": job.attempts, "lease": get_settings().job_lease_seconds,
-             "progress": None if progress is None else json.dumps(progress)},
+            {
+                "id": job.id,
+                "attempts": job.attempts,
+                "lease": get_settings().job_lease_seconds,
+                "progress": None if progress is None else json.dumps(progress),
+            },
         ).first()
         db.commit()
     if row is None:
@@ -142,8 +156,11 @@ def heartbeat(job: ClaimedJob, progress: dict[str, Any] | None = None) -> bool:
 
 
 def complete(job: ClaimedJob, result: dict[str, Any]) -> bool:
-    return _guarded_update(job, "UPDATE jobs SET status = 'succeeded', result = CAST(:result AS jsonb), "
-                                "lease_expires_at = NULL, updated_at = now()", result=json.dumps(result))
+    return _guarded_update(
+        job,
+        "UPDATE jobs SET status = 'succeeded', result = CAST(:result AS jsonb), lease_expires_at = NULL, updated_at = now()",
+        result=json.dumps(result),
+    )
 
 
 def mark_cancelled(job: ClaimedJob) -> bool:
@@ -153,23 +170,36 @@ def mark_cancelled(job: ClaimedJob) -> bool:
 def fail(job: ClaimedJob, code: str, detail: str, retryable: bool, retry_after_s: int | None = None) -> str:
     """Retryable failures back off exponentially with jitter; others (or exhausted ones) fail for good."""
     if retryable and job.attempts < job.max_attempts:
-        delay = retry_after_s or min(600, 5 * 2 ** job.attempts) + random.uniform(0, 3)
-        _guarded_update(job, "UPDATE jobs SET status = 'retry_wait', error_code = :code, error_detail = :detail, "
-                             "run_after = now() + make_interval(secs => :delay), lease_expires_at = NULL, "
-                             "updated_at = now()", code=code, detail=detail[:2000], delay=delay)
+        delay = retry_after_s or min(600, 5 * 2**job.attempts) + random.uniform(0, 3)
+        _guarded_update(
+            job,
+            "UPDATE jobs SET status = 'retry_wait', error_code = :code, error_detail = :detail, "
+            "run_after = now() + make_interval(secs => :delay), lease_expires_at = NULL, "
+            "updated_at = now()",
+            code=code,
+            detail=detail[:2000],
+            delay=delay,
+        )
         return "retry_wait"
-    _guarded_update(job, "UPDATE jobs SET status = 'failed', error_code = :code, error_detail = :detail, "
-                         "lease_expires_at = NULL, updated_at = now()", code=code, detail=detail[:2000])
+    _guarded_update(
+        job,
+        "UPDATE jobs SET status = 'failed', error_code = :code, error_detail = :detail, "
+        "lease_expires_at = NULL, updated_at = now()",
+        code=code,
+        detail=detail[:2000],
+    )
     return "failed"
 
 
 def fail_exhausted_leases() -> int:
     """Jobs whose lease expired on their LAST attempt would otherwise be reclaimed forever."""
     with SessionLocal() as db:
-        result = db.execute(text("""UPDATE jobs SET status = 'failed', error_code = 'LEASE_EXPIRED',
+        result = db.execute(
+            text("""UPDATE jobs SET status = 'failed', error_code = 'LEASE_EXPIRED',
                                         lease_expires_at = NULL, updated_at = now()
                                     WHERE status = 'running' AND lease_expires_at < now()
-                                      AND attempts >= max_attempts"""))
+                                      AND attempts >= max_attempts""")
+        )
         db.commit()
         return result.rowcount
 
