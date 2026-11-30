@@ -1,0 +1,63 @@
+# Operations runbook
+
+Real values for the live deployment. Never write secret values here (passwords, connection strings, tokens).
+
+## Services (free plans)
+| Service | Platform | Name | URL / region | Plan |
+|---|---|---|---|---|
+| Frontend | Vercel | chess-lab | https://chess-lab-lilac.vercel.app (global CDN) | Hobby (free) |
+| API (+ worker thread from P6.10) | Render web service (Docker) | chesslab-api | https://chesslab-6kf0.onrender.com (Singapore) | Free |
+| Database | Neon | chesslab, branch `production` | ap-southeast-1 (Singapore), direct (non-pooled) connection | Free, Postgres 18 |
+
+Settings that are not in code:
+- Render: Root Directory `services/backend`, Dockerfile Path `./Dockerfile`, Docker Command `sh start.sh`, Health Check Path `/health/ready`. `render.yaml` records the same settings.
+- Vercel: Root Directory `apps/web`, framework Vite. Headers and SPA rewrite are in `apps/web/vercel.json`.
+- Deploy branch: `main` on both Render and Vercel. (During P5 both temporarily deployed `srikanth_dev`.)
+
+Free-plan behaviour:
+- The API sleeps after ~15 minutes without requests; the next request waits up to ~1 minute.
+- Neon suspends after 5 idle minutes; the first query afterwards takes a moment.
+- No uptime pinger: it would keep Neon awake and use up its 100 compute-hours per month.
+
+## Environment variables (names only)
+API (Render):
+- Set now: DATABASE_URL (Neon direct string), ALLOWED_ORIGINS (Vercel URL + http://localhost:5180), ENVIRONMENT=production, RUN_WORKER_IN_API=true (takes effect from P6.10), ENGINE_HASH_MB, WORKER_POLL_SECONDS.
+- Defaults used for now (set when needed): ENGINE_THREADS, ANALYSIS_DEPTH, ANALYSIS_TIME_S, PROVIDER_USER_AGENT, LOG_LEVEL.
+
+Frontend (Vercel): VITE_API_BASE_URL (the Render API URL). It is read at build time, so redeploy after changing it.
+
+When the Vercel or Render URL changes, update ALLOWED_ORIGINS on Render and `connect-src` in `apps/web/vercel.json`.
+
+## Routine commands
+- Migrate: automatic, in the API's start command (`sh start.sh`: `alembic upgrade head`, then uvicorn). From a laptop: `DATABASE_URL="$NEON_URL" uv run alembic upgrade head`.
+- Seed puzzles (from a laptop; Render free has no Shell): `DATABASE_URL="$NEON_URL" uv run python -m app.seed puzzles ../../data/puzzles_subset.csv` (idempotent).
+- Cleanup: automatic hourly in the API's worker thread while it is awake (from P6). Manual: `DATABASE_URL="$NEON_URL" uv run python -m app.cleanup`.
+- Queue health: paste `ops/queue_stats.sql` into Neon's SQL Editor (from P13).
+- Set NEON_URL without leaving it in shell history: `read -rsp 'Neon connection string: ' NEON_URL; echo`.
+- Restart the API: Render, chesslab-api, Manual Deploy, Restart service.
+
+## Checks
+- `https://chesslab-6kf0.onrender.com/health/live`: the process is up.
+- `https://chesslab-6kf0.onrender.com/health/ready`: the process can reach the database.
+- The site at https://chess-lab-lilac.vercel.app loads, Play works against Stockfish, and a deep link such as `/methodology` loads (not a 404).
+
+## Incidents
+- API down: check Render events and logs; compare /health/live with /health/ready; if a deploy just happened, roll back to the previous deploy. A first response of up to ~1 minute after idle is normal.
+- Jobs stuck (from P6): check the Render log for 'in-process worker started' and that RUN_WORKER_IN_API=true; run query 5 in queue_stats.sql. Restarting the API restarts the worker; leases recover within 60 s.
+- Neon compute quota used up: something kept the API awake (a pinger, a browser tab left polling). Remove it; the quota resets monthly.
+- Browser shows a CORS error: the page's origin is missing from ALLOWED_ORIGINS on Render.
+- Browser shows a CSP error: the API URL is missing from `connect-src` in `apps/web/vercel.json`.
+- Provider outage (from P7): imports retry with backoff; PGN upload and the demo keep working.
+- A secret leaked: reset it at the provider (Neon: Roles, reset password), update the Render variable, restart the API.
+
+## Backups and restore (tested on: not yet, see P13)
+Neon free restores only the last 6 hours. Our own backup: `pg_dump` from a laptop with the `postgres:18` image (it must not be older than the server), restore into a scratch container, compare row counts.
+Write the exact commands used and the counts compared here.
+
+## Measured capacity (not yet measured, see P13)
+Engine reply p95 (browser), analysis per game p50/p95 on Render Free, API memory during a 100-game import (512 MB limit), games per hour.
+
+## Release record
+| Date | Git revision | Pipeline | Engine | Dataset | Notes |
+|---|---|---|---|---|---|
+| 2026-11-30 | tag `checkpoint-a` | none yet (P6) | browser: Stockfish 19 lite single-thread; API image: Stockfish 15.1 | none yet | Checkpoint A: first public deployment; Play works against the browser engine; Review not live until P6. |
