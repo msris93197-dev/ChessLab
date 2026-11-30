@@ -2,7 +2,6 @@
 
 Every value that differs between your laptop and production lives here, never hard-coded elsewhere.
 """
-
 from functools import lru_cache
 
 from pydantic import field_validator
@@ -33,6 +32,8 @@ class Settings(BaseSettings):
     # Queue
     job_lease_seconds: int = 60
     worker_poll_seconds: float = 1.0
+    # Free hosting (added in P6.10): Render has no free background workers, so the API can work the queue itself.
+    run_worker_in_api: bool = False
 
     # Optional LLM rewording (stretch phase S3)
     llm_rewording_enabled: bool = False
@@ -45,9 +46,9 @@ class Settings(BaseSettings):
     def use_psycopg_driver(cls, v: str) -> str:
         # Render/Heroku give "postgres://" or "postgresql://"; SQLAlchemy needs to know the driver.
         if v.startswith("postgres://"):
-            v = "postgresql://" + v[len("postgres://") :]
+            v = "postgresql://" + v[len("postgres://"):]
         if v.startswith("postgresql://"):
-            v = "postgresql+psycopg://" + v[len("postgresql://") :]
+            v = "postgresql+psycopg://" + v[len("postgresql://"):]
         return v
 
     @property

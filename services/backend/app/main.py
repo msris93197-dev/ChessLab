@@ -1,5 +1,4 @@
 """API entry point:  uvicorn app.main:app --reload"""
-
 import logging
 
 from fastapi import Depends, FastAPI
@@ -12,11 +11,13 @@ from app.api import games, imports, jobs, me, practice, progress, review, sessio
 from app.config import get_settings
 from app.db import get_db
 from app.errors import ApiError, api_error_handler, unhandled_error_handler, validation_error_handler
+from app.inprocess_worker import lifespan  # added in P6.10 (free hosting); leave it out until then
 
 settings = get_settings()
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
-app = FastAPI(title="ChessLab API", version="0.1.0")
+# lifespan starts the in-process worker thread when RUN_WORKER_IN_API=true (Render free plan); added in P6.10.
+app = FastAPI(title="ChessLab API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
