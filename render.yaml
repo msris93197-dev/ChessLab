@@ -1,0 +1,33 @@
+# Render Blueprint (Infrastructure as Code) for ChessLab's FREE setup: one web service, nothing else.
+# - The database is on Neon (Render's free Postgres is deleted 30 days after it is created).
+# - Render has no free background workers or pre-deploy commands, so this service runs the migrations
+#   at start-up and also works the job queue (RUN_WORKER_IN_API=true, from P6).
+# Free-plan limits change over time: check render.com/docs/free before applying.
+services:
+  - type: web
+    name: chesslab-api
+    runtime: docker
+    plan: free                 # sleeps after ~15 min without requests; the next one waits ~1 min
+    region: singapore          # use the Render region nearest your Neon region
+    branch: main
+    rootDir: services/backend
+    dockerfilePath: ./Dockerfile
+    dockerCommand: sh start.sh   # runs migrations, then uvicorn on $PORT (services/backend/start.sh)
+    healthCheckPath: /health/ready
+    envVars:
+      - key: DATABASE_URL
+        sync: false            # Neon DIRECT connection string (...?sslmode=require); never commit it
+      - key: ALLOWED_ORIGINS
+        sync: false            # https://your-app.vercel.app (exact origin, no trailing slash)
+      - key: ENVIRONMENT
+        value: production
+      - key: RUN_WORKER_IN_API
+        value: "true"         # the job worker runs as a thread inside this service
+      - key: ENGINE_THREADS
+        value: "1"
+      - key: ENGINE_HASH_MB
+        value: "16"           # free instances have 512 MB in total (API + Stockfish)
+      - key: WORKER_POLL_SECONDS
+        value: "2"
+      - key: PROVIDER_USER_AGENT
+        sync: false
