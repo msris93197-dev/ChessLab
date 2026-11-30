@@ -1,4 +1,5 @@
 """PGN parsing and validation. Uploaded text is untrusted: bound it, replay it, reject what is not standard chess."""
+
 import hashlib
 import io
 from collections.abc import Iterator
