@@ -1,8 +1,14 @@
 """End-to-end API behaviour against a real database.
 
-P3.15 adds the first two tests. The rest of the manual's test_api.py (games, jobs, practice,
-delete-my-data) is added in the later phases that build those features.
+P3.15 added the first two tests; P6.07 adds the games, jobs and queue tests. The rest of the manual's
+test_api.py (the review check, practice and delete-my-data) is added in the phases that build those features.
 """
+
+import threading
+
+from app.jobs import queue
+
+GAME = '[White "me"]\n[Black "Stockfish"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n'
 
 
 def test_health(client):
@@ -11,7 +17,70 @@ def test_health(client):
 
 
 def test_private_routes_need_a_token(client):
-    # /v1/me is the only private route in P3. Switch this to /v1/games once P6 adds the games router.
-    response = client.get("/v1/me")
+    response = client.get("/v1/games")
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "AUTH_REQUIRED"
+
+
+def test_save_game_is_idempotent_and_queues_one_job(client, auth):
+    headers = auth()
+    body = {"pgn": GAME, "player_color": "white"}
+    first = client.post("/v1/games", json=body, headers=headers).json()
+    second = client.post("/v1/games", json=body, headers=headers).json()  # double click
+    assert first == second
+    assert len(client.get("/v1/games", headers=headers).json()) == 1
+
+
+def test_illegal_pgn_is_rejected(client, auth):
+    response = client.post("/v1/games", json={"pgn": "1. e4 e5 2. Ke3 *", "player_color": "white"}, headers=auth())
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_PGN"
+
+
+def test_other_guests_cannot_read_my_game(client, auth):
+    alice, bob = auth(), auth()
+    created = client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=alice).json()
+    assert client.get(f"/v1/games/{created['game_id']}", headers=bob).status_code == 404
+    assert client.get(f"/v1/jobs/{created['analysis_job_id']}", headers=bob).status_code == 404
+    # P10 adds: alice CAN read /v1/games/{id}/review (200) once the review router exists.
+
+
+def test_two_workers_never_claim_the_same_job():
+    from app.db import SessionLocal
+
+    with SessionLocal() as db:
+        for i in range(30):
+            queue.enqueue(db, kind="noop", payload={"i": i})
+        db.commit()
+    claimed: list[int] = []
+    lock = threading.Lock()
+
+    def worker():
+        while (job := queue.claim()) is not None:
+            with lock:
+                claimed.append(job.id)
+
+    threads = [threading.Thread(target=worker) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(claimed) == 30
+    assert len(set(claimed)) == 30  # SKIP LOCKED: no job delivered twice
+
+
+def test_stale_worker_cannot_overwrite(client, auth):
+    headers = auth()
+    client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=headers)
+    job = queue.claim()
+    stale = queue.ClaimedJob(**{**job.__dict__, "attempts": job.attempts - 1})
+    assert queue.complete(stale, {"x": 1}) is False
+    assert queue.complete(job, {"x": 1}) is True
+
+
+def test_cancel_queued_job(client, auth):
+    headers = auth()
+    created = client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=headers).json()
+    response = client.post(f"/v1/jobs/{created['analysis_job_id']}/cancel", headers=headers)
+    assert response.json() == {"status": "cancelled"}
+    assert queue.claim() is None

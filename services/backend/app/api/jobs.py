@@ -36,8 +36,16 @@ def _owned_job(db: Session, job_id: int, visitor: Visitor) -> Job:
 def read_job(job_id: int, visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)) -> JobOut:
     job = _owned_job(db, job_id, visitor)
     # error_detail may contain internals; only the stable code goes to the browser.
-    return JobOut(id=job.id, kind=job.kind, status=job.status, attempts=job.attempts, progress=job.progress or {},
-                  error_code=job.error_code, run_after=job.run_after, updated_at=job.updated_at)
+    return JobOut(
+        id=job.id,
+        kind=job.kind,
+        status=job.status,
+        attempts=job.attempts,
+        progress=job.progress or {},
+        error_code=job.error_code,
+        run_after=job.run_after,
+        updated_at=job.updated_at,
+    )
 
 
 @router.post("/{job_id}/cancel")
