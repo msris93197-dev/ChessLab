@@ -5,6 +5,7 @@ On SIGTERM (Render sends it on deploys) it finishes the current job and exits;
 if it is killed mid-job, the lease expires and another worker picks the job up again.
 On Render's free plan there is no separate worker service: app/inprocess_worker.py runs this loop inside the API.
 """
+
 import logging
 import signal
 import time
@@ -49,8 +50,14 @@ def run_one(job: queue.ClaimedJob) -> None:
     except Exception as exc:  # unknown bug: retry a few times, then fail visibly
         log.exception("job %s crashed", job.id)
         outcome = queue.fail(job, "INTERNAL", repr(exc), retryable=True)
-    log.info("job=%s kind=%s attempt=%s outcome=%s duration_ms=%d",
-             job.id, job.kind, job.attempts, outcome, (time.monotonic() - started) * 1000)
+    log.info(
+        "job=%s kind=%s attempt=%s outcome=%s duration_ms=%d",
+        job.id,
+        job.kind,
+        job.attempts,
+        outcome,
+        (time.monotonic() - started) * 1000,
+    )
 
 
 def main() -> None:

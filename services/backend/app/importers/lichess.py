@@ -3,6 +3,7 @@
 Lichess asks clients to make ONE request at a time and to wait a full minute after a 429.
 The response is NDJSON (one JSON object per line), streamed, so we can stop early.
 """
+
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass

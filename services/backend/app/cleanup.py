@@ -3,6 +3,7 @@
 * Deletes guests whose sliding 30-day expiry has passed (ON DELETE CASCADE removes their data).
 * Marks practice sessions left open for 2+ days as abandoned (they never update ratings).
 """
+
 import logging
 from datetime import datetime, timedelta, timezone
 
