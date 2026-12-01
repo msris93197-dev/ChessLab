@@ -1,4 +1,5 @@
 """Job handlers. Each one must be IDEMPOTENT: running it twice gives the same final state."""
+
 import time
 import uuid
 from collections.abc import Callable
@@ -48,8 +49,9 @@ def handle_analyze_game(job: ClaimedJob) -> dict:
         game = db.get(Game, game_id)
         if game is None:
             return {"skipped": "game_deleted"}
-        run = db.scalar(select(AnalysisRun).where(AnalysisRun.game_id == game_id,
-                                                  AnalysisRun.pipeline_version == PIPELINE_VERSION))
+        run = db.scalar(
+            select(AnalysisRun).where(AnalysisRun.game_id == game_id, AnalysisRun.pipeline_version == PIPELINE_VERSION)
+        )
         if run is not None and run.state in ("succeeded", "partial"):
             return {"skipped": "already_analyzed", "analysis_run_id": str(run.id)}  # idempotent
         if run is None:
@@ -70,8 +72,9 @@ def handle_analyze_game(job: ClaimedJob) -> dict:
         return True
 
     try:
-        result = analyze_game(parsed.initial_fen, parsed.moves_uci, player_color, ev, should_continue,
-                              get_settings().max_candidates_per_position)
+        result = analyze_game(
+            parsed.initial_fen, parsed.moves_uci, player_color, ev, should_continue, get_settings().max_candidates_per_position
+        )
     except EngineUnavailable as exc:
         raise RetryableError("ENGINE_UNAVAILABLE", str(exc)) from exc
 
@@ -80,11 +83,18 @@ def handle_analyze_game(job: ClaimedJob) -> dict:
         db.execute(delete(TacticalEvidence).where(TacticalEvidence.analysis_run_id == run_id))
         for record in result.findings:
             db.add(TacticalEvidence(analysis_run_id=run_id, game_id=game_id, **record))
-        db.execute(update(AnalysisRun).where(AnalysisRun.id == run_id).values(
-            state="succeeded" if result.complete else "partial",
-            engine_name=ev.name, limits=ev.limits,
-            positions_total=result.positions_total, positions_analyzed=result.positions_analyzed,
-            finished_at=datetime.now(timezone.utc)))
+        db.execute(
+            update(AnalysisRun)
+            .where(AnalysisRun.id == run_id)
+            .values(
+                state="succeeded" if result.complete else "partial",
+                engine_name=ev.name,
+                limits=ev.limits,
+                positions_total=result.positions_total,
+                positions_analyzed=result.positions_analyzed,
+                finished_at=datetime.now(timezone.utc),
+            )
+        )
         db.commit()
     return {"analysis_run_id": str(run_id), "findings": len(result.findings)}
 
@@ -116,23 +126,48 @@ def handle_import_lichess(job: ClaimedJob) -> dict:
             else:
                 eligible += 1
                 game_id = db.scalar(
-                    pg_insert(Game).values(
-                        id=uuid.uuid4(), owner_id=owner_id, import_id=import_id, source="lichess",
-                        source_game_id=game.source_game_id, player_color=game.player_color,
-                        white_name=parsed.white, black_name=parsed.black, result=parsed.result,
-                        pgn=parsed.pgn, initial_fen=parsed.initial_fen, ply_count=parsed.ply_count,
-                        time_control=game.time_control, played_at=game.played_at)
-                    .on_conflict_do_nothing(constraint="uq_game_source").returning(Game.id))
+                    pg_insert(Game)
+                    .values(
+                        id=uuid.uuid4(),
+                        owner_id=owner_id,
+                        import_id=import_id,
+                        source="lichess",
+                        source_game_id=game.source_game_id,
+                        player_color=game.player_color,
+                        white_name=parsed.white,
+                        black_name=parsed.black,
+                        result=parsed.result,
+                        pgn=parsed.pgn,
+                        initial_fen=parsed.initial_fen,
+                        ply_count=parsed.ply_count,
+                        time_control=game.time_control,
+                        played_at=game.played_at,
+                    )
+                    .on_conflict_do_nothing(constraint="uq_game_source")
+                    .returning(Game.id)
+                )
                 if game_id is not None:  # None = we already had this game (re-import or retry)
-                    enqueue(db, kind="analyze_game", payload={"game_id": str(game_id)}, owner_id=owner_id,
-                            priority=0, dedupe_key=f"analyze:{game_id}:{PIPELINE_VERSION}")
+                    enqueue(
+                        db,
+                        kind="analyze_game",
+                        payload={"game_id": str(game_id)},
+                        owner_id=owner_id,
+                        priority=0,
+                        dedupe_key=f"analyze:{game_id}:{PIPELINE_VERSION}",
+                    )
             if fetched % 10 == 0:
-                db.execute(update(ImportRun).where(ImportRun.id == import_id).values(
-                    fetched=fetched, eligible=eligible, excluded=excluded))
+                db.execute(
+                    update(ImportRun)
+                    .where(ImportRun.id == import_id)
+                    .values(fetched=fetched, eligible=eligible, excluded=excluded)
+                )
                 db.commit()  # analysis of the first games can start while we keep downloading
                 beat({"fetched": fetched})
-        db.execute(update(ImportRun).where(ImportRun.id == import_id).values(
-            fetched=fetched, eligible=eligible, excluded=excluded, state="succeeded"))
+        db.execute(
+            update(ImportRun)
+            .where(ImportRun.id == import_id)
+            .values(fetched=fetched, eligible=eligible, excluded=excluded, state="succeeded")
+        )
         db.commit()
     return {"fetched": fetched, "eligible": eligible, "excluded": excluded}
 
