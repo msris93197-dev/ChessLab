@@ -1,0 +1,55 @@
+"""Deterministic explanations: every word is filled from verified evidence fields. No free text, no guessing."""
+
+EXPLANATION_VERSION = "fork-template-v1"
+
+
+def move_label(ply: int) -> str:
+    """ply 0 -> '1.', ply 1 -> '1...', ply 2 -> '2.'"""
+    number = ply // 2 + 1
+    return f"{number}." if ply % 2 == 0 else f"{number}..."
+
+
+def move_phrase(ply: int) -> str:
+    """ply 0 -> 'move 1 (White)', ply 1 -> 'move 1 (Black)'"""
+    return f"move {ply // 2 + 1} ({'White' if ply % 2 == 0 else 'Black'})"
+
+
+def join_targets(targets: list[dict]) -> str:
+    parts = [f"{t['piece']} on {t['square']}" for t in targets]
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def gain_text(material_gain: int, mate: int | None) -> str:
+    if mate is not None and mate > 0:
+        return f"forces checkmate in {mate}"
+    pawns = "pawn" if material_gain == 1 else "pawns"
+    return f"wins about {material_gain} {pawns} of material"
+
+
+def explain_fork(
+    *,
+    ply: int,
+    candidate_san: str,
+    actual_san: str,
+    targets: list[dict],
+    line_san: list[str],
+    material_gain: int,
+    mate: int | None,
+    depth: int,
+) -> str:
+    reply = line_san[1] if len(line_san) > 1 else None
+    continuation = " ".join(line_san[2:6])
+    sentences = [
+        f"On {move_phrase(ply)}, the knight move {candidate_san} was available.",
+        f"It attacks the {join_targets(targets)} at the same time.",
+    ]
+    if reply:
+        follow = f", then {continuation}" if continuation else ""
+        sentences.append(f"After the strongest reply found, {reply}{follow}, it {gain_text(material_gain, mate)}.")
+    else:
+        sentences.append(f"It {gain_text(material_gain, mate)}.")
+    sentences.append(f"You played {actual_san} instead.")
+    sentences.append(f"(Best line found at search depth {depth}; this is strong evidence, not a mathematical proof.)")
+    return " ".join(sentences)

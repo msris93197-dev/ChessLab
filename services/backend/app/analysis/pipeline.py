@@ -2,6 +2,7 @@
 
 Pure logic: no database, no HTTP. The worker handler feeds it a game and an evaluator and saves the output.
 """
+
 from collections.abc import Callable
 from dataclasses import dataclass, field
 

@@ -4,6 +4,7 @@ import chess
 
 from app.analysis.engine import MoveEval
 from app.analysis.forks import knight_fork_candidates
+from app.analysis.pipeline import analyze_game
 from app.analysis.verify import verify_fork
 
 
@@ -90,3 +91,20 @@ def test_illegal_engine_line_is_rejected():
     # Pretend the engine sent garbage: after Nc7+ Black is in check, so ...Ra1 is not legal
     evaluator = FakeEvaluator({(board.fen(), "d5c7"): MoveEval(cp=500, mate=None, pv=moves("d5c7", "a8a1"))})
     assert verify_fork(board, candidate, MoveEval(0, None, []), evaluator) is None
+
+
+def test_pipeline_records_one_finding_with_explanation():
+    board = chess.Board(FORK_KING_ROOK)
+    evaluator = FakeEvaluator({(board.fen(), "d5c7"): MoveEval(cp=500, mate=None, pv=moves("d5c7", "e8d7", "c7a8"))})
+    result = analyze_game(FORK_KING_ROOK, ["e1e2", "e8d8"], "white", evaluator)
+    assert result.complete and result.positions_analyzed == 1
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert finding["candidate_san"] == "Nc7+"
+    assert finding["actual_san"] == "Ke2"
+    assert "Nc7+" in finding["explanation"] and "rook on a8" in finding["explanation"]
+
+
+def test_pipeline_stops_when_cancelled():
+    result = analyze_game(FORK_KING_ROOK, ["e1e2", "e8d8"], "white", FakeEvaluator({}), should_continue=lambda d, t: False)
+    assert result.complete is False
