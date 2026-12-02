@@ -84,3 +84,28 @@ P2 shows that the capture does not have to be made by the knight. P3 and P6 chec
 | N6 | `r3k3/5p1p/6p1/1N6/8/6P1/5PKP/8 w - - 0 1`, move played: **Nc7+** | Same position as P1, but the player found the fork. Nothing was missed. |
 
 Out-of-scope example: `r5k1/6pp/8/8/8/1B6/5PPP/6K1 w - - 0 1`, where Bd5+ forks Kg8 and Ra8. It is a real fork, but by a bishop, so it is not reported. Note: the Stockfish 15.1 build in the API image crashes (segmentation fault) when searching this position to depth 16.
+
+## 8. Hand review (P8.12, `forks-v1`)
+
+Reviewed on 2026-12-02. The 10 findings came from local Compose runs over 675 imported games: 275 mostly DrNykterstein games, 200 `maia1` games and 200 `maia5` games (Lichess's human-like Maia bots). Each finding was re-checked with Stockfish 15.1 at depth 22 (the pipeline uses depth 14), comparing the fork with the move actually played. Scores are in pawns, from the moving side's point of view.
+
+| # | Game, ply | FEN before | Played | Fork, targets | Depth 22: played vs fork | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | [2WzTqTeg](https://lichess.org/2WzTqTeg), 36 | `r1b1r1k1/5p1p/p5p1/3Np2n/7q/3BQ3/PPP2PPP/3RR1K1 w - - 2 19` | Nb6 | Nc7: Ra8, Re8 | +2.54 vs +4.26 | Correct: wins the exchange (Nxa8). |
+| 2 | [WjOZJ4sD](https://lichess.org/WjOZJ4sD), 67 | `7r/p4n2/1p2kPp1/2p1n1P1/P3P3/2P5/1PKR4/6R1 b - - 6 34` | ...Rh5 | ...Nf3: Rd2, Rg1 | +1.93 vs +4.70 | Correct: wins the exchange (...Nxg1). |
+| 3 | [Jc5BJwDG](https://lichess.org/Jc5BJwDG), 152 | `7Q/8/5K2/5N2/8/8/2q3k1/8 w - - 3 77` | Qg7+ | Ne3+: Kg2, Qc2 | +0.07 vs mate in 12 | Correct: wins the queen. |
+| 4 | [Jc5BJwDG](https://lichess.org/Jc5BJwDG), 154 | `8/6Q1/5K2/5N2/8/8/2q5/5k2 w - - 5 78` | Qg6 | Ne3+: Kf1, Qc2 | 0.00 vs mate in 10 | Correct: wins the queen. |
+| 5 | [Jc5BJwDG](https://lichess.org/Jc5BJwDG), 156 | `8/8/5KQ1/5N2/8/8/6q1/5k2 w - - 7 79` | Kg7 | Ne3+: Kf1, Qg2 | −0.31 vs mate in 11 | Correct: wins the queen. |
+| 6 | [ln8lcvaA](https://lichess.org/ln8lcvaA), 50 | `4r1k1/4pp1p/2p3p1/p1P5/r3Nb2/7P/2P2P2/3RR1K1 w - - 0 26` | Nc3 | Nf6+: Kg8, Re8 | −4.53 vs −0.13 | Correct: wins the exchange back; a losing position becomes equal. |
+| 7 | [ln8lcvaA](https://lichess.org/ln8lcvaA), 54 | `4r1k1/4pp1p/2p3pb/p1P5/2r1N3/7P/2P2P2/3RR1K1 w - - 4 28` | c3 | Nd6: Rc4, Re8 | −4.62 vs +3.52 | Correct: wins a rook. |
+| 8 | [zBDM2hvF](https://lichess.org/zBDM2hvF), 31 | `r4r2/ppp1ppk1/4b1p1/6Pn/3RP3/2N5/PPP5/2K2BNR b - - 0 16` | ...Rad8 | ...Ng3: Rh1, undefended Bf1 | −3.74 vs 0.00 | Correct: wins the exchange; a losing position becomes equal. |
+| 9 | [0b427FI1](https://lichess.org/0b427FI1), 20 | `r2qk2r/pb1nbppp/1pp1p3/3n2B1/3PN3/3B1N2/PPP1QPPP/2KR3R w kq - 6 11` | Bxe7 | Nd6+: Ke8, undefended Bb7 | +0.57 vs +2.49 | Correct: wins the bishop on b7. |
+| 10 | [dTif4lPB](https://lichess.org/dTif4lPB), 19 | `r1b1k1nr/pp3ppp/4p3/3pP3/1q1n4/1P3N2/P2Q1PPP/RN2KB1R b KQkq - 1 10` | ...Nxf3+ | ...Nc2+: Ke1, Ra1 | +2.05 vs +4.39 | Correct: wins the exchange (...Nxa1). |
+
+Result: 10 of 10 correct, no false positives, so no rule or threshold change and `PIPELINE_VERSION` stays `forks-v1`.
+
+Decisions:
+- Findings 3 to 5 are the same idea (Ne3+ forking king and queen) missed on three turns in a row. Because the king or queen stood on a different square each time, the dedupe rule in section 5 keeps them as three findings. We keep that: each turn was a separate chance, and a separate mistake.
+- Findings 6 and 8 do not win the game; they turn a lost position into an equal one. They still count, because the rule is "clearly better than the move played", not "winning".
+
+Observed rate: missed knight forks are rare. 2 findings per 200 `maia5` games, 3 per 200 `maia1` games, and 5 in the 275 mostly DrNykterstein games. Most games will show no finding, which is expected.
