@@ -42,7 +42,8 @@ def test_other_guests_cannot_read_my_game(client, auth):
     created = client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=alice).json()
     assert client.get(f"/v1/games/{created['game_id']}", headers=bob).status_code == 404
     assert client.get(f"/v1/jobs/{created['analysis_job_id']}", headers=bob).status_code == 404
-    # P10 adds: alice CAN read /v1/games/{id}/review (200) once the review router exists.
+    assert client.get(f"/v1/games/{created['game_id']}/review", headers=bob).status_code == 404
+    assert client.get(f"/v1/games/{created['game_id']}/review", headers=alice).status_code == 200
 
 
 def test_two_workers_never_claim_the_same_job():
