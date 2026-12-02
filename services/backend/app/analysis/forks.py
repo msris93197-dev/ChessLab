@@ -4,6 +4,7 @@ A candidate is only geometry: "this knight move attacks two or more worthwhile t
 It is deliberately generous. Whether the fork actually WORKS is decided later, in verify.py,
 because geometry cannot see a capturable knight, a counter-check, or a defended target.
 """
+
 from dataclasses import dataclass
 
 import chess
