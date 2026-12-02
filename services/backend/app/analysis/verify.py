@@ -7,6 +7,7 @@ All three must hold:
   3. Missed: the candidate scores >= MISS_THRESHOLD_CP better than the move actually played,
      both measured from the same side's point of view with the same search limits.
 """
+
 from dataclasses import dataclass
 
 import chess
