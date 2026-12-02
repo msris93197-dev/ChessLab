@@ -1,0 +1,76 @@
+{
+  "game_id": "00000000-0000-0000-0000-000000000000",
+  "pgn": "[Event \"ChessLab sample game (engine self-play)\"]\n[Site \"ChessLab\"]\n[Date \"2026.12.02\"]\n[Round \"-\"]\n[White \"Sample White (Stockfish, low strength)\"]\n[Black \"Sample Black (Stockfish, low strength)\"]\n[Result \"0-1\"]\n\n1. a3 e5 2. e3 d5 3. d4 exd4 4. Nf3 h6 5. exd4 Bf5 6. c4 Nc6 7. c5 a6 8. Be2 g5\n9. O-O Nf6 10. Ne5 Bg7 11. Qa4 O-O 12. Rd1 Nxe5 13. dxe5 Nd7 14. Rxd5 Qe8 15.\nQd1 c6 16. Rd4 Nxc5 17. a4 Bxe5 18. Bc4 Bxd4 19. Qxd4 Qe1+ 20. Bf1 Qxc1 21. b4\nNb3 22. Nd2 Nxd4 23. Rxc1 Rfd8 24. Rc4 Ne6 25. h4 b5 26. hxg5 bxc4 27. Nxc4\nRab8 28. Ne5 Rxb4 29. g4 Bg6 30. Nxg6 fxg6 31. Bxa6 Rxa4 32. gxh6 Rxa6 33. Kg2\nRa3 34. g5 Nf4+ 35. Kf1 Rd1# 0-1",
+  "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "player_color": "white",
+  "analysis_state": "succeeded",
+  "pipeline_version": "forks-v1",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "positions_total": 35,
+  "positions_analyzed": 35,
+  "findings": [
+    {
+      "id": "dc1c6296-b508-420b-aebb-484b186dfae6",
+      "ply": 56,
+      "concept": "knight_fork",
+      "kind": "missed_opportunity",
+      "fen_before": "3r2k1/5p2/p1p1n2p/4NbP1/Pr6/8/5PP1/5BK1 w - - 0 29",
+      "actual_uci": "g2g4",
+      "actual_san": "g4",
+      "candidate_uci": "e5c6",
+      "candidate_san": "Nxc6",
+      "targets": [
+        {
+          "square": "b4",
+          "piece": "rook"
+        },
+        {
+          "square": "d8",
+          "piece": "rook"
+        }
+      ],
+      "line_uci": [
+        "e5c6",
+        "b4b1",
+        "c6d8",
+        "h6g5",
+        "f2f4",
+        "e6d8",
+        "g1f2",
+        "b1f1",
+        "f2f1",
+        "d8b7"
+      ],
+      "line_san": [
+        "Nxc6",
+        "Rb1",
+        "Nxd8",
+        "hxg5",
+        "f4",
+        "Nxd8",
+        "Kf2",
+        "Rxf1+",
+        "Kxf1",
+        "Nb7"
+      ],
+      "cp_actual": -765,
+      "cp_candidate": -573,
+      "mate_candidate": null,
+      "material_gain": 4,
+      "engine_limits": {
+        "depth": 14,
+        "time_s": 0.5,
+        "threads": 1,
+        "hash_mb": 32
+      },
+      "explanation_version": "fork-template-v1",
+      "explanation": "On move 29 (White), the knight move Nxc6 was available. It attacks the rook on b4 and rook on d8 at the same time. After the strongest reply found, Rb1, then Nxd8 hxg5 f4 Nxd8, it wins about 4 pawns of material. You played g4 instead. (Best line found at search depth 14; this is strong evidence, not a mathematical proof.)"
+    }
+  ]
+}
