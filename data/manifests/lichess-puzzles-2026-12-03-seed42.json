@@ -1,0 +1,28 @@
+{
+  "dataset_version": "lichess-puzzles-2026-12-03-seed42",
+  "source": "https://database.lichess.org/#puzzles",
+  "license": "CC0",
+  "input_file": "lichess_db_puzzle.csv.zst",
+  "rows_scanned": 6217718,
+  "rows_written": 3982,
+  "filters": {
+    "per_concept": 2000,
+    "min_plays": 300,
+    "max_deviation": 90,
+    "min_popularity": 80,
+    "seed": 42
+  },
+  "counts": {
+    "knight_fork": {
+      "practice": 1623,
+      "eval": 179,
+      "assessment": 189
+    },
+    "hanging_piece": {
+      "assessment": 182,
+      "eval": 198,
+      "practice": 1611
+    }
+  },
+  "sha256": "66972efa392797e55fccf43471fc1a1967dd5986b1252a93a141b68587629834"
+}
