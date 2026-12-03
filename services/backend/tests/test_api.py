@@ -85,3 +85,23 @@ def test_cancel_queued_job(client, auth):
     response = client.post(f"/v1/jobs/{created['analysis_job_id']}/cancel", headers=headers)
     assert response.json() == {"status": "cancelled"}
     assert queue.claim() is None
+
+
+def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
+    headers = auth()
+    session = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=headers).json()
+    assert "solution_uci" not in session  # the answer is never sent to the browser
+    sid = session["session_id"]
+    first = client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": "d5c7"}, headers=headers).json()
+    assert first["outcome"] == "correct" and first["opponent_reply_uci"] == "e8d7"
+    final = client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": "c7a8"}, headers=headers).json()
+    assert final["outcome"] == "solved" and final["first_try_success"] is True
+    again = client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": "c7a8"}, headers=headers)
+    assert again.status_code == 409  # resubmitting cannot inflate the rating
+    # P11.05 replaces this database check with GET /v1/progress.
+    from app.db import SessionLocal
+    from app.models import ConceptRating
+
+    with SessionLocal() as db:
+        ratings = db.query(ConceptRating).all()
+    assert len(ratings) == 1 and ratings[0].attempts == 1
