@@ -2,6 +2,7 @@
 
 Running it twice must not create duplicates (ON CONFLICT DO NOTHING on the primary key).
 """
+
 import csv
 import json
 import sys
@@ -19,14 +20,24 @@ def seed_puzzles(path: str) -> int:
     with open(path, newline="", encoding="utf-8") as fh, SessionLocal() as db:
         batch = []
         for row in csv.DictReader(fh):
-            batch.append({
-                "id": row["id"], "source_fen": row["source_fen"], "setup_uci": row["setup_uci"],
-                "playable_fen": row["playable_fen"], "solution_uci": json.loads(row["solution_uci"]),
-                "rating": int(row["rating"]), "rating_deviation": int(row["rating_deviation"]),
-                "popularity": int(row["popularity"]), "nb_plays": int(row["nb_plays"]),
-                "themes": json.loads(row["themes"]), "concept": row["concept"], "pool": row["pool"],
-                "game_url": row["game_url"], "dataset_version": row["dataset_version"],
-            })
+            batch.append(
+                {
+                    "id": row["id"],
+                    "source_fen": row["source_fen"],
+                    "setup_uci": row["setup_uci"],
+                    "playable_fen": row["playable_fen"],
+                    "solution_uci": json.loads(row["solution_uci"]),
+                    "rating": int(row["rating"]),
+                    "rating_deviation": int(row["rating_deviation"]),
+                    "popularity": int(row["popularity"]),
+                    "nb_plays": int(row["nb_plays"]),
+                    "themes": json.loads(row["themes"]),
+                    "concept": row["concept"],
+                    "pool": row["pool"],
+                    "game_url": row["game_url"],
+                    "dataset_version": row["dataset_version"],
+                }
+            )
             if len(batch) >= BATCH:
                 inserted += _flush(db, batch)
                 batch = []
