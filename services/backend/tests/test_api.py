@@ -105,3 +105,14 @@ def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
     with SessionLocal() as db:
         ratings = db.query(ConceptRating).all()
     assert len(ratings) == 1 and ratings[0].attempts == 1
+
+
+def test_simultaneous_practice_starts_do_not_crash(client, auth, fork_puzzle):
+    """Regression test: React StrictMode fires the start request twice at the same moment."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    headers = auth()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        codes = list(pool.map(lambda _: client.post("/v1/practice/sessions", json={}, headers=headers).status_code, range(4)))
+    assert set(codes) <= {201, 404}  # 404 = only one test puzzle exists and it is already taken
+    assert 500 not in codes
