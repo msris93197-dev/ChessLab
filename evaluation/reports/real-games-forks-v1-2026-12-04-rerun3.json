@@ -1,0 +1,38 @@
+{
+  "task": "missed_knight_fork_in_real_games",
+  "labels": "/evaluation/labels/real_positions_v1.csv",
+  "n": 200,
+  "tp": 8,
+  "fp": 0,
+  "fn": 1,
+  "tn": 191,
+  "precision": 1.0,
+  "precision_95ci": [
+    0.6755843804891231,
+    1.0
+  ],
+  "recall": 0.8888888888888888,
+  "recall_95ci": [
+    0.5649937852319399,
+    0.9801096286728695
+  ],
+  "f1": 0.9411764705882353,
+  "errors": [
+    {
+      "position_id": "RP-109",
+      "predicted": false,
+      "label": true,
+      "notes": "Nc7 forks Ra8 and Re8; Nxe8 wins the exchange. Engine-checked."
+    }
+  ],
+  "pipeline_version": "forks-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-04"
+}

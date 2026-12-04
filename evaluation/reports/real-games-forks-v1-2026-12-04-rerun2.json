@@ -1,0 +1,44 @@
+{
+  "task": "missed_knight_fork_in_real_games",
+  "labels": "/evaluation/labels/real_positions_v1.csv",
+  "n": 200,
+  "tp": 8,
+  "fp": 1,
+  "fn": 1,
+  "tn": 190,
+  "precision": 0.8888888888888888,
+  "precision_95ci": [
+    0.5649937852319399,
+    0.9801096286728695
+  ],
+  "recall": 0.8888888888888888,
+  "recall_95ci": [
+    0.5649937852319399,
+    0.9801096286728695
+  ],
+  "f1": 0.8888888888888888,
+  "errors": [
+    {
+      "position_id": "RP-012",
+      "predicted": false,
+      "label": true,
+      "notes": "Nf6+ forks Kg8 and Re8; Nxe8 wins the exchange back (a lost position becomes equal). Engine-checked."
+    },
+    {
+      "position_id": "RP-192",
+      "predicted": true,
+      "label": false,
+      "notes": "Nd6+ forks Ke8 and undefended Bb7 and Nxb7 wins the bishop (about 2 pawns better than Bxe7), but in the engine line the knight is given back later (Na5 bxa5), so the net material gain over the line is 0: unsure whether it meets the 2-point rule. Engine-checked."
+    }
+  ],
+  "pipeline_version": "forks-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-04"
+}
