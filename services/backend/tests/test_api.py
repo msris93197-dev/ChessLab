@@ -116,3 +116,22 @@ def test_simultaneous_practice_starts_do_not_crash(client, auth, fork_puzzle):
         codes = list(pool.map(lambda _: client.post("/v1/practice/sessions", json={}, headers=headers).status_code, range(4)))
     assert set(codes) <= {201, 404}  # 404 = only one test puzzle exists and it is already taken
     assert 500 not in codes
+
+
+def test_selector_logs_why_it_chose_the_puzzle(client, auth, fork_puzzle):
+    import uuid
+
+    from app.db import SessionLocal
+    from app.models import PracticeSession
+
+    headers = auth()
+    sid = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=headers).json()["session_id"]
+    with SessionLocal() as db:
+        s = db.get(PracticeSession, uuid.UUID(sid))
+    assert s.rating_before == 1500.0  # a new player starts at the default rating
+    assert 0.0 < s.predicted_p < 1.0
+    assert s.selection_reason.startswith(("target_p70_window", "explore_p50_window"))
+    assert s.model_version == "elo-v1"
+    # The only test puzzle is in the practice pool: assessment mode must not use it.
+    blind = client.post("/v1/practice/sessions", json={"mode": "assessment"}, headers=headers)
+    assert blind.status_code == 404 and blind.json()["error"]["code"] == "NO_PUZZLE_AVAILABLE"
