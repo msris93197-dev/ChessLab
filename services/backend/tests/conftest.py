@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
+from app import ratelimit
 from app.db import Base, engine
 from app.main import app
 from app.models import Puzzle
@@ -37,6 +38,7 @@ def schema():
 
 @pytest.fixture(autouse=True)
 def clean_tables():
+    ratelimit._hits.clear()  # every test starts with a fresh rate-limit window (10 guests a minute per IP)
     yield
     with engine.begin() as conn:
         names = ", ".join(t.name for t in reversed(Base.metadata.sorted_tables))

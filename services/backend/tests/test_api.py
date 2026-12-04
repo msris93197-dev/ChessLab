@@ -171,3 +171,21 @@ def test_assessment_never_reveals_the_concept(client, auth):
         assert "knight" not in moved.text.lower()
     progress = client.get("/v1/progress", headers=headers).json()["concepts"][0]
     assert progress["assessment"]["attempts"] == 1 and progress["practice"]["attempts"] == 0
+
+
+def test_delete_my_data(client, auth):
+    from sqlalchemy import func, select
+
+    from app.db import SessionLocal
+    from app.models import Game, Job, Visitor
+
+    headers, other = auth(), auth()
+    client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=headers)
+    client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=other)
+    assert client.delete("/v1/me/data", headers=headers).status_code == 204
+    assert client.get("/v1/games", headers=headers).status_code == 401  # the token no longer works
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Visitor)) == 1  # only the other guest is left
+        assert db.scalar(select(func.count()).select_from(Game)) == 1
+        assert db.scalar(select(func.count()).select_from(Job)) == 1  # my queued analysis job is gone with me
+    assert len(client.get("/v1/games", headers=other).json()) == 1  # other guests are untouched
