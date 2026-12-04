@@ -36,6 +36,24 @@ When the Vercel or Render URL changes, update ALLOWED_ORIGINS on Render and `con
 - Set NEON_URL without leaving it in shell history: `read -rsp 'Neon connection string: ' NEON_URL; echo`.
 - Restart the API: Render, chesslab-api, Manual Deploy, Restart service.
 
+## Logs and queue monitoring (checked on 2026-12-04)
+**No secrets in logs.** Searched the Render logs (chesslab-api > Logs) for `Bearer`, `postgresql://`, `npg_` and `password`: no matches. The local Compose logs (`docker compose logs api worker`, 612 lines) have no matches either; there `postgres` appears only in Alembic's harmless `Context impl PostgresqlImpl` line. Tokens travel only in the Authorization header, which is never logged; the database URL is never printed.
+Repeat this check after any change to logging or error handling.
+
+**Queue stats** (`ops/queue_stats.sql`): run after every big import.
+- Local: `docker compose exec -T db psql -U chesslab -d chesslab < ops/queue_stats.sql`
+- Production: paste the file into Neon's SQL Editor (Render's free plan has no Shell). Neon shows each query's result in its own tab (`1: SELECT 2` = 2 rows; a tab with no number returned no rows).
+
+| | Local (2026-12-04) | Production (2026-12-04) |
+| --- | --- | --- |
+| Jobs by state | analyze_game succeeded 957; import_lichess succeeded 7, cancelled 4 | analyze_game succeeded 100; import_lichess succeeded 5 |
+| Waiting jobs | none | none |
+| analyze_game p50 / p95, last 24 h | 0.85 s / 1.7 s (n = 8) | no analyses in the last 24 h |
+| Failures | none | none |
+| Expired leases | none | none |
+
+What to do: queued jobs waiting more than a few minutes, or rows in query 5, mean the worker is not running (see Incidents, "Jobs stuck"); failures in query 4 show which error code to fix first.
+
 ## Checks
 - `https://chesslab-6kf0.onrender.com/health/live`: the process is up.
 - `https://chesslab-6kf0.onrender.com/health/ready`: the process can reach the database.
