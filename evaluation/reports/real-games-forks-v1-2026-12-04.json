@@ -1,0 +1,44 @@
+{
+  "task": "missed_knight_fork_in_real_games",
+  "labels": "/evaluation/labels/real_positions_v1.csv",
+  "n": 200,
+  "tp": 7,
+  "fp": 0,
+  "fn": 2,
+  "tn": 191,
+  "precision": 1.0,
+  "precision_95ci": [
+    0.6456611570247934,
+    1.0
+  ],
+  "recall": 0.7777777777777778,
+  "recall_95ci": [
+    0.4525833436728054,
+    0.9367762376877727
+  ],
+  "f1": 0.8750000000000001,
+  "errors": [
+    {
+      "position_id": "RP-012",
+      "predicted": false,
+      "label": true,
+      "notes": "Nf6+ forks Kg8 and Re8; Nxe8 wins the exchange back (a lost position becomes equal). Engine-checked."
+    },
+    {
+      "position_id": "RP-116",
+      "predicted": false,
+      "label": true,
+      "notes": "...Ng3 forks Rh1 and undefended Bf1; ...Nxh1 wins the exchange (a lost position becomes equal). Engine-checked."
+    }
+  ],
+  "pipeline_version": "forks-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-04"
+}

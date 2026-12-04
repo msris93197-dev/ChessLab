@@ -43,8 +43,11 @@ class StockfishEvaluator:
     def _get(self) -> chess.engine.SimpleEngine:
         if self._engine is None:
             try:
-                self._engine = chess.engine.SimpleEngine.popen_uci(self.path, timeout=15)
-            except (FileNotFoundError, chess.engine.EngineError) as exc:
+                # Stockfish can take longer to answer its initial UCI handshake
+                # in a resource-constrained Compose worker than it does in the
+                # long-running API/worker containers.
+                self._engine = chess.engine.SimpleEngine.popen_uci(self.path, timeout=60)
+            except (FileNotFoundError, chess.engine.EngineError, TimeoutError) as exc:
                 raise EngineUnavailable(str(exc)) from exc
             self._engine.configure({"Threads": self.threads, "Hash": self.hash_mb})
             self.name = self._engine.id.get("name", "stockfish")
