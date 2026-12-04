@@ -1,16 +1,24 @@
 import { cn } from "../../lib/cn";
 
-// A 2x2 board square with a knight's L traced across it. Decorative: the name always sits beside it.
+/** Knight silhouette with a knight's-move "circuit trace" (two squares joined by an L). Decorative:
+ *  the name always sits beside it. The same drawing, with fixed colours, is public/favicon.svg. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-8 shrink-0", className)}>
-      <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--color-card)" stroke="var(--color-line)" />
-      <rect x="6" y="6" width="10" height="10" rx="1.5" fill="var(--color-brand-500)" />
-      <rect x="16" y="16" width="10" height="10" rx="1.5" fill="var(--color-brand-500)" />
-      <rect x="16" y="6" width="10" height="10" rx="1.5" fill="var(--color-brand-50)" />
-      <rect x="6" y="16" width="10" height="10" rx="1.5" fill="var(--color-brand-50)" />
-      <path d="M11 11 V21 H21" fill="none" stroke="var(--color-accent-500)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="21" cy="21" r="2.4" fill="var(--color-accent-500)" />
+    <svg viewBox="115 60 445 570" aria-hidden="true" className={cn("h-9 w-auto shrink-0", className)}>
+      <path
+        fill="var(--color-brand-600)"
+        fillRule="evenodd"
+        d="M305 68 C350 80 375 100 390 118 C480 135 545 210 550 330 C552 400 505 430 480 480 C470 505 478 525 490 537
+           L155 537 C170 460 230 380 320 320 C360 295 385 275 393 252 C370 290 320 310 260 312 C235 312 220 322 205 338
+           C190 352 168 355 150 340 C128 320 128 295 150 275 L270 168 C285 156 300 146 312 138 Z
+           M270 205 C285 202 305 192 318 180 C320 200 308 216 292 216 C282 216 274 212 270 205 Z"
+      />
+      <path fill="var(--color-brand-600)" d="M123 592 C123 570 133 557 152 557 L498 557 C515 557 525 570 525 592 L525 626 L123 626 Z" />
+      <g fill="var(--color-brand-300)">
+        <rect x="447" y="316" width="64" height="62" rx="4" />
+        <rect x="292" y="460" width="64" height="62" rx="4" />
+      </g>
+      <path d="M450 347 L370 347 C342 347 324 365 324 393 L324 462" fill="none" stroke="var(--color-brand-300)" strokeWidth="22" />
     </svg>
   );
 }

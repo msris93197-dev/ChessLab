@@ -24,9 +24,9 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
       <Container className="flex items-center gap-6 py-3">
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-ink no-underline hover:text-ink">
+        <Link to="/" aria-label="ChessLab home" className="flex items-center gap-2.5 text-ink no-underline hover:text-ink">
           <BrandMark />
-          <span>Chess<span className="text-brand-400">Lab</span></span>
+          <span className="text-xl font-extrabold tracking-tight">ChessLab</span>
         </Link>
         <span className="hidden font-mono text-[11px] tracking-[0.16em] text-muted uppercase lg:inline">tactics laboratory</span>
       </Container>
