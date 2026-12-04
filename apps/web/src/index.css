@@ -2,29 +2,29 @@
 
 /* ChessLab design tokens. Component styling follows the TomiRen system (cards, buttons, inputs,
    focus ring, Inter + Newsreader); the palette is a dark "lab" theme of its own:
-   graphite surfaces, a sage-green signal colour for actions, sand for highlights. */
+   graphite surfaces, a oscilloscope-cyan signal colour for actions, sand for highlights. */
 @theme {
-  --color-brand-50: #1a2419;
-  --color-brand-100: #223021;
-  --color-brand-300: #a9c4a3;
-  --color-brand-400: #8fb489;
-  --color-brand-500: #6f9a69;
-  --color-brand-600: #5d8558;
-  --color-brand-700: #4b6c47;
+  --color-brand-50: #10262a;
+  --color-brand-100: #163238;
+  --color-brand-300: #a8e6ee;
+  --color-brand-400: #6fd3e0;
+  --color-brand-500: #3dbacb;
+  --color-brand-600: #2b9aaa;
+  --color-brand-700: #217885;
   --color-accent-300: #f0cfa6;
   --color-accent-500: #d3af8b;
   --color-accent-700: #9a7650;
-  --color-surface: #0d1112;
-  --color-panel: #12181a;
-  --color-card: #161d20;
-  --color-raised: #1c2427;
-  --color-ink: #e6ebe8;
-  --color-muted: #8f9b96;
-  --color-line: #263033;
+  --color-surface: #0e0f13;
+  --color-panel: #13151b;
+  --color-card: #171a21;
+  --color-raised: #1d2029;
+  --color-ink: #e7e8ee;
+  --color-muted: #9096a6;
+  --color-line: #282c37;
   --color-danger: #e0735f;
   --color-success: #84c27c;
-  --color-board-light: #d9dfd3;
-  --color-board-dark: #6f8a6b;
+  --color-board-light: #dde6e8;
+  --color-board-dark: #6c949b;
 
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;

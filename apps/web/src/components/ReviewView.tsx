@@ -85,12 +85,12 @@ export function ReviewView({ review }: { review: Review }) {
           <ol className="flex flex-col gap-2">
             {review.findings.map((f) => (
               <li key={f.id} className={cn("rounded-lg border transition-colors",
-                f === active ? "border-brand-600 bg-brand-50/60" : "border-line bg-panel")}>
+                f.id === active?.id ? "border-brand-600 bg-brand-50/60" : "border-line bg-panel")}>
                 <button className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-sm" onClick={() => selectFinding(f)}>
-                  <Crosshair aria-hidden="true" className={cn("size-4 shrink-0", f === active ? "text-brand-400" : "text-muted")} />
+                  <Crosshair aria-hidden="true" className={cn("size-4 shrink-0", f.id === active?.id ? "text-brand-400" : "text-muted")} />
                   <span className="font-medium">Move {Math.floor(f.ply / 2) + 1}: missed {f.candidate_san}</span>
                 </button>
-                {f === active && (
+                {f.id === active?.id && (
                   <div className="border-t border-line px-3 pt-3 pb-3.5">
                     <p className="text-sm leading-relaxed">{f.explanation}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-1">
