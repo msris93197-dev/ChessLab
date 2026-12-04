@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     session_ttl_days: int = 30
 
     # Engine / analysis budgets (resource controls, not accuracy guarantees)
-    stockfish_path: str = "stockfish"
+    stockfish_path: str = "/usr/games/stockfish"
     engine_threads: int = 1
     engine_hash_mb: int = 32
     analysis_depth: int = 14
