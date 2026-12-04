@@ -165,6 +165,9 @@ def hint(session_id: uuid.UUID, visitor: Visitor = Depends(current_visitor), db:
     s = _owned(db, session_id, visitor)
     if s.state != "active":
         raise ApiError(409, "SESSION_FINISHED", "This exercise is already finished.")
+    if s.mode == "assessment":
+        # Even the first hint names the concept, which would turn a blind test into labelled practice.
+        raise ApiError(409, "NO_HINTS_IN_ASSESSMENT", "Hints are not available in a blind test.")
     puzzle = db.get(Puzzle, s.puzzle_id)
     level = min(s.hints_used + 1, MAX_HINT_LEVEL)
     s.hints_used = level

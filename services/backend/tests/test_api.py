@@ -131,3 +131,43 @@ def test_selector_logs_why_it_chose_the_puzzle(client, auth, fork_puzzle):
     # The only test puzzle is in the practice pool: assessment mode must not use it.
     blind = client.post("/v1/practice/sessions", json={"mode": "assessment"}, headers=headers)
     assert blind.status_code == 404 and blind.json()["error"]["code"] == "NO_PUZZLE_AVAILABLE"
+
+
+def test_assessment_never_reveals_the_concept(client, auth):
+    from app.db import SessionLocal
+    from app.models import Puzzle
+
+    with SessionLocal() as db:
+        db.add(
+            Puzzle(
+                id="TEST2",
+                source_fen="4k3/r7/8/3N4/8/8/8/4K3 b - - 0 1",
+                setup_uci="a7a8",
+                playable_fen="r3k3/8/8/3N4/8/8/8/4K3 w - - 1 2",
+                solution_uci=["d5c7", "e8d7", "c7a8"],
+                rating=1400,
+                rating_deviation=75,
+                popularity=95,
+                nb_plays=1000,
+                themes=["fork"],
+                concept="knight_fork",
+                pool="assessment",
+                game_url="https://lichess.org/test",
+                dataset_version="test",
+            )
+        )
+        db.commit()
+    headers = auth()
+    started = client.post("/v1/practice/sessions", json={"mode": "assessment"}, headers=headers)
+    assert started.status_code == 201
+    body = started.json()
+    assert body["mode"] == "assessment" and body["concept"] is None
+    sid = body["session_id"]
+    assert client.get(f"/v1/practice/sessions/{sid}", headers=headers).json()["concept"] is None
+    hint = client.post(f"/v1/practice/sessions/{sid}/hint", headers=headers)
+    assert hint.status_code == 409 and hint.json()["error"]["code"] == "NO_HINTS_IN_ASSESSMENT"
+    for uci in ("d5c7", "c7a8"):
+        moved = client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": uci}, headers=headers)
+        assert "knight" not in moved.text.lower()
+    progress = client.get("/v1/progress", headers=headers).json()["concepts"][0]
+    assert progress["assessment"]["attempts"] == 1 and progress["practice"]["attempts"] == 0

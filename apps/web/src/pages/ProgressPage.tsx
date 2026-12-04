@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import type { Progress } from "../api/types";
+import { BLIND_TEST_LENGTH } from "./PracticePage";
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
 
 export function ProgressPage() {
+  const navigate = useNavigate();
   const [data, setData] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -16,6 +19,12 @@ export function ProgressPage() {
     <section>
       <h1>Your progress</h1>
       <p className="muted">{data.note}</p>
+      <p>
+        <button className="primary" onClick={() => navigate("/practice?mode=assessment&test=1")}>
+          Take a blind test ({BLIND_TEST_LENGTH} puzzles)
+        </button>{" "}
+        <span className="muted">No theme, no hints: shows whether you spot the idea on your own.</span>
+      </p>
       {data.concepts.map((c) => (
         <div key={c.concept} className="concept-card">
           <h2>{c.concept.replace("_", " ")}</h2>
