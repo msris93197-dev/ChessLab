@@ -99,12 +99,8 @@ def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
     again = client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": "c7a8"}, headers=headers)
     assert again.status_code == 409  # resubmitting cannot inflate the rating
     # P11.05 replaces this database check with GET /v1/progress.
-    from app.db import SessionLocal
-    from app.models import ConceptRating
-
-    with SessionLocal() as db:
-        ratings = db.query(ConceptRating).all()
-    assert len(ratings) == 1 and ratings[0].attempts == 1
+    progress = client.get("/v1/progress", headers=headers).json()["concepts"][0]
+    assert progress["rating_attempts"] == 1 and progress["practice"]["attempts"] == 1
 
 
 def test_simultaneous_practice_starts_do_not_crash(client, auth, fork_puzzle):
