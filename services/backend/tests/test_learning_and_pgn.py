@@ -4,9 +4,27 @@ import pytest
 
 from app.domain.pgn import PgnError, iter_games, parse_single, player_color_for
 from app.explain.templates import move_label, move_phrase
+from app.learning.elo import expected_score, target_puzzle_rating, updated_rating
 
-# The Elo tests (P11) from the manual's version of this file are added in P11,
-# together with their import, once app.learning.elo exists.
+
+def test_equal_ratings_mean_fifty_percent():
+    assert expected_score(1500, 1500) == pytest.approx(0.5)
+
+
+def test_400_points_is_ten_to_one():
+    assert expected_score(1900, 1500) == pytest.approx(10 / 11)
+
+
+def test_target_rating_inverts_expected_score():
+    puzzle = target_puzzle_rating(1500, 0.7)
+    assert expected_score(1500, puzzle) == pytest.approx(0.7)
+    assert puzzle < 1500  # 70% success means a slightly easier puzzle
+
+
+def test_success_raises_failure_lowers():
+    assert updated_rating(1500, 0, 1500, True) == pytest.approx(1520)
+    assert updated_rating(1500, 0, 1500, False) == pytest.approx(1480)
+    assert updated_rating(1500, 50, 1500, True) == pytest.approx(1510)  # smaller K later
 
 
 def test_move_labels():
