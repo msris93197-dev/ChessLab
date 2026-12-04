@@ -9,4 +9,4 @@ export const boardTheme = {
 
 export const LAST_MOVE_FROM: CSSProperties = { background: "rgb(211 175 139 / 0.45)" };
 export const LAST_MOVE_TO: CSSProperties = { background: "rgb(211 175 139 / 0.65)" };
-export const SELECTED: CSSProperties = { boxShadow: "inset 0 0 0 4px rgb(111 211 224)" };
+export const SELECTED: CSSProperties = { boxShadow: "inset 0 0 0 4px rgb(143 180 137)" };
