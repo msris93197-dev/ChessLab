@@ -95,11 +95,39 @@ The dump contains user data: never commit it (`*.dump` is in .gitignore) and nev
 | tactical_evidence | [n] | [n] | [n] |
 | alembic_version | [rev] | [rev] | [rev] |
 
-**Neon restore:** Console > Branches > New branch, include data up to a specific time (within 6 hours), run the count query on that branch in the SQL Editor, then delete the branch. Never use Restore on the main branch for a drill: it replaces the live data. Tried on 2026-12-04: [worked / notes].image (it must not be older than the server), restore into a scratch container, compare row counts.
-Write the exact commands used and the counts compared here.
+**Neon restore:** Console > Branches > New branch, include data up to a specific time (within 6 hours), run the count query on that branch in the SQL Editor, then delete the branch. Never use Restore on the main branch for a drill: it replaces the live data. Tried on 2026-12-04: [worked / notes].
 
-## Measured capacity (not yet measured, see P13)
-Engine reply p95 (browser), analysis per game p50/p95 on Render Free, API memory during a 100-game import (512 MB limit), games per hour.
+## Failure drills (2026-12-05, local Compose stack)
+1. **Stockfish missing.** Stopped the worker and started one with `docker compose run -d --name drill-worker -e STOCKFISH_PATH=/nope worker`, then saved a game with a knight-fork candidate (34 positions). The job went to `retry_wait` with `ENGINE_UNAVAILABLE` (attempt 1, 54 ms). After `docker rm -f drill-worker` and `docker compose start worker`, it succeeded on attempt 2 about 11 s later (5 s backoff + jitter). Note: a game with no fork candidate never starts the engine, so it succeeds even without Stockfish; use a real game for this drill.
+2. **Lichess unreachable.** Started a worker with `-e HTTPS_PROXY=http://127.0.0.1:9` (all outbound HTTPS fails, the database still works) and imported 3 games. The import job went to `retry_wait` with `PROVIDER_NETWORK`; `/v1/demo/review` still returned 200. With the normal worker back, the import succeeded on attempt 2 about 8 s later.
+3. **Worker killed mid-import.** Imported 40 games; when 10 were fetched, `docker compose kill worker` (SIGKILL, no clean shutdown), then `docker compose start worker`. The job stayed `running` until its 60 s lease expired, was reclaimed, and finished on attempt 2 (64 s after the kill). Result: 40 games, 40 distinct Lichess ids, 40 analysis jobs, 40 analysis runs, 0 duplicate findings.
+
+All three behave as designed. Small cosmetic issues seen: after a successful retry, `GET /v1/jobs/{id}` still shows the previous attempt's `error_code`, and `progress` can show the last throttled heartbeat (e.g. `positions_analyzed: 0`) rather than the final count.
+
+## Measured capacity (2026-12-04, 20:00–20:06 UTC; Render Free web service, Neon Free, Vercel Hobby)
+**Engine reply in the browser** (live site, headless Chromium on a 12-thread laptop, opening position, 7 replies per strength; the browser engine runs on the visitor's device, so slower devices take longer for the first move):
+
+| Opponent | Reply median (on screen) | Reply max | Engine `go` → `bestmove` median | First move incl. engine start-up |
+| --- | ---: | ---: | ---: | ---: |
+| Beginner (100 ms) | 151 ms | 183 ms | 105 ms | 0.6 s |
+| Casual (200 ms) | 250 ms | 282 ms | 203 ms | 0.9 s |
+| Club (400 ms) | 450 ms | 500 ms | 405 ms | 0.7 s |
+| Strong (800 ms) | 850 ms | 851 ms | 804 ms | 1.1 s |
+| Maximum (1500 ms) | 1566 ms | 1581 ms | 1508 ms | 1.8 s |
+| Original minimax engine | 472 ms | 535 ms | – | 1.1 s |
+
+Stockfish replies take its move time plus about 50 ms; the move time is what to tune if a strength feels slow.
+
+**Analysis per game on Render Free** (worker thread inside the API; save via `POST /v1/games` until the job is `succeeded`, so queue wait is included): 10 Lichess games of 40–108 plies, saved one at a time: p50 3.7 s, max 11.6 s (2.3, 2.4, 2.4, 2.4, 2.8, 4.6, 5.1, 6.9, 7.0, 11.6 s). All succeeded on attempt 1.
+
+**100-game imports:**
+- maia1, 100 games: fetched in 11 s (1 excluded), 99 analysed in 181 s → about 1.8 s per game, roughly 1,900 games per hour.
+- maia5, 100 games: fetched in about 20 s, 100 analysed in 149 s (about 2,400 games per hour).
+- During the maia5 import (32 s in, 5 of 100 analysed), a separately saved game was analysed in 6.5 s: interactive saves still jump the queue.
+
+**API memory during the imports** (Render > chesslab-api > Metrics > Memory, 20:00–20:06 UTC): peak [n] MB of 512 MB.
+
+Caveats: the API was already awake; after about 15 idle minutes Render puts it to sleep and the first request then waits about a minute. Render Free's CPU is shared and limited, so these numbers can be slower at busy times. Analysis is fast mainly because only positions with a knight-fork candidate reach the engine (most positions never do). Re-measure after changing engine depth, time limits or the candidate cap.
 
 ## Release record
 | Date | Git revision | Pipeline | Engine | Dataset | Notes |
