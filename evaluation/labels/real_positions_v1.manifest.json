@@ -1,0 +1,30 @@
+{
+  "sample": "real_positions_v1.csv",
+  "created": "2026-12-04",
+  "seed": 20261204,
+  "pipeline_version_for_strata": "forks-v1",
+  "frame": "player turns in imported Lichess games with a succeeded forks-v1 analysis run",
+  "games": 667,
+  "players": {
+    "DrNykterstein": 268,
+    "maia5": 199,
+    "maia1": 200
+  },
+  "frame_size": {
+    "random": 20116,
+    "hard": 1088,
+    "positive": 10
+  },
+  "sample_size": {
+    "random": 130,
+    "hard": 60,
+    "positive": 10
+  },
+  "settings": {
+    "hard": 60,
+    "random": 130,
+    "per_game": 2,
+    "min_ply": 6
+  },
+  "note": "Detector positives and hard negatives are over-sampled; weight by frame_size / sample_size per stratum when estimating rates for the whole frame."
+}

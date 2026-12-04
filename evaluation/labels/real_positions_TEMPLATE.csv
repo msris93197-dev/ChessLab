@@ -1,0 +1,2 @@
+position_id,source_game,start_fen,history_uci,actual_uci,player_color,label_missed_knight_fork,reviewer,second_reviewer_label,notes
+EXAMPLE-001,lichess:abcd1234,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,e2e4 c7c6 g1f3 d8c7,d2d4,white,0,you,,ordinary turn: no fork available
