@@ -1,7 +1,12 @@
+import { Crosshair, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, api } from "../api/client";
 import type { Progress } from "../api/types";
+import { PageHeader } from "../components/layout/PageHeader";
+import { Button } from "../components/ui/Button";
+import { Card, Panel } from "../components/ui/Card";
+import { Alert, Badge, Loading, Stat } from "../components/ui/Feedback";
 import { BLIND_TEST_LENGTH } from "./PracticePage";
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
@@ -13,42 +18,58 @@ export function ProgressPage() {
   useEffect(() => {
     api<Progress>("/v1/progress").then(setData).catch((e) => setError(e instanceof ApiError ? e.message : "Error"));
   }, []);
-  if (error) return <p className="error" role="alert">{error}</p>;
-  if (!data) return <p>Loading…</p>;
+  if (error) return <Alert>{error}</Alert>;
+  if (!data) return <Loading />;
   return (
     <section>
-      <h1>Your progress</h1>
-      <p className="muted">{data.note}</p>
-      <p>
-        <button className="primary" onClick={() => navigate("/practice?mode=assessment&test=1")}>
-          Take a blind test ({BLIND_TEST_LENGTH} puzzles)
-        </button>{" "}
-        <span className="muted">No theme, no hints: shows whether you spot the idea on your own.</span>
-      </p>
-      {data.concepts.map((c) => (
-        <div key={c.concept} className="concept-card">
-          <h2>{c.concept.replace("_", " ")}</h2>
-          <p>
-            Practice rating: <strong>{c.rating === null ? "not rated yet" : Math.round(c.rating)}</strong>
-            {c.provisional && " (provisional)"} · based on {c.rating_attempts} exercises
-          </p>
-          <table>
-            <thead><tr><th /><th>Attempts</th><th>First try, no hints</th><th>Avg. difficulty</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Labelled practice</th><td>{c.practice.attempts}</td>
-                <td>{pct(c.practice.rate)}{c.practice.small_sample && " · small sample"}</td>
-                <td>{c.practice.mean_puzzle_rating ? Math.round(c.practice.mean_puzzle_rating) : "–"}</td></tr>
-              <tr><th scope="row">Blind assessment</th><td>{c.assessment.attempts}</td>
-                <td>{pct(c.assessment.rate)}{c.assessment.small_sample && " · small sample"}</td>
-                <td>{c.assessment.mean_puzzle_rating ? Math.round(c.assessment.mean_puzzle_rating) : "–"}</td></tr>
-            </tbody>
-          </table>
-          <p>
-            In your real games: {c.missed_in_games} missed in {c.games_analyzed} analysed games
-            {c.missed_per_10_games !== null && ` (${c.missed_per_10_games.toFixed(1)} per 10 games)`}.
-          </p>
-        </div>
-      ))}
+      <PageHeader eyebrow="Progress" title="Your progress" description={data.note}
+        actions={<Button onClick={() => navigate("/practice?mode=assessment&test=1")}>
+          <EyeOff aria-hidden="true" className="size-4" />Take a blind test ({BLIND_TEST_LENGTH} puzzles)
+        </Button>} />
+      <p className="-mt-4 mb-8 text-sm text-muted">No theme, no hints: shows whether you spot the idea on your own.</p>
+
+      <div className="flex flex-col gap-6">
+        {data.concepts.map((c) => (
+          <Card key={c.concept} className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel px-5 py-4">
+              <h2 className="flex items-center gap-2 font-serif text-xl font-medium capitalize">
+                <Crosshair aria-hidden="true" className="size-5 text-brand-400" />{c.concept.replace("_", " ")}
+              </h2>
+              {c.provisional && <Badge tone="accent">provisional</Badge>}
+            </div>
+            <div className="grid gap-3 p-5 sm:grid-cols-3">
+              <Stat label="Practice rating" value={c.rating === null ? "not rated yet" : Math.round(c.rating)}
+                note={`based on ${c.rating_attempts} exercises`} />
+              <Stat label="Real games" value={c.missed_in_games}
+                note={`missed in ${c.games_analyzed} analysed games${c.missed_per_10_games !== null ? ` (${c.missed_per_10_games.toFixed(1)} per 10 games)` : ""}`} />
+              <Stat label="Blind test" value={pct(c.assessment.rate)} note={`${c.assessment.attempts} attempts, first try`} />
+            </div>
+            <div className="px-5 pb-5">
+              <Panel title="Labelled practice vs blind test" className="shadow-none">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[480px] text-sm">
+                    <thead>
+                      <tr className="text-left text-xs tracking-[0.12em] text-muted uppercase">
+                        <th className="pb-2" /><th className="pb-2">Attempts</th><th className="pb-2">First try, no hints</th><th className="pb-2">Avg. difficulty</th>
+                      </tr>
+                    </thead>
+                    <tbody className="font-mono">
+                      {([["Labelled practice", c.practice], ["Blind assessment", c.assessment]] as const).map(([label, s]) => (
+                        <tr key={label} className="border-t border-line">
+                          <th scope="row" className="py-2.5 pr-4 text-left font-sans font-medium">{label}</th>
+                          <td className="py-2.5">{s.attempts}</td>
+                          <td className="py-2.5">{pct(s.rate)}{s.small_sample && <span className="ml-2 font-sans text-xs text-muted">small sample</span>}</td>
+                          <td className="py-2.5">{s.mean_puzzle_rating ? Math.round(s.mean_puzzle_rating) : "–"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            </div>
+          </Card>
+        ))}
+      </div>
     </section>
   );
 }

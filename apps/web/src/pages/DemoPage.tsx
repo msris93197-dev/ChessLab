@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Review } from "../api/types";
+import { PageHeader } from "../components/layout/PageHeader";
 import { ReviewView } from "../components/ReviewView";
+import { Alert, Loading } from "../components/ui/Feedback";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8010";
 
@@ -14,11 +16,12 @@ export function DemoPage() {
       .then(setReview)
       .catch(() => setError("The sample review is unavailable right now."));
   }, []);
-  if (error) return <p className="error" role="alert">{error}</p>;
-  if (!review) return <p>Loading sample…</p>;
+  if (error) return <Alert>{error}</Alert>;
+  if (!review) return <Loading>Loading sample…</Loading>;
   return (
     <>
-      <p className="banner">Sample game. These findings come from a precomputed analysis, not from your games.</p>
+      <PageHeader eyebrow="Demo" title="Sample review" />
+      <Alert tone="info" className="mb-6">Sample game. These findings come from a precomputed analysis, not from your games.</Alert>
       <ReviewView review={review} />
     </>
   );

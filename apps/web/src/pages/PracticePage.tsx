@@ -1,11 +1,16 @@
 import type { Square } from "chess.js";
 import { Chess } from "chess.js";
+import { ArrowRight, Eye, EyeOff, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, post } from "../api/client";
 import type { MoveResult, PracticeSession } from "../api/types";
+import { boardTheme } from "../components/board";
 import { PromotionDialog } from "../components/PromotionDialog";
+import { Button } from "../components/ui/Button";
+import { Panel } from "../components/ui/Card";
+import { Alert, Badge, Loading, Stat } from "../components/ui/Feedback";
 import { isPromotion } from "../game/chessHelpers";
 
 export const BLIND_TEST_LENGTH = 5;
@@ -89,38 +94,50 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
     setMessage("Here is the final position of the solution.");
   }
 
-  if (error) return <p className="error" role="alert">{error}</p>;
-  if (!session || !fen) return <p>Choosing an exercise…</p>;
+  if (error) return <Alert>{error}</Alert>;
+  if (!session || !fen) return <Loading>Choosing an exercise…</Loading>;
   const isTest = session.mode === "assessment"; // the server's word, not just the URL
   return (
-    <section className="practice">
-      <div className="board-wrap">
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)]">
+      <div className="w-full max-w-[600px]">
         <Chessboard id="practice-board" position={fen} boardOrientation={session.solver_color}
           onPieceDrop={(f, t) => onDrop(f as Square, t as Square)} onPromotionCheck={() => false}
-          arePiecesDraggable={!busy && !finished} />
+          arePiecesDraggable={!busy && !finished} {...boardTheme} />
       </div>
-      <aside className="panel">
-        <h1>{isTest ? `Blind test: puzzle ${testNo} of ${BLIND_TEST_LENGTH}` : "Practice"}</h1>
-        <p className="status" aria-live="polite">{message}</p>
-        <p className="muted">
-          You play {session.solver_color}. Exercise rating {session.puzzle_rating} · predicted chance {Math.round(session.predicted_p * 100)}%
-        </p>
-        {isTest && <p className="muted">The theme is hidden and there are no hints, so this measures what you spot on your own.</p>}
-        {hints.length > 0 && <ul className="hints">{hints.map((h) => <li key={h}>{h}</li>)}</ul>}
-        <div className="actions">
-          {!finished && !isTest && <button onClick={hint} disabled={hints.length >= 3}>Hint</button>}
-          {!finished && <button onClick={giveUp}>Show solution</button>}
-          {finished && !isTest && <button className="primary" onClick={() => navigate("/practice")}>Next exercise</button>}
-          {finished && isTest && testNo < BLIND_TEST_LENGTH && (
-            <button className="primary" onClick={() => navigate(`/practice?mode=assessment&test=${testNo + 1}`)}>
-              Next test puzzle
-            </button>
+      <div className="flex flex-col gap-4">
+        <Panel title={isTest ? "Blind test" : "Exercise"}
+          actions={isTest ? <Badge tone="accent"><EyeOff aria-hidden="true" className="size-3" />theme hidden</Badge>
+            : session.concept && <Badge tone="brand">{session.concept.replace("_", " ")}</Badge>}>
+          <h1 className="font-serif text-2xl font-medium">{isTest ? `Blind test: puzzle ${testNo} of ${BLIND_TEST_LENGTH}` : "Practice"}</h1>
+          <p className="mt-2 text-lg" aria-live="polite">{message}</p>
+          <p className="mt-1 text-sm text-muted">You play {session.solver_color}.</p>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Stat label="Exercise rating" value={session.puzzle_rating} />
+            <Stat label="Predicted chance" value={`${Math.round(session.predicted_p * 100)}%`} />
+          </div>
+          {isTest && <p className="mt-4 text-sm text-muted">The theme is hidden and there are no hints, so this measures what you spot on your own.</p>}
+          {hints.length > 0 && (
+            <ul className="mt-4 flex flex-col gap-2">
+              {hints.map((h) => (
+                <li key={h} className="flex items-start gap-2 rounded-lg border border-accent-700/50 bg-accent-500/10 px-3 py-2 text-sm text-accent-300">
+                  <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{h}
+                </li>
+              ))}
+            </ul>
           )}
-          {finished && isTest && testNo >= BLIND_TEST_LENGTH && (
-            <button className="primary" onClick={() => navigate("/progress")}>See your results</button>
-          )}
-        </div>
-      </aside>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {!finished && !isTest && <Button variant="secondary" onClick={hint} disabled={hints.length >= 3}><Lightbulb aria-hidden="true" className="size-4" />Hint</Button>}
+            {!finished && <Button variant="ghost" onClick={giveUp}><Eye aria-hidden="true" className="size-4" />Show solution</Button>}
+            {finished && !isTest && <Button onClick={() => navigate("/practice")}>Next exercise<ArrowRight aria-hidden="true" className="size-4" /></Button>}
+            {finished && isTest && testNo < BLIND_TEST_LENGTH && (
+              <Button onClick={() => navigate(`/practice?mode=assessment&test=${testNo + 1}`)}>Next test puzzle<ArrowRight aria-hidden="true" className="size-4" /></Button>
+            )}
+            {finished && isTest && testNo >= BLIND_TEST_LENGTH && (
+              <Button onClick={() => navigate("/progress")}>See your results<ArrowRight aria-hidden="true" className="size-4" /></Button>
+            )}
+          </div>
+        </Panel>
+      </div>
       {promo && (
         <PromotionDialog color={session.solver_color === "white" ? "w" : "b"} onCancel={() => setPromo(null)}
           onPick={(p) => { void submit(promo.from, promo.to, p); setPromo(null); }} />

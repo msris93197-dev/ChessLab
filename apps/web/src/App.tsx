@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
-import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
-import { api, forgetGuest } from "./api/client";
+import { ArrowRight, Crosshair, FlaskConical, ScanSearch, Swords, Target, Upload } from "lucide-react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AppLayout } from "./components/layout/AppLayout";
+import { ButtonLink } from "./components/ui/Button";
+import { Card } from "./components/ui/Card";
+import { EmptyState } from "./components/ui/Feedback";
 import { DemoPage } from "./pages/DemoPage";
 import { GamesPage } from "./pages/GamesPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -10,56 +13,74 @@ import { PracticePage } from "./pages/PracticePage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { ReviewPage } from "./pages/ReviewPage";
 
-function OfflineBanner() {
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-  return online ? null : <p className="banner error" role="status">You are offline. Your game is safe; saving will retry when you reconnect.</p>;
-}
+const STEPS = [
+  { n: "01", icon: Swords, title: "Play or import", text: "Play the engine in your browser, or bring in your recent Lichess games or a PGN file." },
+  { n: "02", icon: ScanSearch, title: "Verified findings", text: "Stockfish checks every candidate. A missed knight fork is only reported when the engine line proves it wins material." },
+  { n: "03", icon: Target, title: "Targeted practice", text: "Practise the same idea on fresh puzzles chosen for your level, then take a blind test to see what you spot on your own." },
+];
 
 function Home() {
   return (
-    <section className="home">
-      <h1>ChessLab</h1>
-      <p>Turn your games into evidence-backed tactical lessons, then practise the idea in new positions.</p>
-      <div className="cta">
-        <Link className="primary" to="/play">Play now</Link>
-        <Link to="/import">Analyse my games</Link>
-        <Link to="/demo">Explore a sample</Link>
+    <section>
+      <div className="grid items-center gap-10 py-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:py-12">
+        <div>
+          <p className="font-mono text-xs tracking-[0.18em] text-brand-400 uppercase">Tactics laboratory</p>
+          <h1 className="mt-3 font-serif text-4xl leading-tight font-medium tracking-tight sm:text-5xl">ChessLab</h1>
+          <p className="mt-4 max-w-xl text-lg text-muted">
+            Turn your games into evidence-backed tactical lessons, then practise the idea in new positions.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink to="/play" size="lg"><Swords aria-hidden="true" className="size-5" />Play now</ButtonLink>
+            <ButtonLink to="/import" size="lg" variant="secondary"><Upload aria-hidden="true" className="size-5" />Analyse my games</ButtonLink>
+            <ButtonLink to="/demo" size="lg" variant="ghost"><FlaskConical aria-hidden="true" className="size-5" />Explore a sample</ButtonLink>
+          </div>
+        </div>
+        <Card className="p-5">
+          <p className="font-mono text-xs tracking-[0.16em] text-muted uppercase">Current study</p>
+          <div className="mt-4 flex items-start gap-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-400">
+              <Crosshair aria-hidden="true" className="size-5" />
+            </span>
+            <div>
+              <h2 className="font-serif text-xl font-medium">Missed knight forks</h2>
+              <p className="mt-1 text-sm text-muted">
+                A knight move that attacks two valuable pieces at once, where the engine's best line wins material or mates.
+              </p>
+            </div>
+          </div>
+          <ButtonLink to="/methodology" variant="ghost" size="sm" className="mt-4 -ml-3">
+            How it is measured <ArrowRight aria-hidden="true" className="size-4" />
+          </ButtonLink>
+        </Card>
       </div>
+
+      <ol className="mt-6 grid gap-4 md:grid-cols-3">
+        {STEPS.map(({ n, icon: Icon, title, text }) => (
+          <li key={n}>
+            <Card className="h-full p-5">
+              <div className="flex items-center justify-between">
+                <Icon aria-hidden="true" className="size-5 text-brand-400" />
+                <span className="font-mono text-xs text-muted">{n}</span>
+              </div>
+              <h2 className="mt-4 text-base font-semibold">{title}</h2>
+              <p className="mt-1.5 text-sm text-muted">{text}</p>
+            </Card>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-async function deleteMyData() {
-  if (!window.confirm("Delete all your games, findings and practice history? This cannot be undone.")) return;
-  await api("/v1/me/data", { method: "DELETE" });
-  forgetGuest();
-  window.location.assign("/");
+function NotFound() {
+  return <EmptyState icon={Crosshair} title="Page not found" description="That address does not lead anywhere in the lab."
+    action={<ButtonLink to="/">Go home</ButtonLink>} />;
 }
 
 export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <header className="nav">
-        <Link to="/" className="brand">ChessLab</Link>
-        <nav aria-label="Main">
-          {[["/play", "Play"], ["/import", "Import"], ["/games", "My games"], ["/practice", "Practice"],
-            ["/progress", "Progress"], ["/demo", "Demo"], ["/methodology", "Methodology"]].map(([to, label]) => (
-            <NavLink key={to} to={to}>{label}</NavLink>
-          ))}
-        </nav>
-      </header>
-      <OfflineBanner />
-      <main>
+      <AppLayout>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/play" element={<PlayPage />} />
@@ -71,13 +92,9 @@ export default function App() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/demo" element={<DemoPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />
-          <Route path="*" element={<p>Page not found. <Link to="/">Go home</Link></p>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
-      </main>
-      <footer>
-        <button className="link" onClick={deleteMyData}>Delete my data</button>
-        <span> · Your data is tied to this browser. Clearing site data loses access to it.</span>
-      </footer>
+      </AppLayout>
     </BrowserRouter>
   );
 }
