@@ -18,4 +18,4 @@ test-results/
 *.local
 # Data: commit manifests and the small subset, never the full Lichess dump
 *.csv.zst
-data/raw/
+data/raw/*.dump

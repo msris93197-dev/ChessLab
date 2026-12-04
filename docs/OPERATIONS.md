@@ -50,8 +50,34 @@ When the Vercel or Render URL changes, update ALLOWED_ORIGINS on Render and `con
 - Provider outage (from P7): imports retry with backoff; PGN upload and the demo keep working.
 - A secret leaked: reset it at the provider (Neon: Roles, reset password), update the Render variable, restart the API.
 
-## Backups and restore (tested on: not yet, see P13)
-Neon free restores only the last 6 hours. Our own backup: `pg_dump` from a laptop with the `postgres:18` image (it must not be older than the server), restore into a scratch container, compare row counts.
+## Backups and restore (tested on: 2026-12-04)
+Neon free can restore only the last 6 hours, so we also keep our own `pg_dump` backups.
+Neon runs Postgres 18 (`SHOW server_version;` → 18.7), so use the `postgres:18` image: pg_dump refuses a newer server.
+
+**Our backup** (from a laptop, Git Bash, run the lines one at a time):
+1. `mkdir -p /D/chesslab-backups && cd /D/chesslab-backups` (outside the repo).
+2. `read -rsp 'Neon connection string: ' NEON_URL; echo` (direct, non-pooled string; nothing is shown).
+3. `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/backup" postgres:18 pg_dump "$NEON_URL" -Fc --no-owner --no-acl -f /backup/chesslab.dump`
+
+**Restore drill:**
+1. `docker run --rm -d --name restore-test -e POSTGRES_PASSWORD=x -p 5439:5432 postgres:18`
+2. `MSYS_NO_PATHCONV=1 docker run --rm -e PGPASSWORD=x -v "$(pwd -W):/backup" postgres:18 pg_restore -h host.docker.internal -p 5439 -U postgres -d postgres --no-owner --no-acl /backup/chesslab.dump`
+3. Count rows in the scratch database (`docker exec restore-test psql -U postgres -c "..."`) and run the same query in Neon's SQL Editor:
+   `SELECT (SELECT count(*) FROM visitors) v, (SELECT count(*) FROM games) g, (SELECT count(*) FROM jobs) j, (SELECT count(*) FROM puzzles) p, (SELECT count(*) FROM tactical_evidence) e, (SELECT version_num FROM alembic_version) rev;`
+4. Clean up: `docker stop restore-test`, `rm chesslab.dump`, `unset NEON_URL`.
+
+The dump contains user data: never commit it (`*.dump` is in .gitignore) and never keep it in the repo folder.
+
+| Table | Neon | Restored | Neon branch |
+| --- | ---: | ---: | ---: |
+| visitors | [n] | [n] | [n] |
+| games | [n] | [n] | [n] |
+| jobs | [n] | [n] | [n] |
+| puzzles | [n] | [n] | [n] |
+| tactical_evidence | [n] | [n] | [n] |
+| alembic_version | [rev] | [rev] | [rev] |
+
+**Neon restore:** Console > Branches > New branch, include data up to a specific time (within 6 hours), run the count query on that branch in the SQL Editor, then delete the branch. Never use Restore on the main branch for a drill: it replaces the live data. Tried on 2026-12-04: [worked / notes].image (it must not be older than the server), restore into a scratch container, compare row counts.
 Write the exact commands used and the counts compared here.
 
 ## Measured capacity (not yet measured, see P13)
