@@ -21,5 +21,5 @@ test("the original minimax engine still plays", async ({ page }) => {
 
 test("deep links load the app (SPA routing)", async ({ page }) => {
     await page.goto("/methodology");
-    await expect(page.getByRole("main").getByText("Methodology", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("How ChessLab works", { exact: true })).toBeVisible();
 });
