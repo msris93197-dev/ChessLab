@@ -87,6 +87,16 @@ def test_cancel_queued_job(client, auth):
     assert queue.claim() is None
 
 
+def test_cancelling_a_queued_import_frees_the_import_slot(client, auth):
+    headers = auth()
+    body = {"provider": "lichess", "username": "maia1", "max_games": 3}
+    started = client.post("/v1/imports", json=body, headers=headers).json()  # no worker in tests: it stays queued
+    assert client.post("/v1/imports", json=body, headers=headers).status_code == 429  # one import at a time
+    assert client.post(f"/v1/jobs/{started['job_id']}/cancel", headers=headers).json() == {"status": "cancelled"}
+    assert client.get(f"/v1/imports/{started['id']}", headers=headers).json()["state"] == "cancelled"
+    assert client.post("/v1/imports", json=body, headers=headers).status_code == 202  # the user is not blocked
+
+
 def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
     headers = auth()
     session = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=headers).json()

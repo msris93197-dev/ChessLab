@@ -129,7 +129,21 @@ Stockfish replies take its move time plus about 50 ms; the move time is what to 
 
 Caveats: the API was already awake; after about 15 idle minutes Render puts it to sleep and the first request then waits about a minute. Render Free's CPU is shared and limited, so these numbers can be slower at busy times. Analysis is fast mainly because only positions with a knight-fork candidate reach the engine (most positions never do). Re-measure after changing engine depth, time limits or the candidate cap.
 
+## Release check (P14.09)
+`ops/release-check.cjs` runs the "Deployment verification" journeys in a fresh browser profile (like an incognito window) against any deployment:
+
+    cd apps/web && node ../../ops/release-check.cjs https://chess-lab-lilac.vercel.app https://chesslab-6kf0.onrender.com
+
+It covers: API ready, Play as Black with a legal engine reply, resign → review → finished analysis, deep-link reloads (`/review/<id>`, `/practice/<id>`, `/methodology`, `/demo`, `/games`), a practice attempt that persists after refresh, a real Lichess import, a re-import without duplicates, cancelling a batch, valid and invalid PGN uploads, the public demo, and a console free of CORS, mixed-content, missing-asset and CSP errors. It creates throwaway guest data (deleted after 30 days) and imports a few games from the public bot `maia1`.
+
+Results on 2026-12-05: **17/17 on the local Compose stack and 17/17 on the live site** (before the v1.0.0 merge). Run it again after every merge to main.
+
+Not covered by the script, checked by hand: promotion to all four pieces (unit-tested in `chessHelpers.test.ts`; the dialog works with Tab, Enter and Escape), the Lichess-unreachable and restart drills (see "Failure drills"), and another device on another network (open the live link on a phone over mobile data).
+
+The release check found one bug, fixed for v1.0.0: cancelling an import whose job was still waiting (`queued`, or `retry_wait` after a Lichess error) cancelled the job but left the import `queued`, so that guest got 429 on every later import. The cancel endpoint now closes the import too; `test_cancelling_a_queued_import_frees_the_import_slot` covers it.
+
 ## Release record
 | Date | Git revision | Pipeline | Engine | Dataset | Notes |
 |---|---|---|---|---|---|
 | 2026-11-30 | tag `checkpoint-a` | none yet (P6) | browser: Stockfish 19 lite single-thread; API image: Stockfish 15.1 | none yet | Checkpoint A: first public deployment; Play works against the browser engine; Review not live until P6. |
+| 2026-12-05 | tag `v1.0.0` (main after the P14 merge) | `forks-v1`, explanations `fork-template-v1`, learner `elo-v1` | API image: Stockfish 15.1 (depth 14 / 0.5 s); browser: stockfish.js 19.0.1 | puzzles `lichess-puzzles-2026-12-03-seed42` (3,982); evaluation sample `real_positions_v1` (200) | Release 1.0: everything live, measured and documented. Release check 17/17 on the live site; evaluation in `evaluation/RESULTS.md`; capacity above. |

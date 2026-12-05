@@ -1,0 +1,135 @@
+// Release check (P14.09): the "Deployment verification" journeys, run against a deployed site in a fresh
+// browser profile (like an incognito window). Run from apps/web so Playwright resolves:
+//   cd apps/web && node ../../ops/release-check.cjs https://chess-lab-lilac.vercel.app https://chesslab-6kf0.onrender.com
+// It creates throwaway guest data (deleted automatically after 30 days) and imports 3 games from the public bot "maia1".
+const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));
+
+const SITE = (process.argv[2] || "http://localhost:5180").replace(/\/$/, "");
+const API = (process.argv[3] || "http://localhost:8010").replace(/\/$/, "");
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(ok);
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? `  [${detail}]` : ""}`);
+};
+const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n';
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 850 } });
+  const page = await ctx.newPage();
+  const consoleErrors = [];
+  page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
+  page.on("pageerror", (e) => consoleErrors.push(e.message));
+  const apiCall = (path, init) =>
+    page.evaluate(async ({ api, path, init }) => {
+      const token = localStorage.getItem("chesslab.guestToken");
+      const headers = { Authorization: `Bearer ${token}`, ...(init && init.json ? { "Content-Type": "application/json" } : {}) };
+      const r = await fetch(api + path, { method: (init && init.method) || "GET", headers, body: init && init.json ? JSON.stringify(init.json) : undefined });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    }, { api: API, path, init });
+
+  // 1. Wake the API (free plan) and open the site.
+  const t0 = Date.now();
+  const health = await (await fetch(`${API}/health/ready`)).json().catch(() => ({}));
+  check("API ready", health.status === "ready", `${Math.round((Date.now() - t0) / 1000)} s`);
+  await page.goto(SITE + "/");
+  check("home loads", await page.getByRole("heading", { name: "ChessLab" }).isVisible());
+
+  // 2. Choose Black and receive a legal engine opening move.
+  await page.goto(SITE + "/play");
+  await page.getByLabel("Black").check();
+  await page.getByRole("button", { name: "Start game" }).click();
+  const moves = page.getByRole("table", { name: "Moves" }).getByRole("button");
+  await moves.first().waitFor({ timeout: 30000 });
+  check("Black: engine plays a legal first move", (await moves.count()) === 1, await moves.first().innerText());
+
+  // 3. Finish (resign) a game, review it, launch practice.
+  await page.getByRole("button", { name: "Resign" }).click();
+  await page.getByRole("button", { name: "Review game" }).click();
+  await page.getByRole("link", { name: "Open review →" }).click();
+  const reviewUrl = page.url();
+  await page.getByText(/Analysed \d+ of \d+ of your moves/).waitFor({ timeout: 120000 });
+  check("resign -> review -> analysis finished", true, reviewUrl.replace(SITE, ""));
+  await page.reload();
+  check("deep link /review/<id> survives a reload", await page.getByText(/Analysed \d+ of \d+ of your moves/).waitFor({ timeout: 30000 }).then(() => true, () => false));
+
+  // 4. Practice attempt; progress persists after refresh.
+  await page.goto(SITE + "/practice");
+  await page.getByText(/Exercise rating/).waitFor({ timeout: 60000 });
+  await page.getByRole("button", { name: "Show solution" }).click();
+  await page.getByText("Here is the final position of the solution.").waitFor();
+  await page.reload();
+  check("deep link /practice/<id> survives a reload", await page.getByText(/Exercise rating/).waitFor({ timeout: 30000 }).then(() => true, () => false));
+  await page.goto(SITE + "/progress");
+  await page.getByRole("heading", { name: "Your progress" }).waitFor({ timeout: 30000 });
+  await page.reload();
+  await page.getByRole("heading", { name: "Your progress" }).waitFor({ timeout: 30000 });
+  const progress = await apiCall("/v1/progress");
+  const kf = progress.body && progress.body.concepts.find((c) => c.concept === "knight_fork");
+  check("practice attempt recorded and persists after refresh", kf && kf.practice.attempts === 1, kf ? `attempts ${kf.practice.attempts}, rating ${Math.round(kf.rating)}` : "");
+
+  // 5. Import a real Lichess user; re-import must not duplicate games.
+  const runImport = async () => {
+    const start = await apiCall("/v1/imports", { method: "POST", json: { provider: "lichess", username: "maia1", max_games: 3 } });
+    if (start.status !== 202) return { start };
+    let run = start.body;
+    for (let i = 0; i < 90 && !["succeeded", "failed", "cancelled"].includes(run.state); i++) {
+      await page.waitForTimeout(2000);
+      run = (await apiCall(`/v1/imports/${start.body.id}`)).body;
+    }
+    return { start, run };
+  };
+  const first = await runImport();
+  const gamesAfterFirst = (await apiCall("/v1/games")).body.length;
+  const second = await runImport();
+  const gamesAfterSecond = (await apiCall("/v1/games")).body.length;
+  check("Lichess import finishes", first.run && first.run.state === "succeeded", first.run ? `fetched ${first.run.fetched}` : JSON.stringify(first.start));
+  check("re-import does not duplicate games", gamesAfterSecond === gamesAfterFirst, `${gamesAfterFirst} -> ${gamesAfterSecond} games`);
+
+  // 6. Cancel a batch.
+  const big = await apiCall("/v1/imports", { method: "POST", json: { provider: "lichess", username: "maia5", max_games: 200 } });
+  const cancel = big.body && big.body.job_id ? await apiCall(`/v1/jobs/${big.body.job_id}/cancel`, { method: "POST" }) : { status: 0 };
+  let cancelled = null;
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(2000);
+    cancelled = (await apiCall(`/v1/imports/${big.body.id}`)).body;
+    if (["cancelled", "succeeded", "failed"].includes(cancelled.state)) break;
+  }
+  check("cancel an import stops it", cancel.status < 300 && cancelled && cancelled.state === "cancelled", cancelled ? `state ${cancelled.state}, fetched ${cancelled.fetched}` : "");
+
+  // 7. Upload valid and invalid PGN files: safe per-game errors.
+  await page.goto(SITE + "/import");
+  const upload = async (name, text) => {
+    await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+    await page.getByLabel("Or your colour").selectOption("white");
+    await page.getByRole("button", { name: "Upload" }).click();
+    const msg = page.locator("p[aria-live=polite]");
+    await msg.waitFor({ timeout: 30000 });
+    const t = await msg.innerText();
+    await page.reload();
+    return t;
+  };
+  const ok = await upload("good.pgn", GOOD_PGN.replace("release check", `release check ${Date.now()}`));
+  check("valid PGN upload accepted", /1 games accepted/.test(ok), ok);
+  const bad = await upload("bad.pgn", '[Event "bad"]\n\n1. e4 e5 2. Ke3 Kd6 *\n');
+  check("invalid PGN rejected with a per-game error", /0 games accepted.*1 rejected/.test(bad), bad.slice(0, 90));
+
+  // 8. Deep links and the public demo in a second, empty browser profile.
+  const fresh = await browser.newContext();
+  const p2 = await fresh.newPage();
+  for (const path of ["/methodology", "/demo", "/games"]) {
+    const r = await p2.goto(SITE + path);
+    check(`deep link ${path} loads (no 404)`, r.status() === 200 && !(await p2.getByText("Page not found").isVisible()));
+  }
+  await p2.goto(SITE + "/demo");
+  check("public demo shows a finding", await p2.getByRole("button", { name: /missed N/ }).waitFor({ timeout: 30000 }).then(() => true, () => false));
+  await fresh.close();
+
+  // 9. Console and network clean: no CORS errors, mixed content or failed assets.
+  const bad2 = consoleErrors.filter((e) => /CORS|Mixed Content|Failed to load resource|Refused/i.test(e));
+  check("console clean (no CORS, mixed content, missing assets, CSP)", bad2.length === 0, bad2.slice(0, 2).join(" | ") || `${consoleErrors.length} other console errors`);
+
+  await browser.close();
+  console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);
+  process.exit(results.every(Boolean) ? 0 : 1);
+})();

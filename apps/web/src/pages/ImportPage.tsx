@@ -103,7 +103,7 @@ function ImportProgress({ id }: { id: string }) {
       <div className="flex items-center justify-between">
         <p className="text-sm">Status: <Badge tone={data.state === "failed" ? "danger" : data.state === "succeeded" ? "brand" : "accent"}>
           {data.state}{data.error_code ? ` (${data.error_code})` : ""}</Badge></p>
-        {data.state === "running" && <Button variant="ghost" size="sm" onClick={cancel}><X aria-hidden="true" className="size-4" />Cancel import</Button>}
+        {(data.state === "running" || data.state === "queued") && <Button variant="ghost" size="sm" onClick={cancel}><X aria-hidden="true" className="size-4" />Cancel import</Button>}
       </div>
       <div className="mt-4 grid grid-cols-3 gap-3">
         <Stat label="Fetched" value={data.fetched} />

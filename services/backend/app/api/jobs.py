@@ -1,14 +1,16 @@
+import uuid
 from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import ApiError
 from app.jobs.queue import request_cancel
-from app.models import Job, Visitor
+from app.models import ImportRun, Job, Visitor
 from app.security import current_visitor
 
 router = APIRouter(prefix="/v1/jobs", tags=["jobs"])
@@ -50,5 +52,16 @@ def read_job(job_id: int, visitor: Visitor = Depends(current_visitor), db: Sessi
 
 @router.post("/{job_id}/cancel")
 def cancel_job(job_id: int, visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)) -> dict:
-    _owned_job(db, job_id, visitor)
-    return {"status": request_cancel(db, job_id)}
+    job = _owned_job(db, job_id, visitor)
+    status = request_cancel(db, job_id)
+    import_id = (job.payload or {}).get("import_id")
+    if status == "cancelled" and import_id:
+        # A queued or retry_wait job is cancelled at once and no worker will ever touch it again, so the
+        # user-facing import must be closed here; otherwise it stays "queued" and blocks every new import (429).
+        db.execute(
+            update(ImportRun)
+            .where(ImportRun.id == uuid.UUID(import_id), ImportRun.state.in_(("queued", "running")))
+            .values(state="cancelled")
+        )
+        db.commit()
+    return {"status": status}
