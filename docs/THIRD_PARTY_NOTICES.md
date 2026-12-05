@@ -2,7 +2,7 @@
 
 ChessLab is licensed under the GNU General Public License v3 (see `LICENSE`). It uses the work of others, listed below with their licences.
 
-## In the original app (tag `original-app`)
+## In the original app (tag `original-app`, removed from the main branch in P14.04)
 
 | Component | Version | Licence | Source | Used for |
 |---|---|---|---|---|
@@ -16,11 +16,10 @@ ChessLab is licensed under the GNU General Public License v3 (see `LICENSE`). It
 | Chess piece images (`img/chesspieces/wikipedia`) | n/a | To confirm on the original Wikimedia Commons file pages before release | https://commons.wikimedia.org/wiki/Category:PNG_chess_pieces/Standard_transparent | Piece pictures |
 | Board interaction code | n/a | MIT (chessboard.js examples) | https://chessboardjs.com/examples#5000 | Hover highlights and drag handling (`js/main.js` from line 571) |
 
-### Actions needed
+### Status after P14.04 (old app removed)
 
-- **Restore the chess.js licence header.** The copy in `js/chess.js` has lost its copyright notice, and BSD-2-Clause requires it to be kept. Add the original header from the chess.js repository to the top of the file, or replace the copy with the npm package in P4.
-- **Confirm the piece images' licence** on Wikimedia Commons, and credit the author on the Methodology page (P14.03).
-- **Remove Font Awesome and Material Icons** if they are still unused when the old page is retired (P14.04).
+- The old page (`index.html`, `css/`, `js/`, `img/`) was deleted in P14.04; it remains available through the `original-app` tag. chessboard.js, jQuery, Bootstrap, Font Awesome, Material Icons and the Wikipedia piece images are therefore no longer shipped.
+- The only part still shipped is the original engine: `apps/web/public/legacy-engine/chess-legacy.js` (the modified chess.js copy) and `legacy-engine.js` (Sunfish-derived piece-square tables, GPLv3). The chess.js BSD-2-Clause licence header has been restored at the top of `chess-legacy.js`.
 
 ## In the current app
 
