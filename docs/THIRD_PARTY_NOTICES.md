@@ -22,19 +22,22 @@ ChessLab is licensed under the GNU General Public License v3 (see `LICENSE`). It
 - **Confirm the piece images' licence** on Wikimedia Commons, and credit the author on the Methodology page (P14.03).
 - **Remove Font Awesome and Material Icons** if they are still unused when the old page is retired (P14.04).
 
-## Planned for the new app
+## In the current app
 
-Fill in the exact versions from the lock files as each part is added.
+Versions recorded from `apps/web/package-lock.json`, `services/backend/uv.lock`, `data/manifests/`, and the backend Docker image (`debian:bookworm`).
 
 | Component | Version | Licence | Source | Used for |
 |---|---|---|---|---|
-| Stockfish (Debian package in the backend image) | 15.1 (record yours: run `stockfish`, type `uci`) | GPLv3 | https://github.com/official-stockfish/Stockfish | Server analysis |
-| stockfish.js (WASM) | from package-lock.json (e.g. 19.0.1) | GPLv3 | https://github.com/nmrugg/stockfish.js | In-browser opponent |
-| python-chess | from uv.lock | GPLv3 | https://github.com/niklasf/python-chess | Rules, PGN, engine I/O |
-| chess.js | from package-lock.json | BSD-2-Clause | https://github.com/jhlywa/chess.js | Browser rules |
-| react-chessboard | 4.x | MIT | https://github.com/Clariity/react-chessboard | Board UI |
-| Lichess puzzle database | dataset version in data/manifests | CC0 | https://database.lichess.org/#puzzles | Practice exercises |
-| FastAPI, SQLAlchemy, Alembic, Pydantic, React, Vite, React Router | from lock files | MIT / BSD | project websites | Frameworks |
+| Stockfish (Debian package in the backend image) | 15.1 | GPLv3 | https://github.com/official-stockfish/Stockfish | Server analysis |
+| `stockfish` (`stockfish.js` WASM) | 19.0.1 | GPLv3 | https://github.com/nmrugg/stockfish.js | In-browser opponent |
+| `python-chess` (`chess`) | 1.11.2 | GPLv3 | https://github.com/niklasf/python-chess | Rules, PGN, engine I/O |
+| `chess.js` | 1.4.0 | BSD-2-Clause | https://github.com/jhlywa/chess.js | Browser rules |
+| `react-chessboard` | 4.7.3 | MIT | https://github.com/Clariity/react-chessboard | Board UI |
+| Lichess puzzle database | `lichess-puzzles-2026-12-03-seed42` (3,982 rows) | CC0 | https://database.lichess.org/#puzzles | Practice exercises |
+| Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) | 4.3.5 | MIT | https://tailwindcss.com | Styling |
+| `lucide-react` | 1.87.0 | ISC | https://lucide.dev | UI icons |
+| `@fontsource-variable/inter`, `@fontsource-variable/newsreader` | 5.3.0 | SIL OFL 1.1 | https://fontsource.org | Self-hosted fonts |
+| FastAPI (`0.165.0`), SQLAlchemy (`2.1.9`), Alembic (`1.20.1`), Pydantic (`2.14.4`), React (`19.3.1`), Vite (`8.3.8`), React Router (`6.30.6`), `clsx` (`2.1.1`), `tailwind-merge` (`3.7.3`) | see lockfiles | MIT / BSD | project websites | Frameworks & utilities |
 
 ## Why GPLv3
 

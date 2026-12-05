@@ -64,6 +64,7 @@ export function MethodologyPage() {
             <li>Counts of findings are detections under this pipeline, not a complete census of your mistakes.</li>
             <li>Practice ratings are a provisional local scale. They are not your playing rating.</li>
             <li>Improvement in practice does not show improvement in tournament games.</li>
+            <li>Keyboard navigation works for pages, game setup, move replay, and buttons, but moving pieces on the board in Play and Practice requires pointer or touch input due to limited keyboard support in react-chessboard v4.</li>
           </ul>
         </Section>
 
