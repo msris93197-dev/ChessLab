@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Review } from "../api/types";
 import { PageHeader } from "../components/layout/PageHeader";
 import { ReviewView } from "../components/ReviewView";
-import { Alert, Loading } from "../components/ui/Feedback";
+import { Alert, ErrorState, Loading } from "../components/ui/Feedback";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8010";
 
@@ -16,7 +16,7 @@ export function DemoPage() {
       .then(setReview)
       .catch(() => setError("The sample review is unavailable right now."));
   }, []);
-  if (error) return <Alert>{error}</Alert>;
+  if (error) return <ErrorState message={error} />;
   if (!review) return <Loading>Loading sample…</Loading>;
   return (
     <>

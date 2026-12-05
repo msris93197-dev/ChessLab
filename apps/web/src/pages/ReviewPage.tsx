@@ -4,7 +4,7 @@ import type { Review } from "../api/types";
 import { PageHeader } from "../components/layout/PageHeader";
 import { ReviewView } from "../components/ReviewView";
 import { Card } from "../components/ui/Card";
-import { Alert, Loading } from "../components/ui/Feedback";
+import { ErrorState, Loading } from "../components/ui/Feedback";
 import { usePolling } from "../hooks/usePolling";
 
 const FINAL = ["succeeded", "partial", "failed"];
@@ -16,7 +16,7 @@ export function ReviewPage() {
     (r) => FINAL.includes(r.analysis_state),
     gameId,
   );
-  if (error && !data) return <Alert>{error.message}</Alert>;
+  if (error && !data) return <ErrorState message={error.message} />;
   if (!data) return <Loading>Loading review…</Loading>;
   if (!FINAL.includes(data.analysis_state)) {
     const pct = data.positions_total ? Math.round((100 * data.positions_analyzed) / data.positions_total) : 0;
@@ -35,7 +35,7 @@ export function ReviewPage() {
       </section>
     );
   }
-  if (data.analysis_state === "failed") return <Alert>Analysis failed. Please try again later.</Alert>;
+  if (data.analysis_state === "failed") return <ErrorState message="Analysis of this game failed. Try again later, or analyse another game." />;
   return (
     <>
       <PageHeader eyebrow="Review" title="Game review" description="Each finding shows the move you played, the fork you missed, and the engine line that proves it." />

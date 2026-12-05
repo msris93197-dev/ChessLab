@@ -129,6 +129,7 @@ function Game({ side, opponent, onNewGame }: { side: Side; opponent: Opponent; o
 
   return (
     <section className="grid gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)]">
+      <h1 className="sr-only">Game against {opponentName}</h1>
       <div className="w-full max-w-[600px]">
         <div className="mb-3 flex items-center justify-between text-sm">
           <span className="flex items-center gap-2 text-muted"><Cpu aria-hidden="true" className="size-4" />{opponentName}</span>

@@ -10,7 +10,7 @@ import { boardTheme } from "../components/board";
 import { PromotionDialog } from "../components/PromotionDialog";
 import { Button } from "../components/ui/Button";
 import { Panel } from "../components/ui/Card";
-import { Alert, Badge, Loading, Stat } from "../components/ui/Feedback";
+import { Badge, ErrorState, Loading, Stat } from "../components/ui/Feedback";
 import { isPromotion } from "../game/chessHelpers";
 
 export const BLIND_TEST_LENGTH = 5;
@@ -94,7 +94,7 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
     setMessage("Here is the final position of the solution.");
   }
 
-  if (error) return <Alert>{error}</Alert>;
+  if (error) return <ErrorState message={error} />;
   if (!session || !fen) return <Loading>Choosing an exercise…</Loading>;
   const isTest = session.mode === "assessment"; // the server's word, not just the URL
   return (

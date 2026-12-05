@@ -11,7 +11,7 @@ const PIECES = [
 
 export function PromotionDialog({ color, onPick, onCancel }: Props) {
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="promo-title"
+    <div role="dialog" aria-modal="true" aria-labelledby="promo-title" onKeyDown={(e) => e.key === "Escape" && onCancel()}
       className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-card border border-line bg-card p-6 shadow-2xl shadow-black/60">
         <h2 id="promo-title" className="font-serif text-xl font-medium">Promote pawn to</h2>

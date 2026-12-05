@@ -73,7 +73,7 @@ function Home() {
 }
 
 function NotFound() {
-  return <EmptyState icon={Crosshair} title="Page not found" description="That address does not lead anywhere in the lab."
+  return <EmptyState level={1} icon={Crosshair} title="Page not found" description="That address does not lead anywhere in the lab."
     action={<ButtonLink to="/">Go home</ButtonLink>} />;
 }
 

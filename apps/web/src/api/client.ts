@@ -37,7 +37,12 @@ async function ensureToken(): Promise<string> {
   if (existing) return existing;
   // If three components ask at once, create ONE session, not three.
   pendingSession ??= (async () => {
-    const res = await fetch(`${BASE}/v1/sessions`, { method: "POST" });
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/v1/sessions`, { method: "POST" });
+    } catch {
+      throw new ApiError(0, "NETWORK", "Cannot reach the server. Check your connection.");
+    }
     if (!res.ok) throw new ApiError(res.status, "SESSION_FAILED", "Could not start a guest session.");
     const body = (await res.json()) as { token: string };
     writeToken(body.token);

@@ -6,7 +6,7 @@ import type { GameSummary } from "../api/types";
 import { PageHeader } from "../components/layout/PageHeader";
 import { ButtonLink } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
-import { Alert, Badge, EmptyState, Loading } from "../components/ui/Feedback";
+import { Badge, EmptyState, ErrorState, Loading } from "../components/ui/Feedback";
 
 function stateTone(state: string | null) {
   if (state === "succeeded") return "brand" as const;
@@ -22,11 +22,11 @@ export function GamesPage() {
     api<GameSummary[]>("/v1/games").then(setGames)
       .catch((e) => setError(e instanceof ApiError ? e.message : "Could not load games."));
   }, []);
-  if (error) return <Alert>{error}</Alert>;
+  if (error) return <ErrorState message={error} />;
   if (!games) return <Loading />;
   if (games.length === 0) {
     return (
-      <EmptyState icon={Library} title="No games yet" description="Play one against the engine, or import your recent games to start the analysis."
+      <EmptyState level={1} icon={Library} title="No games yet" description="Play one against the engine, or import your recent games to start the analysis."
         action={<>
           <ButtonLink to="/play"><Swords aria-hidden="true" className="size-4" />Play one</ButtonLink>
           <ButtonLink to="/import" variant="secondary"><Upload aria-hidden="true" className="size-4" />Import your history</ButtonLink>

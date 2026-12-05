@@ -6,7 +6,7 @@ import type { Progress } from "../api/types";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Card, Panel } from "../components/ui/Card";
-import { Alert, Badge, Loading, Stat } from "../components/ui/Feedback";
+import { Badge, ErrorState, Loading, Stat } from "../components/ui/Feedback";
 import { BLIND_TEST_LENGTH } from "./PracticePage";
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
@@ -16,9 +16,9 @@ export function ProgressPage() {
   const [data, setData] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<Progress>("/v1/progress").then(setData).catch((e) => setError(e instanceof ApiError ? e.message : "Error"));
+    api<Progress>("/v1/progress").then(setData).catch((e) => setError(e instanceof ApiError ? e.message : "Could not load your progress."));
   }, []);
-  if (error) return <Alert>{error}</Alert>;
+  if (error) return <ErrorState message={error} />;
   if (!data) return <Loading />;
   return (
     <section>
@@ -50,7 +50,7 @@ export function ProgressPage() {
                   <table className="w-full min-w-[480px] text-sm">
                     <thead>
                       <tr className="text-left text-xs tracking-[0.12em] text-muted uppercase">
-                        <th className="pb-2" /><th className="pb-2">Attempts</th><th className="pb-2">First try, no hints</th><th className="pb-2">Avg. difficulty</th>
+                        <th className="pb-2"><span className="sr-only">Mode</span></th><th className="pb-2">Attempts</th><th className="pb-2">First try, no hints</th><th className="pb-2">Avg. difficulty</th>
                       </tr>
                     </thead>
                     <tbody className="font-mono">
