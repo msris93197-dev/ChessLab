@@ -1,6 +1,11 @@
-# Tactic taxonomy: missed knight forks
+# Tactic taxonomy
 
-This document defines exactly what ChessLab reports as a missed knight fork. The code in `app/analysis/` (P8) must follow these rules, and the example positions below become test cases.
+This document defines exactly what ChessLab reports for each concept. The code in `app/analysis/` must follow these rules, and the example positions become test cases.
+
+- Part 1: Missed knight forks (`knight_fork`), built in P8.
+- Part 2: Hanging pieces (`hanging_piece`), defined in P15.01 and built in P15.02.
+
+# Part 1: Missed knight forks (`knight_fork`)
 
 ## 1. The finding
 
@@ -109,3 +114,82 @@ Decisions:
 - Findings 6 and 8 do not win the game; they turn a lost position into an equal one. They still count, because the rule is "clearly better than the move played", not "winning".
 
 Observed rate: missed knight forks are rare. 2 findings per 200 `maia5` games, 3 per 200 `maia1` games, and 5 in the 275 mostly DrNykterstein games. Most games will show no finding, which is expected.
+
+# Part 2: Hanging pieces (`hanging_piece`)
+
+This part defines what ChessLab reports as leaving a piece hanging. The detector in `app/analysis/hanging.py` (P15.02) must follow these rules, and the examples in section 7 become its test cases.
+
+## 1. The finding
+
+| Field | Value |
+|---|---|
+| `concept` | `hanging_piece` |
+| `kind` | `left_piece_capturable` |
+| Meaning | One of **your** moves let the opponent win material by capturing one of your pieces, the engine confirms the loss, and a clearly better move was available. |
+
+Only the user's own moves are checked. Any piece can be the victim (pawn to queen) and any enemy piece can make the capture. The hanging piece does not have to be the piece that moved: moving a defender away counts too (example H5).
+
+## 2. Two evidence types, never mixed
+
+- `left_piece_capturable`: your move let the opponent win material by a capture. **Built in P15.02.**
+- `missed_profitable_capture`: the opponent's piece was hanging and you did not take it. **Defined here, not built yet.** It uses the mirror of the rules below: you could have captured, the capture keeps at least 2 pawns of material over the line, and it is at least 200 centipawns better than the move you played.
+
+They answer different questions ("what did you give away" and "what did you miss"), so they are stored, counted and reported separately, never summed.
+
+## 3. The rules
+
+A move is reported only if **all** of these hold. Scores come from the same engine with the same limits, from the moving side's point of view.
+
+1. **Clearly worse:** the best move scores at least **200 centipawns** more than the move played. A sacrifice the engine approves of fails this rule, so it is never called a mistake (example N2).
+2. **The punishment is a capture:** the first reply in the engine's line after the move played captures one of your pieces. If the punishment is a fork, a mate threat or a pin, the finding belongs to another concept (example N4).
+3. **The piece was hanging:** on the board after your move, the captured piece is **undefended** (none of your pieces attacks its square), **or** the capturing piece is **cheaper** than it (for example a pawn takes a knight). A defended piece taken by an equal or more valuable piece is a trade, not a hanging piece (examples N1 and N3).
+4. **The loss is real:** the first **6 plies** of the engine line, starting with your move, are replayed, and your side ends at least **2 pawns** of material down. This filters out pieces you win back at once. Losing only a pawn is below the threshold (example N5).
+5. **Legal:** every move of the line must be legal when replayed; otherwise nothing is reported.
+
+Material values are the same as Part 1: pawn 1, knight 3, bishop 3, rook 5, queen 9, king 0. The constants live in `hanging.py`: `BLUNDER_THRESHOLD_CP = 200`, `LINE_PLIES = 6`, `MIN_LOSS = 2`.
+
+If the move played is the best move, the gap is 0 and nothing is reported (example N6).
+
+## 4. Cost: only cheap candidates reach the engine
+
+Checking every move with the engine would make analysis far slower on the free server (ADR 0004). A move is sent to the engine only if, after it, the opponent has a legal capture of a piece that is undefended or worth more than the capturing piece. Every other move is skipped without an engine call.
+
+## 5. Out of scope (not reported as `hanging_piece`)
+
+- A punishment that is not a capture: forks, pins, skewers, mate threats. These are separate concepts (P16).
+- Losses that appear only after the 6-ply line.
+- Even trades, and captures that are immediately won back.
+- Strategic losses (bad structure, weak king) with no capture.
+- Losing a single pawn (below the 2-pawn threshold).
+
+## 6. Known limitation
+
+The rule looks only at the engine's **first** capture. Sometimes the best capture is made by a more valuable piece on a square that looks defended, because recapturing would lose even more. Example: `r2qk3/pp3ppp/4p3/8/8/2N5/PP3PPP/R2Q2K1 w - - 0 1`, move played Nd5. The engine replies ...Qxd5 (gap 561, White loses 3): recapturing with Qxd5 only trades queens after ...exd5, so White stays a knight down. Rule 3 rejects it, since the knight is defended and the queen is not cheaper, so the detector misses this real mistake. We accept this miss to keep false positives low; the P15.06 evaluation measures how often it happens.
+
+## 7. Example positions
+
+Checked against Stockfish 15.1 at depth 16 (the engine in the API image) with the rules above. Gap = best move score minus played move score, in centipawns. Loss = material your side loses over the first 6 plies of the engine line.
+
+### Positive (must be reported)
+
+| # | FEN | Move played | Engine line | Hanging piece | Gap | Loss |
+|---|---|---|---|---|---|---|
+| H1 | `r2qk3/pp3ppp/4p3/8/8/8/PP3PPP/R2Q2K1 w - - 0 1` | Qd5 | Qd5 Qxd5 h4 Rd8 g4 Qd1+ | Queen, undefended | 579 | 9 |
+| H2 | `r3k3/ppq2ppp/4p3/8/8/2N5/PP3PPP/R2Q2K1 w - - 0 1` | Nd5 | Nd5 exd5 Qd3 Rd8 Qxh7 Qe5 | Knight, taken by a cheaper pawn | 427 | 2 |
+| H3 | `3rk3/pp3ppp/8/8/8/8/PB3PPP/2R3K1 w - - 0 1` | Bd4 | Bd4 Rxd4 g3 Kd7 Rc3 a5 | Bishop, undefended | 747 | 3 |
+| H4 | `3r2k1/5ppp/8/8/8/2N5/5PPP/6K1 b - - 0 1` | ...Rd5 | ...Rd5 Nxd5 Kf8 f4 Ke8 Kf2 | Rook, undefended and taken by a cheaper knight | 1131 | 5 |
+| H5 | `r3k3/pp3ppp/1b6/8/3N4/8/PP3PPP/3R2K1 w - - 0 1` | Rc1 | Rc1 Bxd4 g3 Rd8 Rc7 b5 | Knight on d4: the rook stopped defending it | 478 | 3 |
+| H6 | `4k3/pp1q1ppp/8/8/8/5P2/PP1Q1P1P/6K1 b - - 0 1` | ...Qg4+ | ...Qg4+ fxg4 Ke7 Qd5 b5 Kg2 | Queen, taken by a pawn (giving check does not save it) | 987 | 9 |
+
+H4 and H6 check the rules from Black's side. H5 shows that the hanging piece does not have to be the piece that moved.
+
+### Negative (must not be reported)
+
+| # | FEN | Move played | Result | Why not |
+|---|---|---|---|---|
+| N1 | `r4rk1/pp3ppp/8/4q3/8/2P5/PP1Q1PPP/R4RK1 w - - 0 1` | Qd4 | Qd4 Qxd4 cxd4: gap 92, loss 0 | An even queen trade: the queen is defended by c3 and the capturing queen is not cheaper. |
+| N2 | `1r4k1/5ppp/8/8/8/8/3Q1PPP/3R2K1 w - - 0 1` | Qd8+ | Qd8+ Rxd8 Rxd8#: gap 0, loss 4 | A sound sacrifice: the queen is taken by a cheaper rook, but it is the best move (mate), so rule 1 fails. |
+| N3 | `1q2k3/ppp2ppp/8/8/3P4/5N2/PPP2PPP/3Q2K1 w - - 0 1` | Ne5 | Ne5 Qd8 Qg4 c5: gap 23 | The knight is attacked only by the queen and defended by d4; the engine does not take it. |
+| N4 | `6k1/6pp/8/8/1n6/8/5KPP/R7 w - - 0 1` | Ke3 | Ke3 Nc2+ Kd3 Nxa1: gap 786, loss 5 | A real blunder, but the punishment is a knight fork, not a capture. It belongs to "allowed forks" (P16.12). |
+| N5 | `4k3/pp3ppp/8/8/3n4/8/1P3PPP/5RK1 w - - 0 1` | b3 | b3 Nxb3 Rd1 Ke7: gap 306, loss 1 | Only a pawn is lost, below the 2-pawn threshold. |
+| N6 | `3rk3/pp3ppp/8/8/8/8/PB3PPP/2R3K1 w - - 0 1` | Bxg7 | Bxg7 Rd6 a4 Ra6: gap 1 | Same position as H3, but the player chose the best move. Nothing was given away. |
