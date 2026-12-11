@@ -130,9 +130,7 @@ def test_hanging_piece_session_uses_its_pool_and_own_rating(client, auth, hangin
         practice = db.get(PracticeSession, uuid.UUID(session["session_id"]))
         assert db.get(Puzzle, practice.puzzle_id).id == hanging_puzzle
 
-    result = client.post(
-        f"/v1/practice/sessions/{session['session_id']}/moves", json={"uci": "a1a8"}, headers=headers
-    ).json()
+    result = client.post(f"/v1/practice/sessions/{session['session_id']}/moves", json={"uci": "a1a8"}, headers=headers).json()
     assert result["outcome"] == "solved"
     progress = client.get("/v1/progress", headers=headers).json()["concepts"]
     by_concept = {item["concept"]: item for item in progress}

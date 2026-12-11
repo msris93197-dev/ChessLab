@@ -117,30 +117,35 @@ def analyze_game(
                 capture_san = board.copy()
                 capture_san.push(move)
                 capturing_move = capture_san.san(hanging.capture)
-                result.findings.append({
-                    "ply": ply,
-                    "concept": "hanging_piece",
-                    "kind": "left_piece_capturable",
-                    "fen_before": board.fen(),
-                    "actual_uci": move.uci(),
-                    "actual_san": board.san(move),
-                    "candidate_uci": hanging.capture.uci(),
-                    "candidate_san": capturing_move,
-                    "targets": [{"square": chess.square_name(hanging.square), "piece": piece}],
-                    "line_uci": [m.uci() for m in hanging.actual_eval.pv],
-                    "line_san": line_san,
-                    "cp_actual": hanging.actual_eval.cp,
-                    "cp_candidate": hanging.best_eval.cp,
-                    "mate_candidate": hanging.best_eval.mate,
-                    "material_gain": hanging.material_loss,
-                    "engine_limits": evaluator.limits,
-                    "explanation_version": EXPLANATION_VERSION,
-                    "explanation": explain_hanging(
-                        ply=ply, piece=piece, square=chess.square_name(hanging.square),
-                        capturing_move=capturing_move, material_lost=hanging.material_loss,
-                        line_san=line_san,
-                    ),
-                })
+                result.findings.append(
+                    {
+                        "ply": ply,
+                        "concept": "hanging_piece",
+                        "kind": "left_piece_capturable",
+                        "fen_before": board.fen(),
+                        "actual_uci": move.uci(),
+                        "actual_san": board.san(move),
+                        "candidate_uci": hanging.capture.uci(),
+                        "candidate_san": capturing_move,
+                        "targets": [{"square": chess.square_name(hanging.square), "piece": piece}],
+                        "line_uci": [m.uci() for m in hanging.actual_eval.pv],
+                        "line_san": line_san,
+                        "cp_actual": hanging.actual_eval.cp,
+                        "cp_candidate": hanging.best_eval.cp,
+                        "mate_candidate": hanging.best_eval.mate,
+                        "material_gain": hanging.material_loss,
+                        "engine_limits": evaluator.limits,
+                        "explanation_version": EXPLANATION_VERSION,
+                        "explanation": explain_hanging(
+                            ply=ply,
+                            piece=piece,
+                            square=chess.square_name(hanging.square),
+                            capturing_move=capturing_move,
+                            material_lost=hanging.material_loss,
+                            line_san=line_san,
+                        ),
+                    }
+                )
             result.positions_analyzed += 1
         board.push(move)
     return result

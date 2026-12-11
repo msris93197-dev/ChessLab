@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.analysis.pipeline import PIPELINE_VERSION
 from app.db import get_db
-from app.learning.elo import is_provisional
+from app.learning.elo import DEFAULT_RATING, is_provisional, updated_rating
 from app.learning.selector import CONCEPTS
-from app.models import AnalysisRun, ConceptRating, Game, PracticeSession, Puzzle, TacticalEvidence, Visitor
+from app.models import AnalysisRun, Game, PracticeSession, Puzzle, TacticalEvidence, Visitor
 from app.security import current_visitor
 
 router = APIRouter(prefix="/v1", tags=["progress"])
@@ -36,6 +36,8 @@ class ConceptProgress(BaseModel):
     provisional: bool
     practice: PracticeStats
     assessment: PracticeStats
+    practice_exercises_available: int
+    assessment_exercises_available: int
     games_analyzed: int
     missed_in_games: int
     missed_per_10_games: float | None
@@ -78,6 +80,29 @@ def _stats(db: Session, visitor: Visitor, concept: str, mode: str) -> PracticeSt
     )
 
 
+def _practice_rating(db: Session, visitor: Visitor, concept: str) -> tuple[float | None, int]:
+    """Rebuild the displayed rating from practice sessions only; blind tests stay separate."""
+    attempts = db.execute(
+        select(Puzzle.rating, PracticeSession.first_try_success)
+        .select_from(PracticeSession)
+        .join(Puzzle, Puzzle.id == PracticeSession.puzzle_id)
+        .where(
+            PracticeSession.owner_id == visitor.id,
+            PracticeSession.concept == concept,
+            PracticeSession.mode == "practice",
+            PracticeSession.rating_applied.is_(True),
+            PracticeSession.state.in_(("solved", "failed")),
+        )
+        .order_by(PracticeSession.finished_at, PracticeSession.id)
+    ).all()
+    if not attempts:
+        return None, 0
+    rating = DEFAULT_RATING
+    for count, (puzzle_rating, first_try_success) in enumerate(attempts):
+        rating = updated_rating(rating, count, puzzle_rating, bool(first_try_success))
+    return rating, len(attempts)
+
+
 @router.get("/progress", response_model=ProgressOut)
 def progress(visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)) -> ProgressOut:
     games_analyzed = (
@@ -95,24 +120,38 @@ def progress(visitor: Visitor = Depends(current_visitor), db: Session = Depends(
     )
     out = []
     for concept in CONCEPTS:
-        rating = db.get(ConceptRating, (visitor.id, concept))
+        practice_rating, practice_attempts = _practice_rating(db, visitor, concept)
         missed = (
             db.scalar(
                 select(func.count())
                 .select_from(TacticalEvidence)
+                .join(AnalysisRun, AnalysisRun.id == TacticalEvidence.analysis_run_id)
                 .join(Game, Game.id == TacticalEvidence.game_id)
-                .where(Game.owner_id == visitor.id, TacticalEvidence.concept == concept)
+                .where(
+                    Game.owner_id == visitor.id,
+                    TacticalEvidence.concept == concept,
+                    AnalysisRun.pipeline_version == PIPELINE_VERSION,
+                    AnalysisRun.state.in_(("succeeded", "partial")),
+                )
             )
             or 0
+        )
+        practice_available = (
+            db.scalar(select(func.count()).select_from(Puzzle).where(Puzzle.concept == concept, Puzzle.pool == "practice")) or 0
+        )
+        assessment_available = (
+            db.scalar(select(func.count()).select_from(Puzzle).where(Puzzle.concept == concept, Puzzle.pool == "assessment")) or 0
         )
         out.append(
             ConceptProgress(
                 concept=concept,
-                rating=rating.rating if rating else None,
-                rating_attempts=rating.attempts if rating else 0,
-                provisional=is_provisional(rating.attempts if rating else 0),
+                rating=practice_rating,
+                rating_attempts=practice_attempts,
+                provisional=is_provisional(practice_attempts),
                 practice=_stats(db, visitor, concept, "practice"),
                 assessment=_stats(db, visitor, concept, "assessment"),
+                practice_exercises_available=practice_available,
+                assessment_exercises_available=assessment_available,
                 games_analyzed=games_analyzed,
                 missed_in_games=missed,
                 missed_per_10_games=(10 * missed / games_analyzed) if games_analyzed else None,
@@ -122,6 +161,7 @@ def progress(visitor: Visitor = Depends(current_visitor), db: Session = Depends(
         concepts=out,
         note=(
             "Practice ratings are a provisional local scale, not your playing Elo or Lichess rating. "
-            "Missed-in-games counts are detections at our analysis budget, not a complete census."
+            "Blind-assessment results are reported separately from labelled practice. "
+            f"Real-game findings use {PIPELINE_VERSION} and the current analysis budget, not a complete census."
         ),
     )

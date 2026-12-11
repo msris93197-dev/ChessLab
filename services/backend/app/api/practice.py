@@ -65,8 +65,7 @@ class ConceptOut(BaseModel):
 @router.get("/concepts", response_model=list[ConceptOut])
 def list_concepts() -> list[ConceptOut]:
     return [
-        ConceptOut(concept=concept, label=CONCEPT_LABELS[concept][0], prompt=CONCEPT_LABELS[concept][1])
-        for concept in CONCEPTS
+        ConceptOut(concept=concept, label=CONCEPT_LABELS[concept][0], prompt=CONCEPT_LABELS[concept][1]) for concept in CONCEPTS
     ]
 
 
@@ -136,6 +135,8 @@ def _finish(db: Session, s: PracticeSession, puzzle: Puzzle, solved: bool) -> fl
         .values(rating_applied=True)
     ).rowcount
     if claimed != 1:
+        return None
+    if s.mode == "assessment":
         return None
     rating = concept_rating(db, s.owner_id, s.concept, lock=True)
     rating.rating = elo.updated_rating(rating.rating, rating.attempts, puzzle.rating, bool(s.first_try_success))

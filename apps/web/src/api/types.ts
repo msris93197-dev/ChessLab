@@ -104,17 +104,21 @@ export type PracticeStats = {
     mean_puzzle_rating: number | null;
 };
 
+export type ConceptProgress = {
+    concept: string;
+    rating: number | null;
+    rating_attempts: number;
+    provisional: boolean;
+    practice: PracticeStats;
+    assessment: PracticeStats;
+    practice_exercises_available: number;
+    assessment_exercises_available: number;
+    games_analyzed: number;
+    missed_in_games: number;
+    missed_per_10_games: number | null;
+};
+
 export type Progress = {
-    concepts: {
-        concept: string;
-        rating: number | null;
-        rating_attempts: number;
-        provisional: boolean;
-        practice: PracticeStats;
-        assessment: PracticeStats;
-        games_analyzed: number;
-        missed_in_games: number;
-        missed_per_10_games: number | null;
-    }[];
+    concepts: ConceptProgress[];
     note: string;
 };
