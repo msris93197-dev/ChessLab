@@ -129,6 +129,18 @@ Stockfish replies take its move time plus about 50 ms; the move time is what to 
 
 Caveats: the API was already awake; after about 15 idle minutes Render puts it to sleep and the first request then waits about a minute. Render Free's CPU is shared and limited, so these numbers can be slower at busy times. Analysis is fast mainly because only positions with a knight-fork candidate reach the engine (most positions never do). Re-measure after changing engine depth, time limits or the candidate cap.
 
+## Hanging-piece filter cost (P15.02, 2026-12-10)
+
+Counted with `hanging_candidate()` and `knight_fork_candidates()` over the 716 imported Lichess games in the local Compose database (24,531 of the player's moves). No engine calls were made; this counts the moves each filter would send to the engine.
+
+| Filter | Player moves sent to the engine |
+|---|---|
+| Knight fork (`forks-v1`) | 1,075 (4.4%) |
+| Hanging piece | 2,269 (9.2%) |
+| Hanging piece only (new work) | 2,072 (8.4%), about 5.8 extra engine calls per game |
+
+Each hanging candidate costs two engine calls (the move played and the best move). When both filters pass, P15.03 should reuse the played move's score instead of asking the engine twice. Re-measure throughput with the P13.06 method after P15.03.
+
 ## Release check (P14.09)
 `ops/release-check.cjs` runs the "Deployment verification" journeys in a fresh browser profile (like an incognito window) against any deployment:
 

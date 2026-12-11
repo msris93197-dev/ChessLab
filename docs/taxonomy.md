@@ -152,7 +152,9 @@ If the move played is the best move, the gap is 0 and nothing is reported (examp
 
 ## 4. Cost: only cheap candidates reach the engine
 
-Checking every move with the engine would make analysis far slower on the free server (ADR 0004). A move is sent to the engine only if, after it, the opponent has a legal capture of a piece that is undefended or worth more than the capturing piece. Every other move is skipped without an engine call.
+Checking every move with the engine would make analysis far slower on the free server (ADR 0004). A move is sent to the engine only if, after it, the opponent has a legal capture of one of your pieces worth at least 2 pawns (so never a lone pawn) that is undefended or attacked by a cheaper piece (`hanging_candidate()` in `hanging.py`). Every other move is skipped without an engine call. Each candidate costs two engine calls: one for the move played and one for the best move.
+
+Measured on 2026-12-10 over the 716 imported Lichess games in the local database (24,531 of the player's moves): 9.2% of moves pass this filter, against 4.4% for the knight-fork filter. 8.4% pass only the hanging filter, which is about 5.8 extra engine calls per game. See OPERATIONS.md.
 
 ## 5. Out of scope (not reported as `hanging_piece`)
 

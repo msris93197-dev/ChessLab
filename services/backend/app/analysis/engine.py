@@ -27,6 +27,8 @@ class Evaluator(Protocol):
 
     def eval_move(self, board: chess.Board, move: chess.Move) -> MoveEval: ...
 
+    def eval_best(self, board: chess.Board) -> MoveEval: ...
+
 
 class StockfishEvaluator:
     """One long-lived UCI subprocess per worker process; restarted if it dies."""
@@ -54,14 +56,22 @@ class StockfishEvaluator:
         return self._engine
 
     def eval_move(self, board: chess.Board, move: chess.Move) -> MoveEval:
+        """Score of one specific move (the engine searches only that move at the root)."""
+        return self._analyse(board, [move])
+
+    def eval_best(self, board: chess.Board) -> MoveEval:
+        """Score of the engine's own best move; pv[0] is that move."""
+        return self._analyse(board, None)
+
+    def _analyse(self, board: chess.Board, root_moves: list[chess.Move] | None) -> MoveEval:
         # Pass the FULL board (with move history) so the engine knows about repetitions.
         try:
-            info = self._get().analyse(board, self.limit, root_moves=[move])
+            info = self._get().analyse(board, self.limit, root_moves=root_moves)
         except (chess.engine.EngineTerminatedError, chess.engine.EngineError) as exc:
             self.close()
             raise EngineUnavailable(str(exc)) from exc
         score = info["score"].pov(board.turn)
-        return MoveEval(cp=score.score(mate_score=MATE_CP), mate=score.mate(), pv=list(info.get("pv", [move])))
+        return MoveEval(cp=score.score(mate_score=MATE_CP), mate=score.mate(), pv=list(info.get("pv", root_moves or [])))
 
     def close(self) -> None:
         if self._engine is not None:
