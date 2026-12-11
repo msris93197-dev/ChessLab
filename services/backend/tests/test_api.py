@@ -113,6 +113,35 @@ def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
     assert progress["rating_attempts"] == 1 and progress["practice"]["attempts"] == 1
 
 
+def test_hanging_piece_session_uses_its_pool_and_own_rating(client, auth, hanging_puzzle):
+    import uuid
+
+    from app.db import SessionLocal
+    from app.models import PracticeSession, Puzzle
+
+    headers = auth()
+    concepts = client.get("/v1/practice/concepts").json()
+    assert {"knight_fork", "hanging_piece"} <= {c["concept"] for c in concepts}
+    assert next(c["prompt"] for c in concepts if c["concept"] == "hanging_piece") == "Win the hanging piece."
+
+    session = client.post("/v1/practice/sessions", json={"concept": "hanging_piece"}, headers=headers).json()
+    assert session["concept"] == "hanging_piece"
+    with SessionLocal() as db:
+        practice = db.get(PracticeSession, uuid.UUID(session["session_id"]))
+        assert db.get(Puzzle, practice.puzzle_id).id == hanging_puzzle
+
+    result = client.post(
+        f"/v1/practice/sessions/{session['session_id']}/moves", json={"uci": "a1a8"}, headers=headers
+    ).json()
+    assert result["outcome"] == "solved"
+    progress = client.get("/v1/progress", headers=headers).json()["concepts"]
+    by_concept = {item["concept"]: item for item in progress}
+    assert by_concept["hanging_piece"]["rating_attempts"] == 1
+    assert by_concept["knight_fork"]["rating_attempts"] == 0
+    assert by_concept["hanging_piece"]["rating"] != 1500
+    assert by_concept["knight_fork"]["rating"] is None
+
+
 def test_simultaneous_practice_starts_do_not_crash(client, auth, fork_puzzle):
     """Regression test: React StrictMode fires the start request twice at the same moment."""
     from concurrent.futures import ThreadPoolExecutor

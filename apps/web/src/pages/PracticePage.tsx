@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, post } from "../api/client";
-import type { MoveResult, PracticeSession } from "../api/types";
+import type { MoveResult, PracticeConcept, PracticeSession } from "../api/types";
 import { boardTheme } from "../components/board";
 import { PromotionDialog } from "../components/PromotionDialog";
 import { Button } from "../components/ui/Button";
@@ -27,8 +27,11 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
   const [params] = useSearchParams();
   const blind = params.get("mode") === "assessment";
   const testNo = Number(params.get("test") ?? "1") || 1;
-  const search = blind ? `?mode=assessment&test=${testNo}` : "";
+  const requestedConcept = params.get("concept");
+  const search = blind ? `?mode=assessment&test=${testNo}` : requestedConcept ? `?concept=${encodeURIComponent(requestedConcept)}` : "";
   const [session, setSession] = useState<PracticeSession | null>(null);
+  const [concepts, setConcepts] = useState<PracticeConcept[] | null>(null);
+  const [selectedConcept, setSelectedConcept] = useState("");
   const [fen, setFen] = useState<string | null>(null);
   const [message, setMessage] = useState<string>("Find the best move.");
   const [hints, setHints] = useState<string[]>([]);
@@ -36,19 +39,51 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
   const [finished, setFinished] = useState(false);
   const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   useEffect(() => {
-    const load = sessionId
-      ? api<PracticeSession>(`/v1/practice/sessions/${sessionId}`)
-      : post<PracticeSession>("/v1/practice/sessions", blind ? { mode: "assessment" } : { concept: "knight_fork" });
-    load.then((s) => {
-      if (!sessionId) navigate(`/practice/${s.session_id}${search}`, { replace: true });
+    let cancelled = false;
+    async function load() {
+      try {
+        const available = await api<PracticeConcept[]>("/v1/practice/concepts");
+        if (cancelled) return;
+        setConcepts(available);
+        const requested = available.find((c) => c.concept === requestedConcept);
+        if (!sessionId && !blind) {
+          setSelectedConcept(requested?.concept ?? available[0]?.concept ?? "");
+          return;
+        }
+        const s = sessionId
+          ? await api<PracticeSession>(`/v1/practice/sessions/${sessionId}`)
+          : await post<PracticeSession>("/v1/practice/sessions", blind ? { mode: "assessment" } : { concept: requested!.concept });
+        if (cancelled) return;
+        if (!sessionId) navigate(`/practice/${s.session_id}${search}`, { replace: true });
+        setSession(s);
+        setFen(s.fen);
+        setFinished(s.state !== "active");
+        setMessage(s.concept ? available.find((c) => c.concept === s.concept)?.prompt ?? "Find the best move." : "Find the best move.");
+      } catch (e) {
+        if (!cancelled) setError(e instanceof ApiError ? e.message : "Could not load an exercise.");
+      }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [sessionId, navigate, blind, search, requestedConcept]);
+
+  async function startSelectedConcept() {
+    if (!selectedConcept || busy) return;
+    setBusy(true);
+    try {
+      const s = await post<PracticeSession>("/v1/practice/sessions", { concept: selectedConcept });
+      navigate(`/practice/${s.session_id}?concept=${encodeURIComponent(selectedConcept)}`, { replace: true });
       setSession(s);
       setFen(s.fen);
       setFinished(s.state !== "active");
-      setMessage(s.concept ? "Find the knight fork." : "Find the best move.");
-    }).catch((e) => setError(e instanceof ApiError ? e.message : "Could not load an exercise."));
-  }, [sessionId, navigate, blind, search]);
+      setMessage(concepts?.find((c) => c.concept === s.concept)?.prompt ?? "Find the best move.");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not load an exercise.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(from: Square, to: Square, promotion?: string) {
     if (!session || busy || finished) return false;
@@ -95,7 +130,22 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
   }
 
   if (error) return <ErrorState message={error} />;
-  if (!session || !fen) return <Loading>Choosing an exercise…</Loading>;
+  if (!session || !fen) {
+    if (!concepts || blind) return <Loading>Choosing an exercise…</Loading>;
+    return (
+      <section className="mx-auto w-full max-w-xl">
+        <Panel title="Choose what to practice">
+          <label className="flex flex-col gap-2 text-sm font-medium" htmlFor="practice-concept">Concept
+            <select id="practice-concept" className="rounded-lg border border-line bg-panel px-3 py-2 text-ink"
+              value={selectedConcept} onChange={(event) => setSelectedConcept(event.target.value)}>
+              {concepts.map((concept) => <option key={concept.concept} value={concept.concept}>{concept.label}</option>)}
+            </select>
+          </label>
+          <Button className="mt-4" onClick={startSelectedConcept} disabled={!selectedConcept || busy}>Start practicing</Button>
+        </Panel>
+      </section>
+    );
+  }
   const isTest = session.mode === "assessment"; // the server's word, not just the URL
   return (
     <section className="grid gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)]">

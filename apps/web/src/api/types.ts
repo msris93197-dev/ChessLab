@@ -85,6 +85,8 @@ export type PracticeSession = {
     last_move_uci: string;
 };
 
+export type PracticeConcept = { concept: string; label: string; prompt: string };
+
 export type MoveResult = {
     outcome: "correct" | "incorrect" | "solved";
     fen: string;

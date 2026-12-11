@@ -44,3 +44,9 @@ def test_hints_get_more_specific():
     assert "knight" in hint_for(FEN, SOLUTION, 0, 1, "knight_fork").lower()
     assert "d5" in hint_for(FEN, SOLUTION, 0, 2, "knight_fork")
     assert "Nc7+" in hint_for(FEN, SOLUTION, 0, 3, "knight_fork")
+
+
+def test_hanging_piece_hints_two_and_three_remain_useful():
+    hanging_fen = "q7/5k2/8/8/8/8/8/R3K3 w - - 1 2"
+    assert hint_for(hanging_fen, ["a1a8"], 0, 2, "hanging_piece") == "Move your rook on a1."
+    assert hint_for(hanging_fen, ["a1a8"], 0, 3, "hanging_piece") == "The move is Rxa8."

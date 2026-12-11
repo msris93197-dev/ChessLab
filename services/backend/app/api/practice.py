@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import ApiError
 from app.learning import elo
-from app.learning.selector import CONCEPTS, choose, concept_rating
+from app.learning.selector import CONCEPT_LABELS, CONCEPTS, choose, concept_rating
 from app.models import PracticeEvent, PracticeSession, Puzzle, TacticalEvidence, Visitor
 from app.practice.grading import IllegalMove, board_at, grade_move, hint_for
 from app.security import current_visitor
@@ -21,7 +21,7 @@ MAX_HINT_LEVEL = 3
 
 
 class StartIn(BaseModel):
-    concept: Literal["knight_fork"] | None = None
+    concept: Literal["knight_fork", "hanging_piece"] | None = None
     evidence_id: uuid.UUID | None = None  # "Practice this idea" from a review finding
     mode: Literal["practice", "assessment"] = "practice"
 
@@ -54,6 +54,20 @@ class MoveOut(BaseModel):
 class HintOut(BaseModel):
     level: int
     text: str
+
+
+class ConceptOut(BaseModel):
+    concept: str
+    label: str
+    prompt: str
+
+
+@router.get("/concepts", response_model=list[ConceptOut])
+def list_concepts() -> list[ConceptOut]:
+    return [
+        ConceptOut(concept=concept, label=CONCEPT_LABELS[concept][0], prompt=CONCEPT_LABELS[concept][1])
+        for concept in CONCEPTS
+    ]
 
 
 def _owned(db: Session, session_id: uuid.UUID, visitor: Visitor) -> PracticeSession:

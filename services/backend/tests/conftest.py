@@ -88,3 +88,49 @@ def fork_puzzle():
         )
         db.commit()
     return "TEST1"
+
+
+@pytest.fixture
+def hanging_puzzle():
+    """A one-move queen capture for the hanging-piece concept."""
+    from app.db import SessionLocal
+
+    with SessionLocal() as db:
+        db.add(
+            Puzzle(
+                id="TEST_HANGING",
+                source_fen="q3k3/8/8/8/8/8/8/R3K3 b - - 0 1",
+                setup_uci="e8f7",
+                playable_fen="q7/5k2/8/8/8/8/8/R3K3 w - - 1 2",
+                solution_uci=["a1a8"],
+                rating=1400,
+                rating_deviation=75,
+                popularity=95,
+                nb_plays=1000,
+                themes=["hangingPiece"],
+                concept="hanging_piece",
+                pool="practice",
+                game_url="https://lichess.org/test-hanging",
+                dataset_version="test",
+            )
+        )
+        db.add(
+            Puzzle(
+                id="TEST_HANGING_EVAL",
+                source_fen="q3k3/8/8/8/8/8/8/R3K3 b - - 0 1",
+                setup_uci="e8f7",
+                playable_fen="q7/5k2/8/8/8/8/8/R3K3 w - - 1 2",
+                solution_uci=["a1a8"],
+                rating=1400,
+                rating_deviation=75,
+                popularity=95,
+                nb_plays=1000,
+                themes=["hangingPiece"],
+                concept="hanging_piece",
+                pool="eval",
+                game_url="https://lichess.org/test-hanging-eval",
+                dataset_version="test",
+            )
+        )
+        db.commit()
+    return "TEST_HANGING"

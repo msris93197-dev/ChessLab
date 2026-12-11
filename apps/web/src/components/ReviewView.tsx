@@ -37,9 +37,9 @@ export function ReviewView({ review }: { review: Review }) {
   }
 
   async function practice(f: Evidence) {
-    if (review.is_demo) return navigate("/practice");
+    if (review.is_demo) return navigate(`/practice?concept=${encodeURIComponent(f.concept)}`);
     try {
-      const s = await post<PracticeSession>("/v1/practice/sessions", { evidence_id: f.id });
+      const s = await post<PracticeSession>("/v1/practice/sessions", { evidence_id: f.id, concept: f.concept });
       navigate(`/practice/${s.session_id}`);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not start practice.");
