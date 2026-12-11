@@ -116,7 +116,7 @@ def hanging_puzzle():
         )
         db.add(
             Puzzle(
-                id="TEST_HANGING_EVAL",
+                id="TEST_HANG_EVAL",
                 source_fen="q3k3/8/8/8/8/8/8/R3K3 b - - 0 1",
                 setup_uci="e8f7",
                 playable_fen="q7/5k2/8/8/8/8/8/R3K3 w - - 1 2",

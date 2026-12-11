@@ -14,17 +14,34 @@ test("play, resign, review, practice", async ({ page }) => {
     await page.getByRole("link", { name: "Open review →" }).click();
     await expect(page.getByText(/Analysed \d+ of \d+ of your moves/)).toBeVisible({ timeout: 60_000 });
 
+    // Practice: one exercise per concept, chosen with the picker.
     await page.goto("/practice");
+    await page.getByLabel("Concept").selectOption({ label: "Knight forks" });
+    await page.getByRole("button", { name: "Start practicing" }).click();
     await expect(page.getByText(/Exercise rating/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Find the knight fork.")).toBeVisible();
     await page.getByRole("button", { name: "Hint" }).click();
     await expect(page.getByText(/knight move that attacks two pieces/)).toBeVisible();
 
+    await page.goto("/practice");
+    await page.getByLabel("Concept").selectOption({ label: "Hanging pieces" });
+    await page.getByRole("button", { name: "Start practicing" }).click();
+    await expect(page.getByText(/Exercise rating/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Win the hanging piece.")).toBeVisible();
+    await page.getByRole("button", { name: "Hint" }).click();
+    await expect(page.getByText(/not properly protected/)).toBeVisible();
+
+    // Progress: one separate row per concept, each with its own real-game findings.
     await page.goto("/progress");
     await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Knight forks" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Hanging pieces" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Real-game findings" })).toHaveCount(2);
 });
 
 test("public demo works without a session", async ({ page }) => {
     await page.goto("/demo");
     await expect(page.getByText("Sample game.", { exact: false })).toBeVisible();
     await expect(page.getByRole("button", { name: /missed N/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /left a piece hanging/ }).first()).toBeVisible();
 });

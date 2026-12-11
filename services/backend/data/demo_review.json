@@ -4,7 +4,7 @@
   "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
   "player_color": "white",
   "analysis_state": "succeeded",
-  "pipeline_version": "forks-v1",
+  "pipeline_version": "forks-hanging-v1",
   "engine": "Stockfish 15.1",
   "limits": {
     "depth": 14,
@@ -16,7 +16,68 @@
   "positions_analyzed": 35,
   "findings": [
     {
-      "id": "dc1c6296-b508-420b-aebb-484b186dfae6",
+      "id": "1f8b3762-7885-4a43-9806-c9afcaf177a6",
+      "ply": 34,
+      "concept": "hanging_piece",
+      "kind": "left_piece_capturable",
+      "fen_before": "r3qrk1/1p3p2/p1p4p/2n1bbp1/P2R4/8/1P2BPPP/RNBQ2K1 w - - 0 18",
+      "actual_uci": "e2c4",
+      "actual_san": "Bc4",
+      "candidate_uci": "e5d4",
+      "candidate_san": "Bxd4",
+      "targets": [
+        {
+          "square": "d4",
+          "piece": "rook"
+        }
+      ],
+      "line_uci": [
+        "e2c4",
+        "e5d4",
+        "d1d4",
+        "e8e1",
+        "c4f1",
+        "e1c1",
+        "d4c3",
+        "c1c3",
+        "b1c3",
+        "f5g6",
+        "h2h4",
+        "f8e8",
+        "h4g5",
+        "h6g5"
+      ],
+      "line_san": [
+        "Bc4",
+        "Bxd4",
+        "Qxd4",
+        "Qe1+",
+        "Bf1",
+        "Qxc1",
+        "Qc3",
+        "Qxc3",
+        "Nxc3",
+        "Bg6",
+        "h4",
+        "Rfe8",
+        "hxg5",
+        "hxg5"
+      ],
+      "cp_actual": -642,
+      "cp_candidate": -372,
+      "mate_candidate": null,
+      "material_gain": 5,
+      "engine_limits": {
+        "depth": 14,
+        "time_s": 0.5,
+        "threads": 1,
+        "hash_mb": 32
+      },
+      "explanation_version": "fork-template-v1",
+      "explanation": "On move 18 (White), your move left the rook on d4 hanging. The opponent could capture it with Bxd4, and the engine line Bc4 Bxd4 Qxd4 Qe1+ Bf1 Qxc1 leaves you about 5 pawns down."
+    },
+    {
+      "id": "12b044bc-ade1-4628-9f50-f73331b049ec",
       "ply": 56,
       "concept": "knight_fork",
       "kind": "missed_opportunity",
@@ -39,30 +100,30 @@
         "e5c6",
         "b4b1",
         "c6d8",
-        "h6g5",
-        "f2f4",
         "e6d8",
-        "g1f2",
+        "g5h6",
+        "g8h7",
+        "f2f3",
         "b1f1",
-        "f2f1",
-        "d8b7"
+        "g1f1",
+        "f5d7"
       ],
       "line_san": [
         "Nxc6",
         "Rb1",
         "Nxd8",
-        "hxg5",
-        "f4",
         "Nxd8",
-        "Kf2",
+        "gxh6",
+        "Kh7",
+        "f3",
         "Rxf1+",
         "Kxf1",
-        "Nb7"
+        "Bd7"
       ],
-      "cp_actual": -765,
-      "cp_candidate": -573,
+      "cp_actual": -790,
+      "cp_candidate": -585,
       "mate_candidate": null,
-      "material_gain": 4,
+      "material_gain": 6,
       "engine_limits": {
         "depth": 14,
         "time_s": 0.5,
@@ -70,7 +131,88 @@
         "hash_mb": 32
       },
       "explanation_version": "fork-template-v1",
-      "explanation": "On move 29 (White), the knight move Nxc6 was available. It attacks the rook on b4 and rook on d8 at the same time. After the strongest reply found, Rb1, then Nxd8 hxg5 f4 Nxd8, it wins about 4 pawns of material. You played g4 instead. (Best line found at search depth 14; this is strong evidence, not a mathematical proof.)"
+      "explanation": "On move 29 (White), the knight move Nxc6 was available. It attacks the rook on b4 and rook on d8 at the same time. After the strongest reply found, Rb1, then Nxd8 Nxd8 gxh6 Kh7, it wins about 6 pawns of material. You played g4 instead. (Best line found at search depth 14; this is strong evidence, not a mathematical proof.)"
+    },
+    {
+      "id": "6fd5bdfc-5c33-4f50-9061-4e1371715471",
+      "ply": 62,
+      "concept": "hanging_piece",
+      "kind": "left_piece_capturable",
+      "fen_before": "3r2k1/8/B1p1n1pp/6P1/r5P1/8/5P2/6K1 w - - 0 32",
+      "actual_uci": "g5h6",
+      "actual_san": "gxh6",
+      "candidate_uci": "a4a6",
+      "candidate_san": "Rxa6",
+      "targets": [
+        {
+          "square": "a6",
+          "piece": "bishop"
+        }
+      ],
+      "line_uci": [
+        "g5h6",
+        "a4a6",
+        "g1g2",
+        "d8d3",
+        "h6h7",
+        "g8h7",
+        "f2f3",
+        "a6a2",
+        "g2g3",
+        "c6c5",
+        "g4g5",
+        "c5c4",
+        "g3g4",
+        "c4c3",
+        "g4g3",
+        "e6g5",
+        "g3f4",
+        "c3c2",
+        "f4e5",
+        "a2a5",
+        "e5f6",
+        "d3f3",
+        "f6e7",
+        "c2c1q"
+      ],
+      "line_san": [
+        "gxh6",
+        "Rxa6",
+        "Kg2",
+        "Rd3",
+        "h7+",
+        "Kxh7",
+        "f3",
+        "Ra2+",
+        "Kg3",
+        "c5",
+        "g5",
+        "c4",
+        "Kg4",
+        "c3",
+        "Kg3",
+        "Nxg5",
+        "Kf4",
+        "c2",
+        "Ke5",
+        "Ra5+",
+        "Kf6",
+        "Rxf3+",
+        "Ke7",
+        "c1=Q"
+      ],
+      "cp_actual": -1726,
+      "cp_candidate": -884,
+      "mate_candidate": null,
+      "material_gain": 3,
+      "engine_limits": {
+        "depth": 14,
+        "time_s": 0.5,
+        "threads": 1,
+        "hash_mb": 32
+      },
+      "explanation_version": "fork-template-v1",
+      "explanation": "On move 32 (White), your move left the bishop on a6 hanging. The opponent could capture it with Rxa6, and the engine line gxh6 Rxa6 Kg2 Rd3 h7+ Kxh7 leaves you about 3 pawns down."
     }
   ]
 }

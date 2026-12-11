@@ -55,6 +55,8 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
 
   // 4. Practice attempt; progress persists after refresh.
   await page.goto(SITE + "/practice");
+  await page.getByLabel("Concept").selectOption("knight_fork", { timeout: 60000 });
+  await page.getByRole("button", { name: "Start practicing" }).click();
   await page.getByText(/Exercise rating/).waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "Show solution" }).click();
   await page.getByText("Here is the final position of the solution.").waitFor();

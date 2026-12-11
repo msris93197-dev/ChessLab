@@ -127,7 +127,7 @@ Stockfish replies take its move time plus about 50 ms; the move time is what to 
 
 **API memory during the imports** (Render > chesslab-api > Metrics > Memory, 20:00–20:06 UTC): peak [n] MB of 512 MB.
 
-Caveats: the API was already awake; after about 15 idle minutes Render puts it to sleep and the first request then waits about a minute. Render Free's CPU is shared and limited, so these numbers can be slower at busy times. Analysis is fast mainly because only positions with a knight-fork candidate reach the engine (most positions never do). Re-measure after changing engine depth, time limits or the candidate cap.
+Caveats: the API was already awake; after about 15 idle minutes Render puts it to sleep and the first request then waits about a minute. Render Free's CPU is shared and limited, so these numbers can be slower at busy times. Analysis is fast mainly because only positions with a knight-fork candidate reach the engine (most positions never do); with hanging pieces (P15.03) it is about 3.2× slower, see below. Re-measure after changing engine depth, time limits or the candidate cap.
 
 ## Hanging-piece filter cost (P15.02, 2026-12-10)
 
@@ -139,7 +139,22 @@ Counted with `hanging_candidate()` and `knight_fork_candidates()` over the 716 i
 | Hanging piece | 2,269 (9.2%) |
 | Hanging piece only (new work) | 2,072 (8.4%), about 5.8 extra engine calls per game |
 
-Each hanging candidate costs two engine calls (the move played and the best move). When both filters pass, P15.03 should reuse the played move's score instead of asking the engine twice. Re-measure throughput with the P13.06 method after P15.03.
+Each hanging candidate costs two engine calls (the move played and the best move). When both filters pass, P15.03 reuses the played move's score instead of asking the engine twice.
+
+## Analysis throughput with hanging pieces (P15.03, 2026-12-11)
+
+Same 100 imported Lichess games, same machine (local Compose API container, Stockfish 15.1, depth 14 / 0.5 s, same candidate cap), run once with the hanging check switched off and once with `forks-hanging-v1`:
+
+| Pipeline | 100 games | Per game | Games per hour | Findings |
+|---|---:|---:|---:|---|
+| Knight forks only (as `forks-v1`) | 31.3 s | 0.31 s | about 11,500 | 0 knight forks |
+| `forks-hanging-v1` | 99.7 s | 1.00 s | about 3,600 | 15 hanging pieces |
+
+The hanging check makes analysis about **3.2× slower**. Through the real worker (job queue included) the backfill of all 746 local games ran at about 1.6 s per game (median 1.3 s).
+
+**Render Free estimate, not yet measured:** the P13.06 numbers above (about 1.8–1.5 s per game, 1,900–2,400 games per hour) were measured on Render with `forks-v1`. At 3.2× they become about 5–6 s per game, roughly 600–750 games per hour: a 100-game import takes about 10 minutes instead of 3. That is still within the free tier, because interactive saves jump the queue. The live API runs `main`, so it can only be measured after the P15 merge: repeat the 100-game imports from P13.06 in P15.16 and replace this estimate.
+
+**Backfill:** `python -m app.backfill` queues one low-priority job per stored game for the current pipeline version; the dedupe key includes the version, so running it twice is safe. Run it once against Neon after `forks-hanging-v1` is deployed, or old games show as unanalysed in the review.
 
 ## Release check (P14.09)
 `ops/release-check.cjs` runs the "Deployment verification" journeys in a fresh browser profile (like an incognito window) against any deployment:
