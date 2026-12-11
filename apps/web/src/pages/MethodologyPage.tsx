@@ -22,6 +22,8 @@ export function MethodologyPage() {
         <Section title="What we detect">
           <p>Missed knight forks: positions where you could have played a knight move that attacked two or more
             valuable pieces, and where the engine's best line shows a concrete material gain (or mate) that you did not get.</p>
+          <p>Hanging pieces: moves that let your opponent capture one of your pieces, either undefended or taken by a cheaper
+            piece, where you end at least 2 pawns down and a move at least 2 pawns better was available.</p>
         </Section>
 
         <Section title="How a finding is verified">
@@ -38,9 +40,14 @@ export function MethodologyPage() {
               </li>
             ))}
           </ol>
+          <p>Hanging pieces use the same engine and limits. A quick check without the engine first skips every move after which
+            none of your pieces worth 2 pawns or more can be won. For the rest, the move you played must score at least 2 pawns
+            worse than the best move, the opponent's best reply must capture your piece, and you must still be at least 2 pawns
+            down 6 moves (half-moves) into the engine's line.</p>
         </Section>
 
         <Section title="How well it works">
+          <h3 className="font-serif text-lg font-medium">Knight forks</h3>
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat label="Real-game recall" value="78–100%" note="7 to 9 of 9, across 4 runs" />
             <Stat label="Real-game precision" value="89–100%" note="at most 1 wrong report" />
@@ -54,6 +61,22 @@ export function MethodologyPage() {
             the tag on 80% of them. It flagged none of the 198 others (precision 100%, 95% interval 96–100%) and about 58% of the
             179 knight-fork puzzles (95% interval 51–66%). Puzzle tags were themselves made by software, so this is agreement,
             not ground truth.</p>
+          <h3 className="font-serif text-lg font-medium">Hanging pieces</h3>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Stat label="Real-game recall" value="97%" note="34 of 35, in both runs" />
+            <Stat label="Real-game precision" value="89–100%" note="4 reports on borderline positions" />
+            <Stat label="Puzzle agreement" value="88%" note="377 held-out puzzles" />
+          </div>
+          <p>Real games: 160 positions from 719 Lichess games, 35 of them labelled as hanging pieces and 4 as uncertain. In both runs
+            the detector found 34 of the 35 (recall 97%, 95% interval 86–99%). Its only other reports were the 4 uncertain
+            positions, all captures that start a mating attack or an even trade: precision is 89.5% if they are counted as wrong
+            and 100% if counted as right. The one miss came out 1 centipawn under the threshold. None of the 120 positions the
+            detector did not report was labelled a hanging piece. Most labelled positives come from positions the detector had
+            already reported, so this says more about precision than about how many hanging pieces it misses. The labels were made
+            by an AI assistant with engine help and have not yet been checked by a human reviewer.</p>
+          <p>Lichess puzzles: on 377 held-out puzzles (198 tagged as hanging pieces, 179 knight forks), the detector agreed with the
+            tag on 88%. It flagged 5 of the 179 knight-fork puzzles (precision 97%, 95% interval 93–99%) and about 80% of the
+            198 hanging-piece puzzles (95% interval 73–86%). Most misses lose less than 2 pawns within 6 moves of the line.</p>
           <p className="text-sm text-muted">Results vary slightly between runs because the engine has a time limit per move; the full numbers are in
             evaluation/RESULTS.md in the source code.</p>
         </Section>
@@ -62,6 +85,9 @@ export function MethodologyPage() {
           <ul className="flex list-disc flex-col gap-2 pl-5 marker:text-brand-500">
             <li>Analysis uses a finite search budget. "Best line found" is strong evidence, not proof, and a borderline fork can be found in one run and missed in another.</li>
             <li>Counts of findings are detections under this pipeline, not a complete census of your mistakes.</li>
+            <li>A hanging piece is reported only when the opponent's best reply is the capture. A loss that starts with a check, a fork or
+              a pin is not counted, and a defended piece taken by a bigger piece (because recapturing loses even more) is missed.</li>
+            <li>A capture that starts a mating attack is currently reported as a hanging piece, not as a mate.</li>
             <li>Practice ratings are a provisional local scale. They are not your playing rating.</li>
             <li>Improvement in practice does not show improvement in tournament games.</li>
             <li>Keyboard navigation works for pages, game setup, move replay, and buttons, but moving pieces on the board in Play and Practice requires pointer or touch input due to limited keyboard support in react-chessboard v4.</li>

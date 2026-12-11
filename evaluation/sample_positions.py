@@ -1,16 +1,25 @@
-"""Draws the Task A labelling sample (real-game player turns) from the local database, BEFORE any labelling.
+"""Draws a real-game labelling sample (player turns) from the local database, BEFORE any labelling.
 
 Run from services/backend so `app` imports work (Compose `db` must be up):
 
   cd services/backend
   uv run python ../../evaluation/sample_positions.py --out ../../evaluation/labels/real_positions_v1.csv
+  uv run python ../../evaluation/sample_positions.py --concept hanging_piece --positives 40 --hard 40 \
+      --contact 30 --random 50 --seed 20261211 --prefix HP --out ../../evaluation/labels/hanging_positions_v1.csv
 
-Strata (see evaluation/SPEC.md, "Dataset and sample plan"):
-  positive  every stored forks-v1 knight-fork finding (detector positives)
+Strata for knight_fork (Task A, see evaluation/SPEC.md):
+  positive  every stored knight-fork finding (detector positives)
   hard      player turns with a geometric knight-fork candidate that was NOT reported
             (pinned or capturable knights, defended targets, equal alternatives, the fork actually played)
   random    other player turns, uniformly at random
-At most --per-game positions come from one game in the hard and random strata, so no single game dominates.
+Strata for hanging_piece (Task C):
+  positive  stored hanging-piece findings (detector positives), --positives of them at random
+  hard      turns that pass the cheap filter (hanging_candidate) but were NOT reported
+            (sound sacrifices, recaptures, pieces that only look loose)
+  contact   turns after which the opponent can capture one of our non-pawn pieces but the filter
+            rejects it (defended pieces, equal trades, the known first-capture limitation)
+  random    other player turns, uniformly at random
+At most --per-game positions come from one game in the non-positive strata, so no single game dominates.
 
 The labelling CSV has NO detector output and is shuffled. The stratum of each position goes to a separate
 file (real_positions_v1.strata.csv): do not open it until labelling is finished.
@@ -32,6 +41,7 @@ from sqlalchemy import select
 # `python path/to/script.py` puts the SCRIPT's folder on sys.path, not the current folder: add the backend.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "backend"))
 from app.analysis.forks import knight_fork_candidates  # noqa: E402
+from app.analysis.hanging import hanging_candidate  # noqa: E402
 from app.analysis.pipeline import PIPELINE_VERSION  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.domain.pgn import parse_single  # noqa: E402
@@ -44,7 +54,7 @@ COLUMNS = [
     "history_uci",
     "actual_uci",
     "player_color",
-    "label_missed_knight_fork",
+    "label",
     "reviewer",
     "second_reviewer_label",
     "notes",
@@ -53,9 +63,29 @@ COLUMNS = [
 ]
 
 
+LABEL_COLUMNS = {"knight_fork": "label_missed_knight_fork", "hanging_piece": "label_left_piece_hanging"}
+
+
+def hanging_stratum(board: chess.Board, move: chess.Move) -> str:
+    """Geometry only, no engine: does the cheap filter pass, or can the opponent at least take a non-pawn piece?"""
+    if hanging_candidate(board, move):
+        return "hard"
+    after = board.copy(stack=False)
+    after.push(move)
+    for reply in after.legal_moves:
+        victim = after.piece_at(reply.to_square)
+        if victim is not None and victim.color == board.turn and victim.piece_type not in (chess.PAWN, chess.KING):
+            return "contact"
+    return "random"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--concept", choices=["knight_fork", "hanging_piece"], default="knight_fork")
+    ap.add_argument("--positives", type=int, default=0, help="hanging_piece: how many detector positives (0 = all)")
+    ap.add_argument("--contact", type=int, default=0, help="hanging_piece: size of the contact stratum")
+    ap.add_argument("--prefix", default="RP", help="position id prefix")
     ap.add_argument("--hard", type=int, default=60)
     ap.add_argument("--random", type=int, default=130)
     ap.add_argument("--per-game", type=int, default=2)
@@ -63,6 +93,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=20261204)
     args = ap.parse_args()
     rng = random.Random(args.seed)
+    label_column = LABEL_COLUMNS[args.concept]
+    columns = [label_column if c == "label" else c for c in COLUMNS]
 
     with SessionLocal() as db:
         games = db.scalars(
@@ -73,7 +105,11 @@ def main() -> None:
         ).all()
         positives = {
             (e.game_id, e.ply)
-            for e in db.scalars(select(TacticalEvidence).where(TacticalEvidence.concept == "knight_fork")).all()
+            for e in db.scalars(
+                select(TacticalEvidence)
+                .join(AnalysisRun, AnalysisRun.id == TacticalEvidence.analysis_run_id)
+                .where(TacticalEvidence.concept == args.concept, AnalysisRun.pipeline_version == PIPELINE_VERSION)
+            ).all()
         }
 
     frame: dict[str, list[dict]] = defaultdict(list)
@@ -88,10 +124,10 @@ def main() -> None:
             if board.turn == us and (ply >= args.min_ply or (game.id, ply) in positives):
                 if (game.id, ply) in positives:
                     stratum = "positive"
-                elif knight_fork_candidates(board):
-                    stratum = "hard"
+                elif args.concept == "knight_fork":
+                    stratum = "hard" if knight_fork_candidates(board) else "random"
                 else:
-                    stratum = "random"
+                    stratum = hanging_stratum(board, chess.Move.from_uci(uci))
                 frame[stratum].append(
                     {
                         "game_id": game.id,
@@ -118,8 +154,15 @@ def main() -> None:
         return picked
 
     used: Counter = Counter()
-    sample = [dict(r, stratum="positive") for r in frame["positive"]]
+    if args.positives:
+        pool = frame["positive"][:]
+        rng.shuffle(pool)
+        sample = [dict(r, stratum="positive") for r in pool[: args.positives]]
+    else:
+        sample = [dict(r, stratum="positive") for r in frame["positive"]]
     sample += [dict(r, stratum="hard") for r in draw("hard", args.hard, used)]
+    if args.contact:
+        sample += [dict(r, stratum="contact") for r in draw("contact", args.contact, used)]
     sample += [dict(r, stratum="random") for r in draw("random", args.random, used)]
     rng.shuffle(sample)  # the labeller must not be able to tell the strata apart by position in the file
 
@@ -127,12 +170,12 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     strata_path = out.with_name(out.stem + ".strata.csv")
     with out.open("w", newline="", encoding="utf-8") as fh, strata_path.open("w", newline="", encoding="utf-8") as sh:
-        writer = csv.DictWriter(fh, fieldnames=COLUMNS, lineterminator="\n")
+        writer = csv.DictWriter(fh, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
         strata = csv.writer(sh, lineterminator="\n")
         strata.writerow(["position_id", "stratum"])
         for i, row in enumerate(sample, start=1):
-            pid = f"RP-{i:03d}"
+            pid = f"{args.prefix}-{i:03d}"
             writer.writerow(
                 {
                     "position_id": pid,
@@ -141,7 +184,7 @@ def main() -> None:
                     "history_uci": row["history_uci"],
                     "actual_uci": row["actual_uci"],
                     "player_color": row["player_color"],
-                    "label_missed_knight_fork": "",
+                    label_column: "",
                     "reviewer": "",
                     "second_reviewer_label": "",
                     "notes": "",
@@ -153,15 +196,23 @@ def main() -> None:
 
     manifest = {
         "sample": out.name,
+        "concept": args.concept,
         "created": date.today().isoformat(),
         "seed": args.seed,
         "pipeline_version_for_strata": PIPELINE_VERSION,
-        "frame": "player turns in imported Lichess games with a succeeded forks-v1 analysis run",
+        "frame": f"player turns in imported Lichess games with a succeeded {PIPELINE_VERSION} analysis run",
         "games": len(games),
         "players": dict(players),
         "frame_size": {k: len(v) for k, v in frame.items()},
         "sample_size": dict(Counter(r["stratum"] for r in sample)),
-        "settings": {"hard": args.hard, "random": args.random, "per_game": args.per_game, "min_ply": args.min_ply},
+        "settings": {
+            "positives": args.positives or "all",
+            "hard": args.hard,
+            "contact": args.contact,
+            "random": args.random,
+            "per_game": args.per_game,
+            "min_ply": args.min_ply,
+        },
         "note": "Detector positives and hard negatives are over-sampled; weight by frame_size / sample_size per stratum "
         "when estimating rates for the whole frame.",
     }

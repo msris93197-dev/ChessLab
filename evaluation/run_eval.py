@@ -3,10 +3,14 @@
   cd services/backend
   uv run python ../../evaluation/run_eval.py real-games ../../evaluation/labels/real_positions_v1.csv
   uv run python ../../evaluation/run_eval.py puzzles ../../data/puzzles_subset.csv
+  uv run python ../../evaluation/run_eval.py real-games-hanging ../../evaluation/labels/hanging_positions_v1.csv
+  uv run python ../../evaluation/run_eval.py puzzles-hanging ../../data/puzzles_subset.csv
 
-Two DIFFERENT tasks, reported separately:
-  real-games: "was a beneficial knight fork MISSED at this player turn?"  (independent human labels)
-  puzzles:    "does a beneficial knight fork EXIST in this position?"     (agreement with Lichess theme tags)
+Four DIFFERENT tasks, reported separately (evaluation/SPEC.md):
+  real-games:         A. "was a beneficial knight fork MISSED at this player turn?"   (labelled positions)
+  puzzles:            B. "does a beneficial knight fork EXIST in this position?"      (agreement with Lichess themes)
+  real-games-hanging: C. "did this player move LEAVE A PIECE HANGING?"                (labelled positions)
+  puzzles-hanging:    D. "did the puzzle's setup move leave a piece hanging?"        (agreement with Lichess themes)
 """
 import csv
 import json
@@ -29,11 +33,14 @@ from metrics import Confusion  # noqa: E402
 
 from app.analysis.engine import MoveEval  # noqa: E402
 from app.analysis.forks import knight_fork_candidates  # noqa: E402
+from app.analysis.hanging import detect_hanging  # noqa: E402
 from app.analysis.pipeline import PIPELINE_VERSION  # noqa: E402
 from app.analysis.verify import verify_fork  # noqa: E402
 from app.jobs.handlers import evaluator  # noqa: E402
 
 FROZEN_THRESHOLDS = "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10"  # freeze BEFORE the final test
+FROZEN_HANGING = "BLUNDER_THRESHOLD_CP=200, LINE_PLIES=6, MIN_LOSS=2"
+RULE3_TAG = "[rule3-limitation]"  # label note: a real hanging piece that the frozen rule 3 excludes (taxonomy Part 2, 6)
 
 
 def board_from(row: dict) -> chess.Board:
@@ -80,12 +87,55 @@ def puzzles(path: str) -> dict:
             "caveat": "Lichess themes are machine-generated; this is agreement, not ground truth."}
 
 
+def real_games_hanging(path: str) -> dict:
+    """Task C. '?' labels count as negative; `uncertain` lists them for the sensitivity check. `rule_conformance`
+    re-scores with the rule-3-limitation positives as negatives: how well the code follows its own frozen rules."""
+    ev, confusion, conformance, errors, uncertain = evaluator(), Confusion(), Confusion(), [], []
+    for row in csv.DictReader(open(path, encoding="utf-8")):
+        board = board_from(row)
+        found = detect_hanging(board, chess.Move.from_uci(row["actual_uci"]), ev)
+        predicted, label = found is not None, row["label_left_piece_hanging"].strip()
+        actual = label == "1"
+        confusion.add(predicted, actual)
+        conformance.add(predicted, actual and RULE3_TAG not in row.get("notes", ""))
+        if label == "?":
+            uncertain.append({"position_id": row["position_id"], "predicted": predicted})
+        if predicted != actual:
+            errors.append({"position_id": row["position_id"], "predicted": predicted, "label": label,
+                           "found": None if found is None else {"capture": found.capture.uci(), "gap_cp": found.gap_cp,
+                                                                "loss": found.material_loss},
+                           "notes": row.get("notes", "")})
+    return {"task": "left_piece_hanging_in_real_games", "labels": path, **confusion.report(),
+            "rule_conformance": conformance.report(), "uncertain": uncertain, "errors": errors}
+
+
+def puzzles_hanging(path: str) -> dict:
+    """Task D. A Lichess puzzle starts with the opponent's mistake (setup_uci) from source_fen: did that move
+    leave a piece hanging? Positives: hanging_piece puzzles; negatives: the other eval-pool puzzles."""
+    ev, confusion, errors = evaluator(), Confusion(), []
+    for row in csv.DictReader(open(path, encoding="utf-8")):
+        if row["pool"] != "eval":
+            continue
+        board = chess.Board(row["source_fen"])
+        predicted = detect_hanging(board, chess.Move.from_uci(row["setup_uci"]), ev) is not None
+        actual = row["concept"] == "hanging_piece"
+        confusion.add(predicted, actual)
+        if predicted != actual:
+            errors.append({"puzzle_id": row["id"], "predicted": predicted, "concept": row["concept"], "themes": row["themes"]})
+    return {"task": "hanging_piece_theme_agreement_on_lichess_eval_pool", "dataset": path, **confusion.report(),
+            "errors": errors, "caveat": "Lichess themes are machine-generated; this is agreement, not ground truth."}
+
+
 if __name__ == "__main__":
     mode, path = sys.argv[1], sys.argv[2]
-    report = (real_games if mode == "real-games" else puzzles)(path)
-    report.update({"pipeline_version": PIPELINE_VERSION, "thresholds": FROZEN_THRESHOLDS,
+    tasks = {"real-games": real_games, "puzzles": puzzles, "real-games-hanging": real_games_hanging,
+             "puzzles-hanging": puzzles_hanging}
+    report = tasks[mode](path)
+    thresholds = FROZEN_HANGING if mode.endswith("-hanging") else FROZEN_THRESHOLDS
+    suffix = sys.argv[3] if len(sys.argv) > 3 else ""  # e.g. "-rerun1"
+    report.update({"pipeline_version": PIPELINE_VERSION, "thresholds": thresholds,
                    "engine": evaluator().name, "limits": evaluator().limits, "date": date.today().isoformat()})
-    out = Path("../../evaluation/reports") / f"{mode}-{PIPELINE_VERSION}-{date.today().isoformat()}.json"
+    out = Path("../../evaluation/reports") / f"{mode}-{PIPELINE_VERSION}-{date.today().isoformat()}{suffix}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=str))
     print(json.dumps({k: v for k, v in report.items() if k != "errors"}, indent=2, default=str))

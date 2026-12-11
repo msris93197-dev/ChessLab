@@ -1,0 +1,309 @@
+{
+  "task": "hanging_piece_theme_agreement_on_lichess_eval_pool",
+  "dataset": "/tmp/data/puzzles_subset.csv",
+  "n": 377,
+  "tp": 157,
+  "fp": 5,
+  "fn": 41,
+  "tn": 174,
+  "precision": 0.9691358024691358,
+  "precision_95ci": [
+    0.9297909685139862,
+    0.9867462573690251
+  ],
+  "recall": 0.7929292929292929,
+  "recall_95ci": [
+    0.731174721422658,
+    0.8435333665037159
+  ],
+  "f1": 0.8722222222222222,
+  "errors": [
+    {
+      "puzzle_id": "0Ey1j",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"defensiveMove\", \"hangingPiece\", \"long\", \"opening\"]"
+    },
+    {
+      "puzzle_id": "1FLQ7",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"long\", \"opening\"]"
+    },
+    {
+      "puzzle_id": "2Hdjs",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"hangingPiece\", \"kingsideAttack\", \"master\", \"mate\", \"mateIn1\", \"middlegame\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "35tV3",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"endgame\", \"hangingPiece\", \"quietMove\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "4pH2F",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"mate\", \"mateIn1\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "6ydUM",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"intermezzo\", \"middlegame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "7rIKa",
+      "predicted": true,
+      "concept": "knight_fork",
+      "themes": "[\"advantage\", \"fork\", \"hangingPiece\", \"middlegame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "8uSUt",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"long\", \"middlegame\"]"
+    },
+    {
+      "puzzle_id": "Ee2xt",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"endgame\", \"hangingPiece\", \"master\", \"short\"]"
+    },
+    {
+      "puzzle_id": "HNwWy",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"hangingPiece\", \"master\", \"mate\", \"mateIn1\", \"middlegame\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "HRcJH",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"hangingPiece\", \"mate\", \"mateIn1\", \"middlegame\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "KO5FA",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"kingsideAttack\", \"middlegame\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "Kf6u6",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"hangingPiece\", \"mate\", \"mateIn1\", \"middlegame\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "LBaRZ",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"middlegame\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "LGTTs",
+      "predicted": true,
+      "concept": "knight_fork",
+      "themes": "[\"advantage\", \"fork\", \"long\", \"middlegame\"]"
+    },
+    {
+      "puzzle_id": "LX7CP",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"master\", \"mate\", \"mateIn1\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "NWjBY",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"mate\", \"mateIn2\", \"short\"]"
+    },
+    {
+      "puzzle_id": "OPfdD",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"mate\", \"mateIn1\", \"oneMove\", \"pillsburysMate\"]"
+    },
+    {
+      "puzzle_id": "OSB7r",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"defensiveMove\", \"hangingPiece\", \"long\", \"middlegame\", \"quietMove\"]"
+    },
+    {
+      "puzzle_id": "RTGmY",
+      "predicted": true,
+      "concept": "knight_fork",
+      "themes": "[\"advantage\", \"discoveredAttack\", \"exposedKing\", \"fork\", \"long\", \"middlegame\"]"
+    },
+    {
+      "puzzle_id": "T6hOU",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"defensiveMove\", \"endgame\", \"hangingPiece\", \"master\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "UUucf",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"defensiveMove\", \"endgame\", \"hangingPiece\", \"long\"]"
+    },
+    {
+      "puzzle_id": "WDybk",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"hangingPiece\", \"mate\", \"mateIn1\", \"middlegame\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "Y5mq5",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"endgame\", \"hangingPiece\", \"long\", \"master\"]"
+    },
+    {
+      "puzzle_id": "ZCibP",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"long\", \"middlegame\"]"
+    },
+    {
+      "puzzle_id": "aHba1",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"endgame\", \"hangingPiece\", \"long\", \"master\"]"
+    },
+    {
+      "puzzle_id": "c0PZV",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"endgame\", \"hangingPiece\", \"rookEndgame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "dwXVg",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"defensiveMove\", \"endgame\", \"hangingPiece\", \"short\"]"
+    },
+    {
+      "puzzle_id": "eajtC",
+      "predicted": true,
+      "concept": "knight_fork",
+      "themes": "[\"crushing\", \"fork\", \"hangingPiece\", \"intermezzo\", \"master\", \"middlegame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "fGopy",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"endgame\", \"hangingPiece\", \"long\", \"pin\"]"
+    },
+    {
+      "puzzle_id": "hq8D2",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"middlegame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "iVkKu",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"long\", \"middlegame\"]"
+    },
+    {
+      "puzzle_id": "izPwm",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"mate\", \"mateIn1\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "j7YJe",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"mate\", \"mateIn1\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "jfG1Z",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"defensiveMove\", \"endgame\", \"hangingPiece\", \"long\", \"rookEndgame\"]"
+    },
+    {
+      "puzzle_id": "kZIJA",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"long\", \"middlegame\"]"
+    },
+    {
+      "puzzle_id": "ni2sm",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"fork\", \"hangingPiece\", \"middlegame\", \"pin\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "oruUC",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"master\", \"middlegame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "p0xyA",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"endgame\", \"hangingPiece\", \"mate\", \"mateIn1\", \"oneMove\"]"
+    },
+    {
+      "puzzle_id": "qauu7",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"endgame\", \"hangingPiece\", \"quietMove\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "vQqud",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"long\", \"opening\"]"
+    },
+    {
+      "puzzle_id": "xc554",
+      "predicted": true,
+      "concept": "knight_fork",
+      "themes": "[\"advantage\", \"attraction\", \"fork\", \"middlegame\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "xqbDA",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"attraction\", \"backRankMate\", \"endgame\", \"hangingPiece\", \"master\", \"masterVsMaster\", \"mate\", \"mateIn4\", \"veryLong\"]"
+    },
+    {
+      "puzzle_id": "yFvaW",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"middlegame\", \"short\"]"
+    },
+    {
+      "puzzle_id": "zQc2q",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"crushing\", \"defensiveMove\", \"endgame\", \"hangingPiece\", \"short\"]"
+    },
+    {
+      "puzzle_id": "zVTB1",
+      "predicted": false,
+      "concept": "hanging_piece",
+      "themes": "[\"advantage\", \"hangingPiece\", \"middlegame\", \"sacrifice\", \"veryLong\"]"
+    }
+  ],
+  "caveat": "Lichess themes are machine-generated; this is agreement, not ground truth.",
+  "pipeline_version": "forks-hanging-v1",
+  "thresholds": "BLUNDER_THRESHOLD_CP=200, LINE_PLIES=6, MIN_LOSS=2",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-11"
+}

@@ -1,0 +1,119 @@
+{
+  "task": "left_piece_hanging_in_real_games",
+  "labels": "/tmp/evaluation/labels/hanging_positions_v1.csv",
+  "n": 160,
+  "tp": 34,
+  "fp": 4,
+  "fn": 1,
+  "tn": 121,
+  "precision": 0.8947368421052632,
+  "precision_95ci": [
+    0.7586916879980553,
+    0.9582981020673341
+  ],
+  "recall": 0.9714285714285714,
+  "recall_95ci": [
+    0.8546659090672868,
+    0.9949386386341466
+  ],
+  "f1": 0.9315068493150684,
+  "rule_conformance": {
+    "n": 160,
+    "tp": 34,
+    "fp": 4,
+    "fn": 1,
+    "tn": 121,
+    "precision": 0.8947368421052632,
+    "precision_95ci": [
+      0.7586916879980553,
+      0.9582981020673341
+    ],
+    "recall": 0.9714285714285714,
+    "recall_95ci": [
+      0.8546659090672868,
+      0.9949386386341466
+    ],
+    "f1": 0.9315068493150684
+  },
+  "uncertain": [
+    {
+      "position_id": "HP-015",
+      "predicted": true
+    },
+    {
+      "position_id": "HP-047",
+      "predicted": true
+    },
+    {
+      "position_id": "HP-142",
+      "predicted": true
+    },
+    {
+      "position_id": "HP-156",
+      "predicted": true
+    }
+  ],
+  "errors": [
+    {
+      "position_id": "HP-015",
+      "predicted": true,
+      "label": "?",
+      "found": {
+        "capture": "a1e1",
+        "gap_cp": 99464,
+        "loss": 5
+      },
+      "notes": "Rxe1 Rxe1 is an even rook trade we started; the later loss comes from a back-rank mating attack (out of scope: mate threats, even trades)."
+    },
+    {
+      "position_id": "HP-047",
+      "predicted": true,
+      "label": "?",
+      "found": {
+        "capture": "f3g2",
+        "gap_cp": 100098,
+        "loss": 7
+      },
+      "notes": "Bxg2+ takes a defended rook with a cheaper bishop, but the punishment is the mate that follows (Rxg2 Qxg2#), not the material."
+    },
+    {
+      "position_id": "HP-092",
+      "predicted": false,
+      "label": "1",
+      "found": null,
+      "notes": "gap 266; Bxd3 takes the knight (undefended); down 3 after 6 plies."
+    },
+    {
+      "position_id": "HP-142",
+      "predicted": true,
+      "label": "?",
+      "found": {
+        "capture": "a1d1",
+        "gap_cp": 353,
+        "loss": 2
+      },
+      "notes": "Qxd1 Raxd1 is an even queen trade we started; the 2-pawn loss comes later in the line (Rxe3 Rxe3)."
+    },
+    {
+      "position_id": "HP-156",
+      "predicted": true,
+      "label": "?",
+      "found": {
+        "capture": "e1e8",
+        "gap_cp": 100295,
+        "loss": 5
+      },
+      "notes": "Rxe8 Rxe8+ is an even rook trade we started; the loss comes from the back-rank mate that follows (out of scope: mate threats)."
+    }
+  ],
+  "pipeline_version": "forks-hanging-v1",
+  "thresholds": "BLUNDER_THRESHOLD_CP=200, LINE_PLIES=6, MIN_LOSS=2",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-11"
+}

@@ -1,0 +1,35 @@
+{
+  "sample": "hanging_positions_v1.csv",
+  "concept": "hanging_piece",
+  "created": "2026-12-11",
+  "seed": 20261211,
+  "pipeline_version_for_strata": "forks-hanging-v1",
+  "frame": "player turns in imported Lichess games with a succeeded forks-hanging-v1 analysis run",
+  "games": 719,
+  "players": {
+    "DrNykterstein": 268,
+    "maia5": 239,
+    "maia1": 212
+  },
+  "frame_size": {
+    "random": 14899,
+    "contact": 5239,
+    "hard": 2113,
+    "positive": 151
+  },
+  "sample_size": {
+    "random": 50,
+    "hard": 40,
+    "contact": 30,
+    "positive": 40
+  },
+  "settings": {
+    "positives": 40,
+    "hard": 40,
+    "contact": 30,
+    "random": 50,
+    "per_game": 2,
+    "min_ply": 6
+  },
+  "note": "Detector positives and hard negatives are over-sampled; weight by frame_size / sample_size per stratum when estimating rates for the whole frame."
+}

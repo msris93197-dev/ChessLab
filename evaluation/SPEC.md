@@ -53,3 +53,29 @@ Publish the frozen spec version, run manifest, sample flow, metrics with 95% con
 - **Second reviewer.** None yet: `second_reviewer_label` is empty, so there is no measured agreement (raw agreement, Cohen's kappa) and no adjudication. Planned: a human chess player labels RP-001 to RP-050 blind.
 - **Labels.** 9 positive (`1`), 190 negative (`0`), 1 uncertain (`?`, RP-192: the fork wins a bishop but the engine line later gives the knight back, so the net-gain rule is borderline). `run_eval.py` counts `?` as negative; report the result with RP-192 as positive too.
 - **Weighting.** Detector positives and hard turns are over-sampled. Whole-frame rates must weight each stratum by frame size / sample size (see the manifest).
+
+## Spec v2: hanging pieces (`forks-hanging-v1`, P15.06)
+
+Added on 2026-12-11, before the detector was run on the new sample. Tasks A and B above are unchanged.
+
+### Task C: left a piece hanging in real games
+
+At a player's turn in a real game, did the move played leave one of the player's pieces hanging? The unit is one player-turn position. **Label rule (the concept, docs/taxonomy.md Part 2):** `1` if the best move scores at least 200 centipawns more than the move played, the opponent's best reply captures one of the player's pieces, and after the first 6 plies of that line the player is at least 2 pawns of material down; otherwise `0`. Use `?` for borderline cases (gap near 200, material won back just after ply 6, a lone pawn as the first victim) and explain them in `notes`.
+
+The label does **not** require the frozen rule 3 (the piece is undefended or taken by a cheaper piece). Taxonomy Part 2, section 6, documents real hanging pieces that rule 3 excludes (a defended piece taken by a more valuable piece because recapturing loses more). Those positions are labelled `1` with the tag `[rule3-limitation]` in `notes`, so the evaluation measures how often the limitation costs recall. `run_eval.py` also reports `rule_conformance`, which treats tagged positions as negative: that measures whether the code follows its own frozen rules.
+
+### Task D: hanging-piece theme agreement on held-out Lichess puzzles
+
+Every Lichess puzzle starts with the opponent's mistake (`setup_uci` played from `source_fen`). Did that move leave a piece hanging? Run on the held-out `eval` pool only: the 198 `hanging_piece` puzzles are positives and the 179 `knight_fork` puzzles are negatives. Report agreement with the tags, not accuracy.
+
+### Frozen detector settings
+
+`BLUNDER_THRESHOLD_CP = 200`, `LINE_PLIES = 6`, `MIN_LOSS = 2` (`app/analysis/hanging.py`); the cheap filter `hanging_candidate()`; Stockfish 15.1 at depth 14 / 0.5 s; pipeline `forks-hanging-v1`. A change to any of these needs a new pipeline version and a new, untouched sample.
+
+### Sample (Task C)
+
+Drawn by `sample_positions.py --concept hanging_piece` (seed 20261211) from the player turns of the imported Lichess games with a `forks-hanging-v1` run, and committed before labelling (`labels/hanging_positions_v1.manifest.json`). 160 turns in four strata: 40 of the 151 detector positives, 40 turns that pass the cheap filter but were not reported (`hard`), 30 turns where the opponent can take a non-pawn piece that the filter rejects (`contact`, where rule-3 misses would show up), and 50 random turns; at most 2 per game outside the positives. The stratum file is not opened during labelling.
+
+### Labelling (Task C)
+
+`label_assist_hanging.py` computes, for each turn, the facts the label rule needs with Stockfish 15.1 at **depth 20** with no time limit, deeper than the detector, without importing the detector code. The labeller reads these facts and the line, decides each label, and reviews every suggested `?` by hand. As with Task A, the labels were produced by an AI assistant (Claude) with Stockfish assistance and are marked so in the `reviewer` column; they are not independent human labels, and they share an engine family with the detector. A human review of every `1` and `?` and a random sample of `0` labels is still to be done.

@@ -1,4 +1,9 @@
-# Evaluation results — `forks-v1`
+# Evaluation results
+
+- **Part 1: missed knight forks** (`forks-v1`, 2026-12-04): Tasks A and B.
+- **Part 2: hanging pieces** (`forks-hanging-v1`, 2026-12-11, P15.06): Tasks C and D, [below](#part-2-hanging-pieces-forks-hanging-v1).
+
+# Part 1: missed knight forks (`forks-v1`)
 
 Run date: 2026-12-04  
 Engine: Stockfish 15.1, depth 14, 0.5 s per move, 1 thread, 32 MB hash  
@@ -65,3 +70,66 @@ Task B is stable across runs (one puzzle differs). Lichess puzzle themes are mac
 - Task B's result includes 377 mixed-theme rows, not the planned 179 knight-fork rows. Lichess tags can be incomplete or incorrect, so report theme agreement rather than ground-truth accuracy.
 - Search depth/time limits, candidate caps, and line truncation can miss tactical ideas.
 - A confirmed logic or setting change requires a new pipeline version and a future evaluation on a new, untouched test set. Do not retune on these evaluated positions.
+
+# Part 2: hanging pieces (`forks-hanging-v1`)
+
+Run date: 2026-12-11  
+Engine: Stockfish 15.1, depth 14, 0.5 s per move, 1 thread, 32 MB hash (the detector's own limits)  
+Frozen settings: `BLUNDER_THRESHOLD_CP=200`, `LINE_PLIES=6`, `MIN_LOSS=2`, cheap filter `hanging_candidate()` (docs/taxonomy.md Part 2)  
+Protocol: `SPEC.md`, "Spec v2". No detector rule or threshold was changed after these runs.
+
+| Report | Machine | Task |
+| --- | --- | --- |
+| `reports/real-games-hanging-forks-hanging-v1-2026-12-11.json`, `-rerun1.json` | Srikanth's laptop, Compose `api` container | C |
+| `reports/puzzles-hanging-forks-hanging-v1-2026-12-11.json`, `-rerun1.json` | Srikanth's laptop, Compose `api` container | D |
+
+## Task C: left a piece hanging in real games
+
+**Sample.** 160 player turns from 719 imported Lichess games by three players (DrNykterstein, maia1, maia5), seed `20261211`, frozen before labelling (`labels/hanging_positions_v1.manifest.json`). Strata: 40 of the 151 detector positives, 40 turns that pass the cheap filter but were not reported, 30 turns where the opponent can take a non-pawn piece that the filter rejects, and 50 random turns.
+
+**Labels.** 35 positive, 121 negative, 4 uncertain. Each label was decided from a depth-20 Stockfish worksheet (`labels/hanging_positions_v1.engine.csv`, made by `label_assist_hanging.py`, which does not use the detector code), with every borderline case reviewed by hand and explained in `notes`. The labels were produced by an AI assistant (Claude) with Stockfish assistance, not by an independent human; see the caveats below.
+
+| Run | TP / FP / FN / TN | Precision (95% Wilson CI) | Recall (95% Wilson CI) |
+| --- | --- | ---: | ---: |
+| Run 1 | 34 / 4 / 1 / 121 | 89.5% (75.9–95.8%) | 97.1% (85.5–99.5%) |
+| Rerun 1 | 34 / 4 / 1 / 121 | 89.5% (75.9–95.8%) | 97.1% (85.5–99.5%) |
+
+Both runs gave the same answer for every position.
+
+**Sensitivity check.** The 4 "false positives" are exactly the 4 uncertain labels (HP-015, HP-047, HP-142, HP-156), which the runner scores as negative. Scored as positive instead: 38 / 0 / 1 / 121, **precision 100% (90.8–100%)** and recall 97.4% (86.8–99.5%). Quote the range: **precision 89.5–100%, recall about 97%**.
+
+**What the recall number does and does not show.** Almost all labelled positives come from the detector-positive stratum, so recall here mostly measures whether the detector finds again what it found before. The stronger evidence about misses is the other 120 turns: none of the 40 filter-passing turns, 30 contact turns or 50 random turns was labelled a hanging piece (0 of 120; 95% upper bound 3.1% per sampled turn; per stratum 8.8%, 11.4% and 7.1%). These are unweighted sample metrics: the strata were sampled at very different rates (frame sizes 151 / 2,113 / 5,239 / 14,899), so they do not estimate population precision or recall.
+
+**Rule-3 limitation (taxonomy Part 2, section 6).** No labelled positive was a defended piece taken by a more valuable piece, including in the 30-turn contact stratum built to catch them, so `rule_conformance` equals the main result. The limitation exists (the taxonomy example is real) but was not observed in this sample; with 0 of 30 contact turns, its rate there is below about 11% (95% upper bound).
+
+### Error review
+
+- **HP-015, HP-156 (uncertain, reported).** The move is a capture that starts an even rook trade (...Rxe1 Rxe1, ...Rxe8 Rxe8+); the material is lost afterwards to a back-rank mate. The rook really is taken undefended, so the rules accept it, but the lesson is "back-rank mate", not "hanging piece". Mates are a separate concept (P16.11).
+- **HP-047 (uncertain, reported).** Qe6 allows ...Bxg2+ Rxg2 Qxg2#: the capture of a defended rook by a cheaper bishop is the start of a mate. Same issue.
+- **HP-142 (uncertain, reported).** ...Qxd1 Raxd1 is an even queen trade the player started; the 2-pawn loss appears later in the line. A borderline "trade, then lose material" case.
+- **HP-092 (missed).** ...Nxd3+ Bxd3 loses a knight for a pawn; the label and the original game analysis both say hanging piece. With a fresh engine the detector finds it 6 times out of 6 (gap 245). In the evaluation runner, which reuses one engine for all positions, the hash from earlier positions changes the search and the gap comes out at **199**, one centipawn under the threshold. Classification: search budget and engine state, like the knight-fork misses in Part 1; not a rule or label problem.
+- **HP-033 (detector positive in the original game analysis, labelled 0, not reported in either run).** At depth 20 the opponent's best reply is the check ...Qd2+ before ...Qxd1+, so the punishment does not start with a capture and the turn is out of scope. Shows that a borderline finding can appear in one analysis and not another.
+
+## Task D: hanging-piece theme agreement on held-out Lichess puzzles
+
+Every Lichess puzzle starts with the opponent's mistake (`setup_uci` from `source_fen`); the detector judges that move. Held-out `eval` pool only: 198 `hanging_piece` puzzles (positives) and 179 `knight_fork` puzzles (negatives), 377 in all.
+
+| Run | TP / FP / FN / TN | Agreement | Precision against tag (95% CI) | Recall against tag (95% CI) |
+| --- | --- | ---: | ---: | ---: |
+| Run 1 | 157 / 5 / 41 / 174 | 87.8% (331/377) | 96.9% (93.0–98.7%) | 79.3% (73.1–84.4%) |
+| Rerun 1 | 160 / 5 / 38 / 174 | 88.6% (334/377) | 97.0% (93.1–98.7%) | 80.8% (74.8–85.7%) |
+
+**The 5 reports on knight-fork puzzles** are the same in both runs (7rIKa, LGTTs, RTGmY, eajtC, xc554). Two of them also carry Lichess's `hangingPiece` theme, so the tag itself agrees there is a hanging piece; `prepare_puzzles.py` gives each puzzle one concept and a knight fork takes priority, so they count as negatives here.
+
+**The 41 missed hanging-piece puzzles (run 1)** were classified in a separate run: all 41 passed the cheap filter, so the filter caused no misses. The engine rules rejected them: 27 because the side was less than 2 pawns down after 6 plies (often the setup move itself captured something, or the material comes back later in the line), 13 because the gap was under 200 centipawns (for example the position was already lost, or the alternative was not much better), and 1 because the engine's best reply was not a capture.
+
+Lichess themes are machine-generated, so this is agreement with the tags, not accuracy.
+
+## Limitations (Part 2)
+
+- The Task C labels were produced by an AI assistant with Stockfish at depth 20. They are not independent human labels, there is no second reviewer, and labels and detector share an engine family, so agreement may be overstated. **To do:** a human review of every `1` and `?` label and a random sample of `0` labels, recorded in `second_reviewer_label`.
+- Task C positives come almost entirely from detector positives; recall outside them rests on 0 positives in 120 other turns.
+- The metrics are not population-weighted and the intervals ignore stratification, label uncertainty and dependence between turns of the same game.
+- Borderline positions can change between runs and between the original analysis and the evaluation (HP-092 at gap 199, HP-033), because of the 0.5 s time limit and engine hash state.
+- Mating attacks that begin with a capture (HP-015, HP-047, HP-156) are reported as hanging pieces. They should move to the mate concept when P16.11 exists; that is a rule change and needs a new pipeline version and a new sample.
+- Do not retune thresholds on these samples and then report them as an independent evaluation.
