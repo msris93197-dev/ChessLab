@@ -58,7 +58,7 @@ export function ReviewView({ review }: { review: Review }) {
             onClick={() => { setLineStep(0); setPly(Math.min(positions.length - 1, ply + 1)); }}><ChevronRight aria-hidden="true" className="size-5" /></Button>
           <span className="ml-2 flex items-center gap-3 text-xs text-muted">
             <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-danger" />played</span>
-            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-success" />missed fork</span>
+            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-success" />missed idea / capture</span>
           </span>
         </div>
       </div>
@@ -80,7 +80,7 @@ export function ReviewView({ review }: { review: Review }) {
 
         <Panel title="Findings">
           {review.findings.length === 0 && review.analysis_state === "succeeded" && (
-            <p className="text-sm text-muted">No missed knight forks were detected in this game at our analysis budget.</p>
+            <p className="text-sm text-muted">No verified mistakes of the kinds ChessLab checks (knight forks, hanging pieces)</p>
           )}
           <ol className="flex flex-col gap-2">
             {review.findings.map((f) => (
@@ -88,7 +88,8 @@ export function ReviewView({ review }: { review: Review }) {
                 f.id === active?.id ? "border-brand-600 bg-brand-50/60" : "border-line bg-panel")}>
                 <button className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-sm" onClick={() => selectFinding(f)}>
                   <Crosshair aria-hidden="true" className={cn("size-4 shrink-0", f.id === active?.id ? "text-brand-400" : "text-muted")} />
-                  <span className="font-medium">Move {Math.floor(f.ply / 2) + 1}: missed {f.candidate_san}</span>
+                  <span className="min-w-0 flex-1 font-medium">Move {Math.floor(f.ply / 2) + 1}: {f.concept === "hanging_piece" ? `left a piece hanging to ${f.candidate_san}` : `missed ${f.candidate_san}`}</span>
+                  <Badge tone="brand">{f.concept === "hanging_piece" ? "Hanging piece" : "Knight fork"}</Badge>
                 </button>
                 {f.id === active?.id && (
                   <div className="border-t border-line px-3 pt-3 pb-3.5">

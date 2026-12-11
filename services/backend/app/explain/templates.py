@@ -53,3 +53,14 @@ def explain_fork(
     sentences.append(f"You played {actual_san} instead.")
     sentences.append(f"(Best line found at search depth {depth}; this is strong evidence, not a mathematical proof.)")
     return " ".join(sentences)
+
+
+def explain_hanging(*, ply: int, piece: str, square: str, capturing_move: str, material_lost: int, line_san: list[str]) -> str:
+    """Describe a verified hanging piece using only the stored evidence."""
+    line = " ".join(line_san[:6])
+    pawns = "pawn" if material_lost == 1 else "pawns"
+    return (
+        f"On {move_phrase(ply)}, your move left the {piece} on {square} hanging. "
+        f"The opponent could capture it with {capturing_move}, and the engine line "
+        f"{line} leaves you about {material_lost} {pawns} down."
+    )
