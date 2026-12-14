@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // Runs against `npm run dev` (see playwright.config.ts). No backend is needed to play a game.
@@ -62,4 +63,44 @@ test("saved data from an unknown version is ignored", async ({ page }) => {
     await page.reload();
     await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Resume game" })).toHaveCount(0);
+});
+
+test("a game can be played with the keyboard only", async ({ page }) => {
+    await page.goto("/play");
+    await page.getByRole("button", { name: "Start game" }).press("Enter");
+    const field = page.getByLabel("Type your move");
+    const moves = page.getByRole("table", { name: "Moves" }).getByRole("button");
+    // SAN, lower-case SAN and UCI; all stay legal whatever the engine replies.
+    for (const [i, move] of ["e3", "nf3", "b1c3"].entries()) {
+        await field.fill(move);
+        await field.press("Enter");
+        await expect(moves).toHaveCount(2 * (i + 1), { timeout: 20_000 }); // our move + the engine's reply
+        await expect(field).toBeFocused(); // focus stays in the field for the next move
+    }
+    await field.fill("Ke5");
+    await field.press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: "not a legal move" })).toBeVisible();
+    await expect(field).toHaveValue("Ke5"); // kept, so it can be corrected
+    await expect(moves).toHaveCount(6);
+    await page.getByRole("button", { name: "Resign" }).press("Enter");
+    await expect(page.getByRole("button", { name: "Review game" })).toBeVisible();
+});
+
+test("the engine's reply is announced", async ({ page }) => {
+    await page.goto("/play");
+    await page.getByLabel("Black").check();
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(page.getByRole("table", { name: "Moves" }).getByRole("button")).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: /^Stockfish · Casual played \S+$/ })).toHaveCount(1);
+});
+
+test("Play in a game has no axe violations", async ({ page }) => {
+    await page.goto("/play");
+    await page.getByRole("button", { name: "Start game" }).click();
+    const field = page.getByLabel("Type your move");
+    await field.fill("Ke5");
+    await field.press("Enter"); // include the error state in the scan
+    await expect(page.getByRole("alert").filter({ hasText: "not a legal move" })).toBeVisible();
+    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });

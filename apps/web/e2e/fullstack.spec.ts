@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // Needs the whole stack: `docker compose up` (db + api + worker) and VITE_API_BASE_URL pointing at the API.
@@ -54,3 +55,26 @@ test("import page offers Lichess and Chess.com", async ({ page }) => {
     await site.selectOption({ label: "Chess.com" });
     await expect(page.getByLabel("Chess.com username")).toBeVisible();
 });
+
+test("a practice exercise accepts a typed move and has no axe violations", async ({ page }) => {
+    await page.goto("/practice");
+    await page.getByRole("button", { name: "Start practicing" }).click();
+    await expect(page).toHaveURL(/\/practice\/[0-9a-f-]{36}/); // the session page (it remounts once)
+    await expect(page.getByText(/Exercise rating/)).toBeVisible({ timeout: 15_000 });
+    const field = page.getByLabel("Type your move");
+    await field.fill("Kz9");
+    await field.press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: "not a legal move" })).toBeVisible();
+    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
+// Every page, as in the P14.01 accessibility check: WCAG 2.0/2.1 A and AA plus best practices.
+for (const path of ["/", "/play", "/demo", "/import", "/games", "/practice", "/progress", "/methodology", "/no-such-page"]) {
+    test(`no axe violations on ${path}`, async ({ page }) => {
+        await page.goto(path);
+        await page.waitForLoadState("networkidle");
+        const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+        expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    });
+}

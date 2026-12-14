@@ -6,6 +6,7 @@ import { ApiError, post } from "../api/client";
 import type { GameCreated } from "../api/types";
 import { boardTheme, LAST_MOVE_FROM, LAST_MOVE_TO, SELECTED } from "../components/board";
 import { PageHeader } from "../components/layout/PageHeader";
+import { MoveInput } from "../components/MoveInput";
 import { MoveList } from "../components/MoveList";
 import { PromotionDialog } from "../components/PromotionDialog";
 import { Button, ButtonLink } from "../components/ui/Button";
@@ -162,6 +163,12 @@ function Game({ side, opponent, opponentId, resumeMoves, onNewGame }: GameProps)
     URL.revokeObjectURL(url);
   }
 
+  // P15.11: screen readers hear the engine's reply ("Stockfish · Casual played Nc6"). With White, the engine
+  // makes the even-numbered moves; with Black, the odd-numbered ones.
+  const lastSan = game.sans.at(-1);
+  const engineMovedLast = game.sans.length > 0 && (game.sans.length % 2 === 1) === (side === "b");
+  const engineReply = engineMovedLast && lastSan ? `${opponentName} played ${lastSan}` : "";
+
   const highlight: Record<string, CSSProperties> = {};
   if (game.lastMove) {
     highlight[game.lastMove.from] = LAST_MOVE_FROM;
@@ -188,6 +195,10 @@ function Game({ side, opponent, opponentId, resumeMoves, onNewGame }: GameProps)
           arePiecesDraggable={!game.thinking && !game.status.over}
           {...boardTheme}
         />
+        <MoveInput getChess={game.getChess}
+          blocked={game.status.over ? "The game is over." : game.thinking ? "Wait for the engine's move." : null}
+          onMove={(from, to, promotion) => { if (promotion) game.playMove(from, to, promotion); else tryMove(from, to); }} />
+        <p className="sr-only" aria-live="polite">{engineReply}</p>
       </div>
       <div className="flex flex-col gap-4">
         <Panel title="Game">

@@ -90,7 +90,7 @@ export function MethodologyPage() {
             <li>A capture that starts a mating attack is currently reported as a hanging piece, not as a mate.</li>
             <li>Practice ratings are a provisional local scale. They are not your playing rating.</li>
             <li>Improvement in practice does not show improvement in tournament games.</li>
-            <li>Keyboard navigation works for pages, game setup, move replay, and buttons, but moving pieces on the board in Play and Practice requires pointer or touch input due to limited keyboard support in react-chessboard v4.</li>
+            <li>Everything works with the keyboard. Pieces on the board are moved with a pointer or touch, or by typing the move under the board (for example Nf3, exd5, O-O or g1f3).</li>
           </ul>
         </Section>
 

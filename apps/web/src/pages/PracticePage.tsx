@@ -7,11 +7,12 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, post } from "../api/client";
 import type { MoveResult, PracticeConcept, PracticeSession } from "../api/types";
 import { boardTheme } from "../components/board";
+import { MoveInput } from "../components/MoveInput";
 import { PromotionDialog } from "../components/PromotionDialog";
 import { Button } from "../components/ui/Button";
 import { Panel } from "../components/ui/Card";
 import { Badge, ErrorState, Loading, Stat } from "../components/ui/Feedback";
-import { isPromotion } from "../game/chessHelpers";
+import { isPromotion, parseUci } from "../game/chessHelpers";
 
 export const BLIND_TEST_LENGTH = 5;
 
@@ -73,14 +74,11 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
     setBusy(true);
     try {
       const s = await post<PracticeSession>("/v1/practice/sessions", { concept: selectedConcept });
+      // The new URL gives this page a new key, so a fresh view loads the session. Showing it here as well made the
+      // exercise appear twice, and a move typed in between was lost (found by the P15.11 typed-move test).
       navigate(`/practice/${s.session_id}?concept=${encodeURIComponent(selectedConcept)}`, { replace: true });
-      setSession(s);
-      setFen(s.fen);
-      setFinished(s.state !== "active");
-      setMessage(concepts?.find((c) => c.concept === s.concept)?.prompt ?? "Find the best move.");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not load an exercise.");
-    } finally {
       setBusy(false);
     }
   }
@@ -92,7 +90,10 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
       const r = await post<MoveResult>(`/v1/practice/sessions/${session.session_id}/moves`, { uci: from + to + (promotion ?? "") });
       setFen(r.fen);
       if (r.outcome === "incorrect") setMessage("Not quite. Try again, or take a hint.");
-      if (r.outcome === "correct") setMessage("Good! Your opponent replied. Keep going.");
+      if (r.outcome === "correct") {
+        const reply = replySan(fen, from + to + (promotion ?? ""), r.opponent_reply_uci);
+        setMessage(`Good! Your opponent replied${reply ? ` ${reply}` : ""}. Keep going.`);
+      }
       if (r.outcome === "solved") {
         setFinished(true);
         setMessage(r.first_try_success ? "Solved on the first try!" : "Solved. (Counts as assisted because of hints or retries.)");
@@ -134,6 +135,7 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
     if (!concepts || blind) return <Loading>Choosing an exercise…</Loading>;
     return (
       <section className="mx-auto w-full max-w-xl">
+        <h1 className="sr-only">Practice</h1>
         <Panel title="Choose what to practice">
           <label className="flex flex-col gap-2 text-sm font-medium" htmlFor="practice-concept">Concept
             <select id="practice-concept" className="rounded-lg border border-line bg-panel px-3 py-2 text-ink"
@@ -153,6 +155,9 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
         <Chessboard id="practice-board" position={fen} boardOrientation={session.solver_color}
           onPieceDrop={(f, t) => onDrop(f as Square, t as Square)} onPromotionCheck={() => false}
           arePiecesDraggable={!busy && !finished} {...boardTheme} />
+        <MoveInput getChess={() => new Chess(fen)}
+          blocked={finished ? "This exercise is finished." : busy ? "Checking your move…" : null}
+          onMove={(from, to, promotion) => { if (promotion) void submit(from, to, promotion); else onDrop(from, to); }} />
       </div>
       <div className="flex flex-col gap-4">
         <Panel title={isTest ? "Blind test" : "Exercise"}
@@ -194,4 +199,16 @@ function PracticeSessionView({ sessionId }: { sessionId?: string }) {
       )}
     </section>
   );
+}
+
+/** The opponent's reply in SAN (for the announcement), or "" if it cannot be worked out. */
+function replySan(fenBefore: string | null, ourUci: string, replyUci: string | null): string {
+  if (!fenBefore || !replyUci) return "";
+  try {
+    const chess = new Chess(fenBefore);
+    chess.move(parseUci(ourUci));
+    return chess.move(parseUci(replyUci)).san;
+  } catch {
+    return "";
+  }
 }
