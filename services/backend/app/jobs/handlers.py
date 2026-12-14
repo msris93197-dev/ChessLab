@@ -4,6 +4,7 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
+from types import ModuleType
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -13,7 +14,7 @@ from app.analysis.pipeline import PIPELINE_VERSION, analyze_game
 from app.config import get_settings
 from app.db import SessionLocal
 from app.domain.pgn import PgnError, parse_single
-from app.importers import lichess
+from app.importers import chesscom, lichess
 from app.jobs.queue import Cancelled, ClaimedJob, PermanentError, RetryableError, enqueue, heartbeat
 from app.models import AnalysisRun, Game, ImportRun, TacticalEvidence
 
@@ -99,7 +100,8 @@ def handle_analyze_game(job: ClaimedJob) -> dict:
     return {"analysis_run_id": str(run_id), "findings": len(result.findings)}
 
 
-def handle_import_lichess(job: ClaimedJob) -> dict:
+def import_games(job: ClaimedJob, source: str, provider: ModuleType) -> dict:
+    """Shared by every game site. `provider` is an importer module with fetch_raw() and normalize()."""
     import_id = uuid.UUID(job.payload["import_id"])
     with SessionLocal() as db:
         run = db.get(ImportRun, import_id)
@@ -112,9 +114,9 @@ def handle_import_lichess(job: ClaimedJob) -> dict:
     beat = Throttled(job)
     fetched = eligible = excluded = 0
     with SessionLocal() as db:
-        for raw in lichess.fetch_raw(username, limit, get_settings().provider_user_agent):
+        for raw in provider.fetch_raw(username, limit, get_settings().provider_user_agent):
             fetched += 1
-            game = lichess.normalize(raw, username)
+            game = provider.normalize(raw, username)
             parsed = None
             if game is not None and game.player_color is not None:
                 try:
@@ -131,7 +133,7 @@ def handle_import_lichess(job: ClaimedJob) -> dict:
                         id=uuid.uuid4(),
                         owner_id=owner_id,
                         import_id=import_id,
-                        source="lichess",
+                        source=source,
                         source_game_id=game.source_game_id,
                         player_color=game.player_color,
                         white_name=parsed.white,
@@ -172,6 +174,14 @@ def handle_import_lichess(job: ClaimedJob) -> dict:
     return {"fetched": fetched, "eligible": eligible, "excluded": excluded}
 
 
+def handle_import_lichess(job: ClaimedJob) -> dict:
+    return import_games(job, "lichess", lichess)
+
+
+def handle_import_chesscom(job: ClaimedJob) -> dict:
+    return import_games(job, "chesscom", chesscom)
+
+
 def set_import_state(job: ClaimedJob, state: str, code: str | None = None) -> None:
     """Keeps the user-facing ImportRun in step with its job when the job fails or is cancelled."""
     import_id = job.payload.get("import_id")
@@ -185,4 +195,5 @@ def set_import_state(job: ClaimedJob, state: str, code: str | None = None) -> No
 HANDLERS: dict[str, Callable[[ClaimedJob], dict]] = {
     "analyze_game": handle_analyze_game,
     "import_lichess": handle_import_lichess,
+    "import_chesscom": handle_import_chesscom,
 }

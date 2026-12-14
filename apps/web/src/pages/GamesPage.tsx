@@ -15,6 +15,8 @@ function stateTone(state: string | null) {
   return "neutral" as const;
 }
 
+const SOURCE_LABELS: Record<string, string> = { lichess: "Lichess", chesscom: "Chess.com", pgn: "PGN", played: "Played here" };
+
 export function GamesPage() {
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function GamesPage() {
           <tbody>
             {games.map((g) => (
               <tr key={g.id} className="border-b border-line/70 last:border-0 hover:bg-raised/60">
-                <td className="px-4 py-3"><Badge>{g.source}</Badge></td>
+                <td className="px-4 py-3"><Badge>{SOURCE_LABELS[g.source] ?? g.source}</Badge></td>
                 <td className="px-4 py-3">{g.white_name}</td>
                 <td className="px-4 py-3">{g.black_name}</td>
                 <td className="px-4 py-3 font-mono">{g.result}</td>

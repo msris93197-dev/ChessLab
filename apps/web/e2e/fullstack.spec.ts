@@ -45,3 +45,12 @@ test("public demo works without a session", async ({ page }) => {
     await expect(page.getByRole("button", { name: /missed N/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /left a piece hanging/ }).first()).toBeVisible();
 });
+
+test("import page offers Lichess and Chess.com", async ({ page }) => {
+    await page.goto("/import");
+    const site = page.getByLabel("Site");
+    await expect(site).toHaveValue("lichess");
+    await expect(page.getByLabel("Lichess username")).toBeVisible();
+    await site.selectOption({ label: "Chess.com" });
+    await expect(page.getByLabel("Chess.com username")).toBeVisible();
+});

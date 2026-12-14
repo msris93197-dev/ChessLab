@@ -110,6 +110,8 @@ export function MethodologyPage() {
         <Section title="Your data">
           <p>Guest data is tied to a random token stored in this browser. Inactive guests are deleted after 30 days.
             Use "Delete my data" at any time. We never ask for chess-site passwords.</p>
+          <p>When you import, ChessLab reads only public games, and only from lichess.org or api.chess.com. It never contacts
+            any other site, and entering a username does not prove you own that account.</p>
         </Section>
       </div>
     </article>

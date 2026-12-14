@@ -15,6 +15,7 @@ import { cn } from "../lib/cn";
 const DONE = ["succeeded", "failed", "cancelled"];
 
 export function ImportPage() {
+  const [provider, setProvider] = useState<"lichess" | "chesscom">("lichess");
   const [username, setUsername] = useState("");
   const [maxGames, setMaxGames] = useState(50);
   const [importId, setImportId] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function ImportPage() {
     e.preventDefault();
     setError(null);
     try {
-      const run = await post<ImportRun>("/v1/imports", { provider: "lichess", username, max_games: maxGames });
+      const run = await post<ImportRun>("/v1/imports", { provider, username, max_games: maxGames });
       setImportId(run.id);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not start the import.");
@@ -54,9 +55,14 @@ export function ImportPage() {
       <PageHeader eyebrow="Import" title="Analyse your games"
         description="Bring in recent games; every one is checked by Stockfish in the background. You can leave the page while it runs." />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="From Lichess">
+        <Panel title="From Lichess or Chess.com">
           <form onSubmit={start} className="flex flex-col gap-4">
-            <Input label="Lichess username" value={username} onChange={(e) => setUsername(e.target.value)}
+            <Select label="Site" value={provider} onChange={(e) => setProvider(e.target.value as "lichess" | "chesscom")}
+              disabled={!!importId}>
+              <option value="lichess">Lichess</option>
+              <option value="chesscom">Chess.com</option>
+            </Select>
+            <Input label={provider === "lichess" ? "Lichess username" : "Chess.com username"} value={username} onChange={(e) => setUsername(e.target.value)}
               pattern="[A-Za-z0-9_\-]{2,30}" required autoComplete="off" />
             <Input label="How many recent games" type="number" min={1} max={200} value={maxGames}
               onChange={(e) => setMaxGames(Number(e.target.value))} hint="Up to 200." />

@@ -22,7 +22,7 @@ USERNAME = r"^[A-Za-z0-9_-]{2,30}$"
 
 
 class ImportIn(BaseModel):
-    provider: Literal["lichess"]  # add "chesscom" in stretch phase S1
+    provider: Literal["lichess", "chesscom"]
     username: str = Field(pattern=USERNAME)
     max_games: int = Field(default=50, ge=1, le=200)
 

@@ -1,7 +1,8 @@
 // Release check (P14.09): the "Deployment verification" journeys, run against a deployed site in a fresh
 // browser profile (like an incognito window). Run from apps/web so Playwright resolves:
 //   cd apps/web && node ../../ops/release-check.cjs https://chess-lab-lilac.vercel.app https://chesslab-6kf0.onrender.com
-// It creates throwaway guest data (deleted automatically after 30 days) and imports 3 games from the public bot "maia1".
+// It creates throwaway guest data (deleted automatically after 30 days) and imports 3 games each from the public Lichess bot
+// "maia1" and the public Chess.com account "hikaru".
 const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));
 
 const SITE = (process.argv[2] || "http://localhost:5180").replace(/\/$/, "");
@@ -70,9 +71,9 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   const kf = progress.body && progress.body.concepts.find((c) => c.concept === "knight_fork");
   check("practice attempt recorded and persists after refresh", kf && kf.practice.attempts === 1, kf ? `attempts ${kf.practice.attempts}, rating ${Math.round(kf.rating)}` : "");
 
-  // 5. Import a real Lichess user; re-import must not duplicate games.
-  const runImport = async () => {
-    const start = await apiCall("/v1/imports", { method: "POST", json: { provider: "lichess", username: "maia1", max_games: 3 } });
+  // 5. Import a real Lichess user (re-import must not duplicate games), then a real Chess.com user.
+  const runImport = async (provider = "lichess", username = "maia1") => {
+    const start = await apiCall("/v1/imports", { method: "POST", json: { provider, username, max_games: 3 } });
     if (start.status !== 202) return { start };
     let run = start.body;
     for (let i = 0; i < 90 && !["succeeded", "failed", "cancelled"].includes(run.state); i++) {
@@ -87,6 +88,10 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   const gamesAfterSecond = (await apiCall("/v1/games")).body.length;
   check("Lichess import finishes", first.run && first.run.state === "succeeded", first.run ? `fetched ${first.run.fetched}` : JSON.stringify(first.start));
   check("re-import does not duplicate games", gamesAfterSecond === gamesAfterFirst, `${gamesAfterFirst} -> ${gamesAfterSecond} games`);
+  const chesscom = await runImport("chesscom", "hikaru");
+  const gamesAfterChesscom = (await apiCall("/v1/games")).body.length;
+  check("Chess.com import finishes", chesscom.run && chesscom.run.state === "succeeded" && gamesAfterChesscom > gamesAfterSecond,
+    chesscom.run ? `fetched ${chesscom.run.fetched}, ${gamesAfterSecond} -> ${gamesAfterChesscom} games` : JSON.stringify(chesscom.start));
 
   // 6. Cancel a batch.
   const big = await apiCall("/v1/imports", { method: "POST", json: { provider: "lichess", username: "maia5", max_games: 200 } });

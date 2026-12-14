@@ -161,9 +161,11 @@ The hanging check makes analysis about **3.2× slower**. Through the real worker
 
     cd apps/web && node ../../ops/release-check.cjs https://chess-lab-lilac.vercel.app https://chesslab-6kf0.onrender.com
 
-It covers: API ready, Play as Black with a legal engine reply, resign → review → finished analysis, deep-link reloads (`/review/<id>`, `/practice/<id>`, `/methodology`, `/demo`, `/games`), a practice attempt that persists after refresh, a real Lichess import, a re-import without duplicates, cancelling a batch, valid and invalid PGN uploads, the public demo, and a console free of CORS, mixed-content, missing-asset and CSP errors. It creates throwaway guest data (deleted after 30 days) and imports a few games from the public bot `maia1`.
+It covers: API ready, Play as Black with a legal engine reply, resign → review → finished analysis, deep-link reloads (`/review/<id>`, `/practice/<id>`, `/methodology`, `/demo`, `/games`), a practice attempt that persists after refresh, a real Lichess import, a re-import without duplicates, a real Chess.com import (P15.08), cancelling a batch, valid and invalid PGN uploads, the public demo, and a console free of CORS, mixed-content, missing-asset and CSP errors. It creates throwaway guest data (deleted after 30 days) and imports a few games from the public Lichess bot `maia1` and the public Chess.com account `hikaru`.
 
 Results on 2026-12-05: **17/17 on the local Compose stack and 17/17 on the live site** (before the v1.0.0 merge). Run it again after every merge to main.
+
+With the Chess.com import check added in P15.08 there are 18 checks: **18/18 on the local Compose stack on 2026-12-14**. The live site still runs v1.0.0 and gets the 18-check run at the P15 release (P15.16).
 
 Not covered by the script, checked by hand: promotion to all four pieces (unit-tested in `chessHelpers.test.ts`; the dialog works with Tab, Enter and Escape), the Lichess-unreachable and restart drills (see "Failure drills"), and another device on another network (open the live link on a phone over mobile data).
 

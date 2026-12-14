@@ -97,6 +97,22 @@ def test_cancelling_a_queued_import_frees_the_import_slot(client, auth):
     assert client.post("/v1/imports", json=body, headers=headers).status_code == 202  # the user is not blocked
 
 
+def test_chesscom_import_queues_its_own_job(client, auth):
+    headers = auth()
+    body = {"provider": "chesscom", "username": "hikaru", "max_games": 3}
+    response = client.post("/v1/imports", json=body, headers=headers)
+    assert response.status_code == 202
+    assert response.json()["provider"] == "chesscom"
+    job = queue.claim()  # no worker in tests: the job waits in the queue
+    assert job is not None and job.kind == "import_chesscom"
+    assert client.post("/v1/imports", json=body, headers=headers).status_code == 429  # same one-at-a-time limit
+
+
+def test_unknown_import_provider_is_rejected(client, auth):
+    body = {"provider": "chess24", "username": "someone", "max_games": 3}
+    assert client.post("/v1/imports", json=body, headers=auth()).status_code == 422
+
+
 def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
     headers = auth()
     session = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=headers).json()
