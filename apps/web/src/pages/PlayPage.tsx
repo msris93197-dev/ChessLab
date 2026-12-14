@@ -1,6 +1,6 @@
 import type { Square } from "chess.js";
-import { Cpu, Download, Flag, RotateCcw, ScanSearch, Settings2, Swords } from "lucide-react";
-import { type CSSProperties, useMemo, useState } from "react";
+import { Cpu, Download, Flag, History, RotateCcw, ScanSearch, Settings2, Swords } from "lucide-react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { ApiError, post } from "../api/client";
 import type { GameCreated } from "../api/types";
@@ -14,19 +14,49 @@ import { Alert, Badge } from "../components/ui/Feedback";
 import { Select } from "../components/ui/Select";
 import { STRENGTHS } from "../engine/stockfish";
 import { buildPgn, isPromotion } from "../game/chessHelpers";
+import { clearSavedGame, loadSavedGame, saveGame } from "../game/savedGame";
 import { useChessGame, type Opponent, type Side } from "../game/useChessGame";
 import { cn } from "../lib/cn";
+
+const OPPONENT_IDS = [...STRENGTHS.map((s) => s.id), "legacy"];
+
+function opponentLabel(id: string): string {
+  return id === "legacy" ? "My original engine" : `Stockfish: ${STRENGTHS.find((s) => s.id === id)?.label ?? id}`;
+}
 
 export function PlayPage() {
   const [side, setSide] = useState<Side>("w");
   const [opponentId, setOpponentId] = useState("casual");
   const [started, setStarted] = useState(false);
+  const [resumable, setResumable] = useState(() => loadSavedGame(OPPONENT_IDS)); // P15.10: an unfinished game
+  const [resumeMoves, setResumeMoves] = useState<string[]>([]);
+  const [gameNo, setGameNo] = useState(0); // a fresh Game (and engine state) for every start
+
+  function begin(moves: string[]) {
+    setResumeMoves(moves);
+    setGameNo((n) => n + 1);
+    setStarted(true);
+  }
 
   if (!started) {
     return (
       <section>
         <PageHeader eyebrow="Play" title="Play against the engine"
           description="Stockfish runs in your browser at the strength you choose. Finish or resign, then send the game to review." />
+        {resumable && (
+          <Card className="mb-6 max-w-xl p-6">
+            <h2 className="font-medium">You have an unfinished game</h2>
+            <p className="mt-1 text-sm text-muted">
+              {resumable.moves.length} moves, you played {resumable.side === "w" ? "White" : "Black"} against {opponentLabel(resumable.opponentId)}.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button onClick={() => { setSide(resumable.side); setOpponentId(resumable.opponentId); begin(resumable.moves); }}>
+                <History aria-hidden="true" className="size-4" />Resume game
+              </Button>
+              <Button variant="secondary" onClick={() => { clearSavedGame(); setResumable(null); }}>New game</Button>
+            </div>
+          </Card>
+        )}
         <Card className="max-w-xl p-6">
           <fieldset>
             <legend className="text-sm font-medium">Your side</legend>
@@ -48,7 +78,7 @@ export function PlayPage() {
               <option value="legacy">My original engine (minimax, depth 3)</option>
             </Select>
           </div>
-          <Button size="lg" className="mt-6 w-full" onClick={() => setStarted(true)}>
+          <Button size="lg" className="mt-6 w-full" onClick={() => { clearSavedGame(); setResumable(null); begin([]); }}>
             <Swords aria-hidden="true" className="size-5" />Start game
           </Button>
         </Card>
@@ -58,11 +88,16 @@ export function PlayPage() {
   const opponent: Opponent = opponentId === "legacy"
     ? { kind: "legacy" }
     : { kind: "stockfish", strength: STRENGTHS.find((s) => s.id === opponentId)! };
-  return <Game side={side} opponent={opponent} onNewGame={() => setStarted(false)} />;
+  return (
+    <Game key={gameNo} side={side} opponent={opponent} opponentId={opponentId} resumeMoves={resumeMoves}
+      onNewGame={() => { clearSavedGame(); setResumable(null); setStarted(false); }} />
+  );
 }
 
-function Game({ side, opponent, onNewGame }: { side: Side; opponent: Opponent; onNewGame: () => void }) {
-  const game = useChessGame(side, opponent);
+type GameProps = { side: Side; opponent: Opponent; opponentId: string; resumeMoves: string[]; onNewGame: () => void };
+
+function Game({ side, opponent, opponentId, resumeMoves, onNewGame }: GameProps) {
+  const game = useChessGame(side, opponent, resumeMoves);
   const [selected, setSelected] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [saved, setSaved] = useState<GameCreated | null>(null);
@@ -71,6 +106,13 @@ function Game({ side, opponent, onNewGame }: { side: Side; opponent: Opponent; o
   const [today] = useState(() => new Date().toISOString().slice(0, 10).replace(/-/g, "."));
   const engineLabel = opponent.kind === "legacy" ? "original-minimax-d3" : `stockfish-wasm-${opponent.strength.id}`;
   const opponentName = opponent.kind === "legacy" ? "Original minimax engine" : `Stockfish · ${opponent.strength.label}`;
+
+  // P15.10: keep an unfinished game across a refresh. Saved after every move; cleared when the game ends
+  // (checkmate, draw, resignation; a game is sent for review only after it ends) or is restarted.
+  useEffect(() => {
+    if (game.status.over || game.sans.length === 0) clearSavedGame();
+    else saveGame({ moves: game.sans, side, opponentId });
+  }, [game.sans, game.status.over, side, opponentId]);
 
   const pgn = useMemo(() => buildPgn(game.sans, {
     Event: "ChessLab game", Site: window.location.host, Date: today,

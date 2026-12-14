@@ -23,11 +23,17 @@ function viewOf(chess: Chess, resignedBy: Side | null = null): View {
 /** All game state in one hook. The browser plays the whole game; the server re-checks it afterwards.
  *  The mutable chess.js object lives in a ref (only touched in handlers/effects);
  *  everything the UI renders lives in React state (`view`). */
-export function useChessGame(playerSide: Side, opponent: Opponent) {
-  const chessRef = useRef(new Chess());
+export function useChessGame(playerSide: Side, opponent: Opponent, resumeMoves: readonly string[] = []) {
+  // A resumed game (P15.10) starts from its saved moves, so the very first render shows the restored position.
+  const [initial] = useState(() => {
+    const chess = new Chess();
+    for (const san of resumeMoves) chess.move(san);
+    return chess;
+  });
+  const chessRef = useRef(initial);
   const engineRef = useRef<StockfishEngine | null>(null);
   const gameIdRef = useRef(0); // increments on restart, so a late engine reply for an old game is ignored
-  const [view, setView] = useState<View>(() => viewOf(new Chess()));
+  const [view, setView] = useState<View>(() => viewOf(initial));
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState<string | null>(null);
 

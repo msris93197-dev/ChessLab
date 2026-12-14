@@ -5,6 +5,7 @@ import { api, forgetGuest } from "../../api/client";
 import { cn } from "../../lib/cn";
 import { Button } from "../ui/Button";
 import { BrandMark } from "./BrandMark";
+import { clearSavedGame } from "../../game/savedGame";
 
 const NAV = [
   { to: "/play", label: "Play", icon: Swords },
@@ -73,6 +74,7 @@ async function deleteMyData() {
   if (!window.confirm("Delete all your games, findings and practice history? This cannot be undone.")) return;
   await api("/v1/me/data", { method: "DELETE" });
   forgetGuest();
+  clearSavedGame(); // an unfinished game in this browser belongs to the deleted guest too
   window.location.assign("/");
 }
 
