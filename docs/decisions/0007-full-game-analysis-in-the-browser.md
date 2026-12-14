@@ -90,7 +90,7 @@ A new table, `move_evals`, holds one row per ply:
 | `cp_before`, `mate_before` | score before the move, White's view; one of the two is set |
 | `cp_after`, `mate_after` | score after the move, White's view |
 | `best_uci` | the engine's best move in the position before |
-| `class` | `inaccuracy` \| `mistake` \| `blunder` \| null |
+| `move_class` | `inaccuracy` \| `mistake` \| `blunder` \| null (`class` is reserved in Python and SQL) |
 | `engine` | for example `stockfish.js 19.0.1` |
 | `search_limit` | JSON, for example `{"depth": 14}` |
 | `source` | `browser` (the only value for now) |
@@ -98,7 +98,8 @@ A new table, `move_evals`, holds one row per ply:
 
 - Primary key `(game_id, ply)`.
 - Re-analysis replaces a game's rows as a whole: delete and insert in one transaction, never a partial merge.
-- The server computes `class` and the accuracies from the scores with the formulas above. It ignores any class sent by the browser.
+- The server computes `move_class` and the accuracies from the scores with the formulas above (`app/analysis/move_classes.py`). A body that contains a class is rejected with 422: the browser does not get a say.
+- API (P16.03): `PUT /v1/games/{id}/move-evals` stores a set (limit 200 KB and 30 a minute per IP) and returns the classes and accuracy; `GET` returns the saved set, or 404 `MOVE_EVALS_NOT_FOUND`. Other people's games get 404, and "Delete my data" removes the scores with the games.
 
 ### 5. Shipping bar for new tactic detectors (P16.07–P16.13)
 A detector is switched on only if both of these are true:

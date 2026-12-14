@@ -1,9 +1,15 @@
 import { RotateCcw, X } from "lucide-react";
 import type { GameAnalysis } from "../game/analyseGame";
 import type { MoveClass } from "../game/moveClasses";
-import type { MoveAnalysisState } from "../hooks/useMoveAnalysis";
+import type { MoveAnalysisState, Storage } from "../hooks/useMoveAnalysis";
 import { Button } from "./ui/Button";
 import { Panel } from "./ui/Card";
+
+const STORAGE: Record<Storage, string> = {
+  loaded: "Saved with this game.",
+  saved: "Saved with this game.",
+  "not-saved": "Could not be saved, so they will be checked again next time.",
+};
 
 const LABELS: [MoveClass, string, string][] = [
   ["blunder", "blunder", "blunders"],
@@ -21,7 +27,7 @@ function summary(result: GameAnalysis, color: "white" | "black"): string {
   return `${parts.join(", ")}${acc === null ? "" : ` · accuracy ${Math.round(acc)}%`}`;
 }
 
-/** P16.02: progress and a short result for the in-browser check of every move. P16.04 builds the full view. */
+/** P16.02/P16.03: progress and a short result for the in-browser check of every move. P16.04 builds the full view. */
 export function MoveAnalysisPanel({ state, playerColor, onCancel, onRestart }: {
   state: MoveAnalysisState; playerColor: "white" | "black"; onCancel: () => void; onRestart: () => void;
 }) {
@@ -64,6 +70,7 @@ export function MoveAnalysisPanel({ state, playerColor, onCancel, onRestart }: {
           <p className="text-muted">Opponent: {summary(state.result, playerColor === "white" ? "black" : "white")}</p>
           <p className="text-xs text-muted">
             All {state.result.plies.length} moves checked in your browser with {state.result.engine} at depth {state.result.search_limit.depth}.
+            {" "}{STORAGE[state.storage]}
           </p>
         </div>
       )}

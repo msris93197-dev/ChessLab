@@ -18,8 +18,8 @@ export function ReviewPage() {
     (r) => FINAL.includes(r.analysis_state),
     gameId,
   );
-  // P16.02: every move is also checked in the browser, while the server looks for named tactics.
-  const moves = useMoveAnalysis(data?.pgn ?? null);
+  // P16.02/P16.03: every move is also scored in the browser (or loaded if saved), while the server looks for named tactics.
+  const moves = useMoveAnalysis(gameId, data?.pgn ?? null);
   const movePanel = data && (
     <MoveAnalysisPanel state={moves.state} playerColor={data.player_color} onCancel={moves.cancel} onRestart={moves.start} />
   );

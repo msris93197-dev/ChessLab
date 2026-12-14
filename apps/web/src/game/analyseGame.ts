@@ -30,6 +30,7 @@ export type GameAnalysis = {
   search_limit: { depth: number };
   plies: PlyEval[];
   accuracy: Accuracy;
+  source?: string; // "browser" on results the server has stored (P16.03)
 };
 
 export class AnalysisCancelled extends Error {

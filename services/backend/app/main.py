@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import auth, games, imports, jobs, me, practice, progress, review, sessions
+from app.api import auth, games, imports, jobs, me, move_evals, practice, progress, review, sessions
 from app.config import get_settings
 from app.db import get_db
 from app.errors import ApiError, api_error_handler, unhandled_error_handler, validation_error_handler
@@ -23,14 +23,14 @@ app = FastAPI(title="ChessLab API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins,  # exact origins only, never "*", because we send Authorization headers
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.add_exception_handler(ApiError, api_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
 
-for module in (sessions, auth, games, imports, jobs, review, practice, progress, me):
+for module in (sessions, auth, games, move_evals, imports, jobs, review, practice, progress, me):
     app.include_router(module.router)
 
 

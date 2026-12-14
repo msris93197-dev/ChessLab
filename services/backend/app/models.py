@@ -255,3 +255,23 @@ class ConceptRating(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     model_version: Mapped[str] = mapped_column(String(32))
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now(), onupdate=func.now())
+
+
+class MoveEval(Base):
+    """P16.03 (ADR 0007): the browser's engine score for one move of a game. Replaced as a whole on re-analysis.
+    Scores are from White's point of view; the move class is computed by the server from the scores."""
+
+    __tablename__ = "move_evals"
+
+    game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    ply: Mapped[int] = mapped_column(Integer, primary_key=True)  # 0-based, as in tactical_evidence
+    cp_before: Mapped[int | None] = mapped_column(Integer)
+    mate_before: Mapped[int | None] = mapped_column(Integer)
+    cp_after: Mapped[int | None] = mapped_column(Integer)
+    mate_after: Mapped[int | None] = mapped_column(Integer)
+    best_uci: Mapped[str] = mapped_column(String(5))
+    move_class: Mapped[str | None] = mapped_column(String(10))  # inaccuracy | mistake | blunder
+    engine: Mapped[str] = mapped_column(String(80))
+    search_limit: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(String(16), default="browser")
+    created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
