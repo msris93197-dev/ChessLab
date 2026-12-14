@@ -19,6 +19,7 @@ export class StockfishEngine {
   private worker: Worker;
   private listeners = new Set<Listener>();
   private ready: Promise<void>;
+  private timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(url = STOCKFISH_URL) {
     this.worker = new Worker(url);
@@ -39,14 +40,17 @@ export class StockfishEngine {
       const onLine = (line: string) => {
         if (line.startsWith(prefix)) {
           clearTimeout(timer);
+          this.timers.delete(timer);
           this.listeners.delete(onLine);
           resolve(line);
         }
       };
       const timer = setTimeout(() => {
+        this.timers.delete(timer);
         this.listeners.delete(onLine);
         reject(new Error(`Engine did not answer "${prefix}" in time`));
       }, timeoutMs);
+      this.timers.add(timer);
       this.listeners.add(onLine);
       start();
     });
@@ -75,7 +79,11 @@ export class StockfishEngine {
     return move;
   }
 
+  // P15.12: also cancel pending timeouts. Before, an engine closed while starting up (leaving Play, or React's
+  // development double mount) rejected its start-up promise 15 s later with nobody listening.
   terminate() {
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
     this.listeners.clear();
     this.worker.terminate();
   }

@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { buildPgn, isPromotion, parseTypedMove, parseUci, positionsFromPgn, statusOf, uciOf } from "./chessHelpers";
+import { buildPgn, canStillMate, isPromotion, parseTypedMove, parseUci, positionsFromPgn, statusOf, uciOf } from "./chessHelpers";
+import { formatClock } from "./useClock";
 
 describe("chess helpers", () => {
   it("detects a promotion square", () => {
@@ -65,5 +66,29 @@ describe("parseTypedMove (P15.11)", () => {
     expect(parseTypedMove(start(), "Ke5")).toEqual({ error: "Ke5 is not a legal move here." });
     expect(parseTypedMove(start(), "hello")).toEqual({ error: "hello is not a legal move here." });
     expect(parseTypedMove(start(), "   ")).toEqual({ error: "Type a move, for example Nf3 or e2e4." });
+  });
+});
+
+describe("loss on time and the clock (P15.12)", () => {
+  it("a flag fall loses, and is recorded as a time forfeit", () => {
+    const chess = new Chess();
+    ["e4", "e5"].forEach((m) => chess.move(m));
+    expect(statusOf(chess, { by: "time", side: "w" })).toEqual({
+      over: true, text: "White lost on time.", result: "0-1", termination: "time forfeit" });
+    expect(statusOf(chess, { by: "resign", side: "b" })).toMatchObject({ over: true, result: "1-0" });
+  });
+
+  it("is a draw when the side with time left cannot checkmate", () => {
+    const loneKnight = new Chess("8/8/8/4k3/8/8/3n4/6K1 w - - 0 1");
+    expect(canStillMate(loneKnight, "b")).toBe(false);
+    expect(statusOf(loneKnight, { by: "time", side: "w" })).toMatchObject({ result: "1/2-1/2", termination: "time forfeit" });
+    expect(canStillMate(new Chess(), "b")).toBe(true);
+  });
+
+  it("formats the clock", () => {
+    expect(formatClock(300_000)).toBe("5:00");
+    expect(formatClock(42_100)).toBe("0:43");
+    expect(formatClock(9_340)).toBe("0:09.3");
+    expect(formatClock(0)).toBe("0:00.0");
   });
 });

@@ -37,6 +37,21 @@ def test_illegal_pgn_is_rejected(client, auth):
     assert response.json()["error"]["code"] == "INVALID_PGN"
 
 
+def test_game_lost_on_time_is_saved(client, auth):
+    """P15.12: the Play clock ends a game as a loss on time; the server keeps the result and the Termination header."""
+    headers = auth()
+    pgn = (
+        '[White "You"]\n[Black "stockfish-wasm-casual"]\n[Result "0-1"]\n[TimeControl "300"]\n'
+        '[Termination "time forfeit"]\n\n1. e4 e5 2. Nf3 Nc6 0-1\n'
+    )
+    created = client.post("/v1/games", json={"pgn": pgn, "player_color": "white"}, headers=headers)
+    assert created.status_code == 201
+    game = client.get(f"/v1/games/{created.json()['game_id']}", headers=headers).json()
+    assert game["result"] == "0-1"
+    assert '[Termination "time forfeit"]' in game["pgn"]
+    assert game["ply_count"] == 4
+
+
 def test_other_guests_cannot_read_my_game(client, auth):
     alice, bob = auth(), auth()
     created = client.post("/v1/games", json={"pgn": GAME, "player_color": "white"}, headers=alice).json()

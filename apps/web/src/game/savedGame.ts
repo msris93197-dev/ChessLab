@@ -3,7 +3,9 @@ import type { Side } from "./useChessGame";
 
 const KEY = "chesslab.unfinishedGame";
 
-export type SavedGame = { version: 1; moves: string[]; side: Side; opponentId: string; savedAt: string };
+/** `clock` (P15.12) is present only for timed games: the chosen minutes and the time you had left. */
+export type SavedClock = { minutes: number; remainingMs: number };
+export type SavedGame = { version: 1; moves: string[]; side: Side; opponentId: string; clock?: SavedClock; savedAt: string };
 
 export function saveGame(game: Omit<SavedGame, "version" | "savedAt">): void {
   try {
@@ -22,7 +24,9 @@ export function loadSavedGame(validOpponents: string[]): SavedGame | null {
     if (!raw) return null;
     const g = JSON.parse(raw);
     const ok = g?.version === 1 && (g.side === "w" || g.side === "b") && Array.isArray(g.moves)
-      && g.moves.length > 0 && validOpponents.includes(g.opponentId);
+      && g.moves.length > 0 && validOpponents.includes(g.opponentId)
+      && (g.clock === undefined || (Number.isFinite(g.clock.minutes) && Number.isFinite(g.clock.remainingMs)
+        && g.clock.remainingMs > 0 && g.clock.remainingMs <= g.clock.minutes * 60_000));
     if (!ok) throw new Error("unknown format");
     const chess = new Chess();
     for (const san of g.moves) chess.move(san); // throws on an illegal move

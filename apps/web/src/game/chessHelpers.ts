@@ -19,11 +19,37 @@ export function parseUci(uci: string): { from: Square; to: Square; promotion?: s
   return { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square, promotion: uci[4] };
 }
 
-export type Status = { over: boolean; text: string; result: "1-0" | "0-1" | "1/2-1/2" | "*" };
+export type Status = {
+  over: boolean;
+  text: string;
+  result: "1-0" | "0-1" | "1/2-1/2" | "*";
+  /** PGN Termination header when the game did not end on the board (P15.12). */
+  termination?: "time forfeit";
+};
 
-export function statusOf(chess: Chess, resignedBy: "w" | "b" | null = null): Status {
-  if (resignedBy) {
-    return { over: true, text: `${resignedBy === "w" ? "White" : "Black"} resigned.`, result: resignedBy === "w" ? "0-1" : "1-0" };
+/** How a game ended off the board: a resignation, or a flag fall on the clock (P15.12). */
+export type Ending = { by: "resign" | "time"; side: "w" | "b" } | null;
+
+/** False when `color` has only a king, or a king and one bishop or knight: it can never checkmate.
+ *  (FIDE asks whether mate is possible by any legal sequence; this covers the cases that matter here.) */
+export function canStillMate(chess: Chess, color: "w" | "b"): boolean {
+  const pieces = chess.board().flat().filter((p) => p && p.color === color && p.type !== "k");
+  return !(pieces.length === 0 || (pieces.length === 1 && (pieces[0]!.type === "b" || pieces[0]!.type === "n")));
+}
+
+export function statusOf(chess: Chess, ending: Ending = null): Status {
+  if (ending?.by === "resign") {
+    const r = ending.side;
+    return { over: true, text: `${r === "w" ? "White" : "Black"} resigned.`, result: r === "w" ? "0-1" : "1-0" };
+  }
+  if (ending?.by === "time") {
+    const loser = ending.side === "w" ? "White" : "Black";
+    const winner = ending.side === "w" ? "b" : "w";
+    if (!canStillMate(chess, winner)) {
+      return { over: true, text: `${loser} ran out of time, but ${winner === "w" ? "White" : "Black"} cannot checkmate: draw.`,
+        result: "1/2-1/2", termination: "time forfeit" };
+    }
+    return { over: true, text: `${loser} lost on time.`, result: ending.side === "w" ? "0-1" : "1-0", termination: "time forfeit" };
   }
   const side = chess.turn() === "w" ? "White" : "Black";
   if (chess.isCheckmate()) return { over: true, text: `Checkmate. ${side} loses.`, result: chess.turn() === "w" ? "0-1" : "1-0" };

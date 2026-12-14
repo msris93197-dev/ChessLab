@@ -26,3 +26,8 @@ react-chessboard 4 has no keyboard move input, so Play and Practice have a **"Ty
 - In CI (`e2e/play.spec.ts`, no backend needed): a keyboard-only game (start, three typed moves in SAN, lower-case SAN and UCI, an illegal move, resign, review), the engine-move announcement, and an axe scan of Play in a game with an error shown.
 - With the full local stack (`e2e/fullstack.spec.ts`): a typed move in a practice exercise, and an axe scan of **every page** (Home, Play setup, Demo, Import, My games, Practice, Progress, Methodology, 404).
 - Result on 2026-12-14: **0 violations**. The every-page scan found one regression since P14.01, now fixed: the Practice concept picker (P15.04) had no level-one heading.
+
+## Flip, take back and the clock (P15.12)
+- "Flip board" is a toggle button (`aria-pressed`); "Take back" is a normal button, disabled (not hidden) while the engine is thinking or there is nothing to take back, so its place in the Tab order does not jump.
+- After a take back, the live region says "Move taken back. Your turn." instead of repeating the engine's older move.
+- The clock is `role="timer"`, which screen readers do not announce on every tick. It turns red under 30 seconds; the time is always shown as text too, so colour is not the only signal.

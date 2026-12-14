@@ -2,21 +2,21 @@ import { Chess, type Square } from "chess.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { legacyBestMove } from "../engine/legacy";
 import { StockfishEngine, type Strength } from "../engine/stockfish";
-import { START_FEN, parseUci, statusOf, uciOf, type Status } from "./chessHelpers";
+import { START_FEN, parseUci, statusOf, uciOf, type Ending, type Status } from "./chessHelpers";
 
 export type Side = "w" | "b";
 export type Opponent = { kind: "stockfish"; strength: Strength } | { kind: "legacy" };
 
 type View = { fen: string; sans: string[]; lastMove: { from: Square; to: Square } | null; status: Status };
 
-function viewOf(chess: Chess, resignedBy: Side | null = null): View {
+function viewOf(chess: Chess, ending: Ending = null): View {
   const history = chess.history({ verbose: true });
   const last = history.at(-1);
   return {
     fen: chess.fen(),
     sans: history.map((m) => m.san),
     lastMove: last ? { from: last.from, to: last.to } : null,
-    status: statusOf(chess, resignedBy),
+    status: statusOf(chess, ending),
   };
 }
 
@@ -32,7 +32,7 @@ export function useChessGame(playerSide: Side, opponent: Opponent, resumeMoves: 
   });
   const chessRef = useRef(initial);
   const engineRef = useRef<StockfishEngine | null>(null);
-  const gameIdRef = useRef(0); // increments on restart, so a late engine reply for an old game is ignored
+  const gameIdRef = useRef(0); // increments when the game ends off the board, so a late engine reply is ignored
   const [view, setView] = useState<View>(() => viewOf(initial));
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function useChessGame(playerSide: Side, opponent: Opponent, resumeMoves: 
         const uci = opponent.kind === "legacy"
           ? await legacyBestMove(chess.fen())
           : await engineRef.current!.bestMove(START_FEN, history, opponent.strength);
-        if (!active || myGame !== gameIdRef.current) return; // restarted or resigned meanwhile
+        if (!active || myGame !== gameIdRef.current) return; // resigned or flagged meanwhile
         chess.move(parseUci(uci));
         setView(viewOf(chess));
       } catch (e) {
@@ -88,24 +88,37 @@ export function useChessGame(playerSide: Side, opponent: Opponent, resumeMoves: 
     return true;
   }, [thinking, view.status.over, playerSide]);
 
-  const restart = useCallback(() => {
-    gameIdRef.current += 1;
-    chessRef.current = new Chess();
-    setThinking(false);
-    setEngineError(null);
-    void engineRef.current?.newGame();
-    setView(viewOf(chessRef.current));
-  }, []);
-
   const resign = useCallback(() => {
     gameIdRef.current += 1; // drop any in-flight engine reply
     setThinking(false);
-    setView(viewOf(chessRef.current, playerSide));
+    setView(viewOf(chessRef.current, { by: "resign", side: playerSide }));
   }, [playerSide]);
+
+  /** P15.12: the player's clock reached zero. */
+  const loseOnTime = useCallback(() => {
+    if (view.status.over) return;
+    gameIdRef.current += 1;
+    setThinking(false);
+    setView(viewOf(chessRef.current, { by: "time", side: playerSide }));
+  }, [playerSide, view.status.over]);
+
+  // P15.12: take back the last full move (the engine's reply and your move before it). Only on your turn,
+  // so the engine is never thinking about a position that is about to disappear. With Black, the engine's
+  // first move stays: there is no move of yours before it.
+  const canTakeBack = !view.status.over && !thinking && (view.fen.split(" ")[1] as Side) === playerSide
+    && view.sans.length >= (playerSide === "w" ? 2 : 3);
+  const takeBack = useCallback(() => {
+    if (!canTakeBack) return;
+    const chess = chessRef.current;
+    chess.undo();
+    chess.undo();
+    setEngineError(null);
+    setView(viewOf(chess));
+  }, [canTakeBack]);
 
   /** For event handlers only (e.g. "is this a promotion?"). Never call during render. */
   const getChess = useCallback(() => chessRef.current, []);
 
-  return { ...view, thinking, engineError, playMove, restart, resign, getChess,
+  return { ...view, thinking, engineError, playMove, resign, loseOnTime, canTakeBack, takeBack, getChess,
     retryEngine: () => setEngineError(null) };
 }

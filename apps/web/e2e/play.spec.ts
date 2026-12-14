@@ -104,3 +104,77 @@ test("Play in a game has no axe violations", async ({ page }) => {
     const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
     expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });
+
+test("flip turns the board around", async ({ page }) => {
+    await page.goto("/play");
+    await page.getByRole("button", { name: "Start game" }).click();
+    const y = async (sq: string) => (await page.locator(`[data-square="${sq}"]`).boundingBox())!.y;
+    expect(await y("e2")).toBeGreaterThan(await y("e7")); // White at the bottom
+    await page.getByRole("button", { name: "Flip board" }).click();
+    await expect(page.getByRole("button", { name: "Flip board" })).toHaveAttribute("aria-pressed", "true");
+    expect(await y("e2")).toBeLessThan(await y("e7"));
+});
+
+test("take back undoes your move and the engine's reply, and the saved game follows", async ({ page }) => {
+    await page.goto("/play");
+    await page.getByRole("button", { name: "Start game" }).click();
+    const takeBack = page.getByRole("button", { name: "Take back" });
+    await expect(takeBack).toBeDisabled(); // nothing to take back yet
+    const field = page.getByLabel("Type your move");
+    const moves = page.getByRole("table", { name: "Moves" }).getByRole("button");
+    for (const [i, move] of ["e3", "Nf3"].entries()) {
+        await field.fill(move);
+        await field.press("Enter");
+        await expect(moves).toHaveCount(2 * (i + 1), { timeout: 20_000 });
+    }
+    await expect(takeBack).toBeEnabled();
+    await takeBack.click();
+    await expect(moves).toHaveCount(2);
+    await expect(page.locator('[data-square="g1"] [data-piece="wN"]')).toBeVisible(); // the knight is home again
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: "Move taken back. Your turn." })).toHaveCount(1);
+    await page.reload();
+    await page.getByRole("button", { name: "Resume game" }).click();
+    await expect(moves).toHaveCount(2);
+});
+
+test("with a clock, running out of time loses the game and the PGN says so", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/play");
+    await page.getByLabel("Clock").selectOption("5");
+    await page.getByRole("button", { name: "Start game" }).click();
+    const clock = page.getByTestId("your-clock");
+    await expect(clock).toHaveText(/^(5:00|4:59)$/);
+    const field = page.getByLabel("Type your move");
+    await field.fill("e3");
+    await field.press("Enter");
+    await expect(page.getByRole("table", { name: "Moves" }).getByRole("button")).toHaveCount(2, { timeout: 20_000 });
+    await page.clock.fastForward("05:01");
+    await expect(page.getByText("White lost on time.")).toBeVisible();
+    await expect(clock).toHaveText("0:00.0");
+    await expect(page.getByRole("button", { name: "Review game" })).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export PGN" }).click()]);
+    const pgn = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
+    expect(pgn).toContain('[Termination "time forfeit"]');
+    expect(pgn).toContain('[TimeControl "300"]');
+    expect(pgn).toContain('[Result "0-1"]');
+});
+
+test("the clock only runs on your turn", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/play");
+    await page.getByLabel("Black").check();
+    await page.getByLabel("Clock").selectOption("10");
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(page.getByRole("table", { name: "Moves" }).getByRole("button")).toHaveCount(1, { timeout: 20_000 });
+    await page.clock.fastForward("01:00");
+    await expect(page.getByTestId("your-clock")).toHaveText(/^8:5\d$/); // a minute of your turn was charged
+    const field = page.getByLabel("Type your move");
+    await field.fill("e6");
+    await field.press("Enter");
+    await expect(page.getByRole("table", { name: "Moves" }).getByRole("button")).toHaveCount(3, { timeout: 20_000 });
+    const after = await page.getByTestId("your-clock").textContent();
+    await page.reload();
+    await expect(page.getByText(/left on your clock/)).toBeVisible(); // a timed game resumes with its time
+    await page.getByRole("button", { name: "Resume game" }).click();
+    await expect(page.getByTestId("your-clock")).toHaveText(new RegExp(`^${after!.split(":")[0]}:`));
+});
