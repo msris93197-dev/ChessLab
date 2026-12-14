@@ -22,6 +22,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://chesslab:chesslab@db:5432/chesslab
       ALLOWED_ORIGINS: http://localhost:5180
+      # Optional GitHub sign-in (P15.13): export these in your shell to try it locally; unset = hidden.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     ports:
       - "8010:8000"   # http://localhost:8010 on your machine
     depends_on:

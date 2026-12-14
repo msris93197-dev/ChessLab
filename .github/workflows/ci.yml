@@ -44,4 +44,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/play.spec.ts   # frontend-only journeys; full-stack e2e runs locally
+      - run: npx playwright test e2e/play.spec.ts e2e/account.spec.ts   # frontend-only journeys (API mocked where needed); full-stack e2e runs locally

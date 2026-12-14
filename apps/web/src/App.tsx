@@ -4,6 +4,7 @@ import { AppLayout } from "./components/layout/AppLayout";
 import { ButtonLink } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { EmptyState } from "./components/ui/Feedback";
+import { AuthCallbackPage } from "./pages/AuthCallbackPage";
 import { DemoPage } from "./pages/DemoPage";
 import { GamesPage } from "./pages/GamesPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/demo" element={<DemoPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AppLayout>

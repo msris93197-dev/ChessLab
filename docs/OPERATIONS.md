@@ -24,6 +24,7 @@ Free-plan behaviour:
 API (Render):
 - Set now: DATABASE_URL (Neon direct string), ALLOWED_ORIGINS (Vercel URL + http://localhost:5180), ENVIRONMENT=production, RUN_WORKER_IN_API=true (takes effect from P6.10), ENGINE_HASH_MB, WORKER_POLL_SECONDS.
 - Defaults used for now (set when needed): ENGINE_THREADS, ANALYSIS_DEPTH, ANALYSIS_TIME_S, PROVIDER_USER_AGENT, LOG_LEVEL.
+- Optional GitHub sign-in (P15.13): GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET (secret), AUTH_REDIRECT_URL (`https://chess-lab-lilac.vercel.app/auth/callback`). Leave the first two unset and sign-in stays hidden. Never put any of them in a VITE_ variable.
 
 Frontend (Vercel): VITE_API_BASE_URL (the Render API URL). It is read at build time, so redeploy after changing it.
 
@@ -171,6 +172,16 @@ With the Chess.com import check added in P15.08 there are 18 checks: **18/18 on 
 Not covered by the script, checked by hand: promotion to all four pieces (unit-tested in `chessHelpers.test.ts`; the dialog works with Tab, Enter and Escape), the Lichess-unreachable and restart drills (see "Failure drills"), and another device on another network (open the live link on a phone over mobile data).
 
 The release check found one bug, fixed for v1.0.0: cancelling an import whose job was still waiting (`queued`, or `retry_wait` after a Lichess error) cancelled the job but left the import `queued`, so that guest got 429 on every later import. The cancel endpoint now closes the import too; `test_cancelling_a_queued_import_frees_the_import_slot` covers it.
+
+## GitHub sign-in (P15.13)
+Setup, once per environment (GitHub > Settings > Developer settings > OAuth Apps > New OAuth App):
+- Production app: Homepage URL `https://chess-lab-lilac.vercel.app`, Authorization callback URL `https://chess-lab-lilac.vercel.app/auth/callback`. Copy the Client ID, generate a client secret, and set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and AUTH_REDIRECT_URL on Render. Save; Render redeploys.
+- Local app (optional, a separate OAuth App): callback `http://localhost:5180/auth/callback`; put the two values in `services/backend/.env` (never committed) or export them for Compose.
+- Check: `GET /v1/auth/providers` returns `{"github": true}` and the header shows "Sign in with GitHub".
+
+How it works: the API stores the hash of a single-use `state` tied to the guest who clicked; GitHub sends the browser to `/auth/callback`; the page posts the code and state back with the same guest token; the API reads the GitHub profile (no scopes; the access token is dropped), moves the guest's games, imports, jobs, practice sessions and ratings into the account in one transaction (where both have a rating for a concept, the one with more attempts wins; a game already in the account is kept once), deletes the guest, and returns a token for this device. Tables: `accounts`, `account_sessions`, `oauth_states` (migration `38e89e162c81`). Cleanup keeps accounts but removes expired device sessions and states.
+
+Incidents: "Sign-in link has expired" means the state was older than 10 minutes, already used, or started in another browser; try again. `GITHUB_ERROR` (502): the code was rejected (wrong secret, or AUTH_REDIRECT_URL differs from the OAuth App's callback) or GitHub was unreachable. To rotate the secret: generate a new one on GitHub, update Render, then delete the old one.
 
 ## Cold start (P15.14, 2026-12-14 06:39 UTC)
 Measured with `curl` from a laptop after the API had been idle: first `GET /health/live` 32.5 s, the next one 0.13 s, then `GET /health/ready` (database) 0.27 s. With the page-load ping, a visitor who opens Review more than about 30–60 s after arriving finds the server already awake.

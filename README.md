@@ -19,10 +19,11 @@
 ## What it does
 
 1. **Play** Stockfish (WebAssembly, in your browser) at five strengths, or my original minimax engine. Flip the board, take back a move, or play against an optional 5 or 10 minute clock; an unfinished game survives a refresh.
-2. **Import** your recent Lichess games or upload a PGN file. A background worker analyses every game.
+2. **Import** your recent Lichess or Chess.com games, or upload a PGN file. A background worker analyses every game.
 3. **Review** verified mistakes of two kinds: missed knight forks (the fork you missed, the engine line that proves it, and the material it wins) and hanging pieces (the piece your move left capturable, and the line that wins it).
 4. **Practise** the same idea on Lichess puzzles chosen for your level, then take a **blind test** (theme hidden, no hints) to see what you spot on your own.
 5. **Track** an honest, per-concept practice rating and your missed forks per 10 games.
+6. **Keep it across devices** (optional): sign in with GitHub and your guest games, findings and ratings move into the account. Guests never have to sign in.
 
 | Review a finding | Practise the idea |
 |---|---|
@@ -65,7 +66,7 @@ Locally the worker is its own container; on Render's free plan it runs as a thre
 - **Knight-fork theme agreement on 377 held-out Lichess puzzles:** 80%. The detector flagged none of the 198 non-fork puzzles (precision 100%, 95% CI 96–100%) and about 58% of the 179 knight-fork puzzles. Puzzle tags are machine-made, so this is agreement, not ground truth.
 - **Speed on the free plan:** a saved game is analysed in 3.7 s (p50; 11.6 s slowest of 10), and two 100-game imports ran at about 2,000 games per hour. A game saved during an import was still analysed in 6.5 s. In the browser, Stockfish replies within its move time plus about 50 ms.
 - **Reliability drills:** with Stockfish missing, Lichess unreachable, or the worker killed mid-import, jobs retried or resumed with no duplicate games or findings ([docs/OPERATIONS.md](docs/OPERATIONS.md)).
-- **Tests in CI:** 88 backend tests (unit and real-Postgres integration, one of them skipped without Stockfish), 11 Vitest unit tests and 14 Playwright browser tests (including a keyboard-only game and an axe accessibility scan), plus lint, type checks, a migration check and a Docker build. 13 more Playwright tests need the full stack and run locally (imports, practice, progress, demo, and an axe scan of every page).
+- **Tests in CI:** 107 backend tests (unit and real-Postgres integration, one of them skipped without Stockfish), 11 Vitest unit tests and 18 Playwright browser tests (including a keyboard-only game, the clock, sign-in with a mocked API, and axe accessibility scans), plus lint, type checks, a migration check and a Docker build. 13 more Playwright tests need the full stack and run locally (imports, practice, progress, demo, and an axe scan of every page).
 
 ## Run locally
 
@@ -85,6 +86,7 @@ Tests: `cd services/backend && uv run pytest` (needs the `db` container) and `cd
 - A hanging piece is reported only when the opponent's best reply is the capture; a defended piece taken by a bigger piece is missed, and a capture that starts a mating attack is reported as a hanging piece.
 - Finite search budgets: a finding is strong evidence, not proof, and borderline findings can be found in one run and missed in another.
 - Detections are not a complete census of your mistakes; practice ratings are a provisional local scale; practice gains do not prove tournament improvement.
+- Sign-in is GitHub only. Without it, your data lives in one browser and is deleted after 30 idle days.
 - The board itself has no keyboard support (react-chessboard), so moves can also be typed under the board (SAN such as `Nf3` or UCI such as `g1f3`); with that, the whole app works with the keyboard only.
 
 ## Team

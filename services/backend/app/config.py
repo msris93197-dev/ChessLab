@@ -5,7 +5,7 @@ Every value that differs between your laptop and production lives here, never ha
 
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     max_pgn_bytes: int = 2_000_000
     provider_user_agent: str = "ChessLab portfolio project (+https://github.com/msris93197-dev/ChessLab)"
 
+    # Optional GitHub sign-in (P15.13). Empty client id = sign-in hidden. The secret lives only in the API's
+    # environment (Render), never in a VITE_ variable: anything VITE_ is shipped to every browser.
+    github_client_id: str = ""
+    github_client_secret: SecretStr = SecretStr("")
+    auth_redirect_url: str = "http://localhost:5180/auth/callback"  # the frontend page GitHub sends people back to
+
     # Queue
     job_lease_seconds: int = 60
     worker_poll_seconds: float = 1.0
@@ -51,6 +57,10 @@ class Settings(BaseSettings):
         if v.startswith("postgresql://"):
             v = "postgresql+psycopg://" + v[len("postgresql://") :]
         return v
+
+    @property
+    def github_enabled(self) -> bool:
+        return bool(self.github_client_id and self.github_client_secret.get_secret_value())
 
     @property
     def origins(self) -> list[str]:

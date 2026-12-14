@@ -110,6 +110,10 @@ export function MethodologyPage() {
         <Section title="Your data">
           <p>Guest data is tied to a random token stored in this browser. Inactive guests are deleted after 30 days.
             Use "Delete my data" at any time. We never ask for chess-site passwords.</p>
+          <p>Signing in with GitHub is optional. It keeps your data when you change devices or clear this browser: your
+            guest data moves into the account, and the guest token stops working. ChessLab stores only your GitHub user id
+            and login; it asks GitHub for no permissions and does not keep GitHub's access token. An account is kept until you
+            delete it; "Delete my data" on any signed-in device deletes the account and all its data on every device.</p>
           <p>When you import, ChessLab reads only public games, and only from lichess.org or api.chess.com. It never contacts
             any other site, and entering a username does not prove you own that account.</p>
         </Section>

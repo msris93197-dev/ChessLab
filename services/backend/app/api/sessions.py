@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Visitor
 from app.ratelimit import limit
-from app.security import current_visitor, expiry_from, hash_token, new_token
+from app.security import Identity, current_identity, expiry_from, hash_token, new_token
 
 router = APIRouter(prefix="/v1", tags=["sessions"])
 
@@ -19,9 +19,15 @@ class SessionOut(BaseModel):
     expires_at: datetime
 
 
+class AccountOut(BaseModel):
+    provider: str
+    login: str
+
+
 class MeOut(BaseModel):
     visitor_id: uuid.UUID
     expires_at: datetime
+    account: AccountOut | None = None  # P15.13: set when this device is signed in
 
 
 @router.post(
@@ -40,5 +46,10 @@ def create_session(db: Session = Depends(get_db)) -> SessionOut:
 
 
 @router.get("/me", response_model=MeOut)
-def read_me(visitor: Visitor = Depends(current_visitor)) -> MeOut:
-    return MeOut(visitor_id=visitor.id, expires_at=visitor.expires_at)
+def read_me(identity: Identity = Depends(current_identity)) -> MeOut:
+    account = identity.account
+    return MeOut(
+        visitor_id=identity.visitor.id,
+        expires_at=identity.visitor.expires_at,
+        account=AccountOut(provider=account.provider, login=account.login) if account else None,
+    )

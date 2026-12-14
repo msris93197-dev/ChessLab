@@ -39,6 +39,42 @@ class Visitor(Base):
     expires_at: Mapped[datetime] = mapped_column(TZ, index=True)
 
 
+class Account(Base):
+    """P15.13: an optional sign-in (GitHub). The account's data is owned by one visitor row, `owner_id`, whose own
+    token is never handed out; devices sign in with AccountSession tokens instead. Guests never need one."""
+
+    __tablename__ = "accounts"
+    __table_args__ = (UniqueConstraint("provider", "provider_user_id", name="uq_account_provider_user"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("visitors.id", ondelete="CASCADE"), unique=True)
+    provider: Mapped[str] = mapped_column(String(16))  # github
+    provider_user_id: Mapped[str] = mapped_column(String(64))  # GitHub's numeric id (logins can be renamed)
+    login: Mapped[str] = mapped_column(String(80))  # shown in the header; refreshed at every sign-in
+    created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
+class AccountSession(Base):
+    """One signed-in device. Like guest tokens, only the sha256 of the token is stored."""
+
+    __tablename__ = "account_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(TZ, index=True)
+
+
+class OAuthState(Base):
+    """The OAuth `state` for one sign-in attempt, tied to the guest that started it; single use, 10 minutes."""
+
+    __tablename__ = "oauth_states"
+
+    state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    visitor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("visitors.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(TZ)
+
+
 class ImportRun(Base):
     __tablename__ = "import_runs"
 

@@ -1,4 +1,6 @@
-// One place that knows how to talk to the backend: base URL, guest token, error shape.
+// One place that knows how to talk to the backend: base URL, token (guest or signed-in device), error shape.
+import { readAccount, writeAccount } from "./accountStore";
+
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8010";
 const TOKEN_KEY = "chesslab.guestToken";
 
@@ -105,6 +107,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retryAuth = t
   }
   if (res.status === 401 && retryAuth) {
     writeToken(null); // expired guest: start a fresh one once
+    if (readAccount()) writeAccount(null); // an expired sign-in: this browser is a guest again (P15.13)
     return api<T>(path, init, false);
   }
   if (!res.ok) {
@@ -120,4 +123,21 @@ export const post = <T>(path: string, body?: unknown) =>
 
 export function forgetGuest() {
   writeToken(null);
+  writeAccount(null);
+}
+
+/** P15.13: after signing in, this browser uses the signed-in device's token instead of the guest token. */
+export function adoptSignedInToken(token: string, login: string) {
+  writeToken(token);
+  writeAccount({ login });
+}
+
+/** Public, no token and no database: is GitHub sign-in turned on for this server? */
+export async function signInProviders(): Promise<{ github: boolean }> {
+  try {
+    const res = await fetch(`${BASE}/v1/auth/providers`);
+    return res.ok ? ((await res.json()) as { github: boolean }) : { github: false };
+  } catch {
+    return { github: false };
+  }
 }

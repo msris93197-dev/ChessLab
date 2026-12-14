@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import games, imports, jobs, me, practice, progress, review, sessions
+from app.api import auth, games, imports, jobs, me, practice, progress, review, sessions
 from app.config import get_settings
 from app.db import get_db
 from app.errors import ApiError, api_error_handler, unhandled_error_handler, validation_error_handler
@@ -30,7 +30,7 @@ app.add_exception_handler(ApiError, api_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
 
-for module in (sessions, games, imports, jobs, review, practice, progress, me):
+for module in (sessions, auth, games, imports, jobs, review, practice, progress, me):
     app.include_router(module.router)
 
 

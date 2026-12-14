@@ -31,3 +31,9 @@ services:
         value: "2"
       - key: PROVIDER_USER_AGENT
         sync: false
+      - key: GITHUB_CLIENT_ID          # optional sign-in (P15.13); unset = hidden
+        sync: false
+      - key: GITHUB_CLIENT_SECRET      # secret: Render only, never VITE_ or git
+        sync: false
+      - key: AUTH_REDIRECT_URL         # https://<vercel app>/auth/callback (must match the GitHub OAuth App)
+        sync: false
