@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # Imports
     max_import_games: int = 200
     max_pgn_bytes: int = 2_000_000
-    provider_user_agent: str = "ChessLab portfolio project (contact: you@example.com)"
+    provider_user_agent: str = "ChessLab portfolio project (+https://github.com/msris93197-dev/ChessLab)"
 
     # Queue
     job_lease_seconds: int = 60
