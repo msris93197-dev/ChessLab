@@ -57,7 +57,8 @@ Locally the worker is its own container; on Render's free plan it runs as a thre
 [evidence before prose](docs/decisions/0003-evidence-before-prose.md) ·
 [bounded engine budgets](docs/decisions/0004-bounded-engine-budgets-and-coverage.md) ·
 [Elo baseline first](docs/decisions/0005-elo-baseline-before-complex-models.md) ·
-[wake on visit, no scheduled ping](docs/decisions/0006-wake-on-visit-not-scheduled-ping.md).
+[wake on visit, no scheduled ping](docs/decisions/0006-wake-on-visit-not-scheduled-ping.md) ·
+[full game analysis in the browser](docs/decisions/0007-full-game-analysis-in-the-browser.md).
 
 ## Results (measured 2026-12-04; hanging pieces 2026-12-11)
 
