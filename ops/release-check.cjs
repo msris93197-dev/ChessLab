@@ -12,6 +12,8 @@ const check = (name, ok, detail = "") => {
   results.push(ok);
   console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? `  [${detail}]` : ""}`);
 };
+// P15.16: White's 2. Bg5 leaves the bishop to Qxg5; the detector reports it as a hanging piece.
+const HANGING_PGN = '[Event "release check hanging"]\n[White "me"]\n[Black "Stockfish"]\n[Result "0-1"]\n\n1. d4 e5 2. Bg5 Qxg5 3. Nf3 Qe7 0-1\n';
 const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n';
 
 (async () => {
@@ -44,6 +46,21 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   await moves.first().waitFor({ timeout: 30000 });
   check("Black: engine plays a legal first move", (await moves.count()) === 1, await moves.first().innerText());
 
+  // 2b. (P15.16) A keyboard-only move: type it, press Enter, the engine replies. e6 is legal after any first move.
+  const field = page.getByLabel("Type your move");
+  await field.focus();
+  await page.keyboard.type("e6");
+  await page.keyboard.press("Enter");
+  const typed = await moves.nth(2).waitFor({ timeout: 30000 }).then(() => true, () => false);
+  check("keyboard-only move played, engine replied", typed && (await moves.nth(1).innerText()) === "e6", `${await moves.count()} moves`);
+
+  // 2c. (P15.16) The unfinished game survives a refresh.
+  const before = await moves.allInnerTexts();
+  await page.reload();
+  await page.getByRole("button", { name: "Resume game" }).click({ timeout: 30000 });
+  await moves.nth(before.length - 1).waitFor({ timeout: 30000 });
+  check("unfinished game resumes after a refresh", JSON.stringify(await moves.allInnerTexts()) === JSON.stringify(before), before.join(" "));
+
   // 3. Finish (resign) a game, review it, launch practice.
   await page.getByRole("button", { name: "Resign" }).click();
   await page.getByRole("button", { name: "Review game" }).click();
@@ -53,6 +70,13 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   check("resign -> review -> analysis finished", true, reviewUrl.replace(SITE, ""));
   await page.reload();
   check("deep link /review/<id> survives a reload", await page.getByText(/Analysed \d+ of \d+ of your moves/).waitFor({ timeout: 30000 }).then(() => true, () => false));
+
+  // 3b. (P15.16) A review that finds a hanging piece (pipeline forks-hanging-v1).
+  const hanging = await apiCall("/v1/games", { method: "POST", json: { pgn: HANGING_PGN, player_color: "white" } });
+  if (hanging.body && hanging.body.game_id) await page.goto(`${SITE}/review/${hanging.body.game_id}`);
+  check("review shows a hanging-piece finding",
+    await page.getByRole("button", { name: /left a piece hanging to Qxg5/ }).waitFor({ timeout: 120000 }).then(() => true, () => false),
+    hanging.body && hanging.body.game_id ? `/review/${hanging.body.game_id}` : `save failed: ${hanging.status}`);
 
   // 4. Practice attempt; progress persists after refresh.
   await page.goto(SITE + "/practice");
