@@ -54,6 +54,9 @@ test("signing in moves the guest's data, then signing out returns to a guest", a
     await expect(page.getByText("Signed in as alice: your data follows your GitHub account")).toBeVisible();
 
     await page.getByRole("button", { name: "Sign out" }).click();
+    // Sign-out clears the account first (the button flips at once) and then loads "/":
+    // wait for that page to finish loading before reading its storage.
+    await page.waitForURL((url) => url.pathname === "/");
     await expect(page.getByRole("button", { name: "Sign in with GitHub" })).toBeVisible();
     expect(calls.find((c) => c.path.endsWith("/sign-out"))!.auth).toBe("Bearer account-token");
     expect(await page.evaluate(() => [localStorage.getItem("chesslab.guestToken"), localStorage.getItem("chesslab.account")]))
