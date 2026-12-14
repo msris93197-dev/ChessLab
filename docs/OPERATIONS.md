@@ -171,6 +171,13 @@ Not covered by the script, checked by hand: promotion to all four pieces (unit-t
 
 The release check found one bug, fixed for v1.0.0: cancelling an import whose job was still waiting (`queued`, or `retry_wait` after a Lichess error) cancelled the job but left the import `queued`, so that guest got 429 on every later import. The cancel endpoint now closes the import too; `test_cancelling_a_queued_import_frees_the_import_slot` covers it.
 
+## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
+Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
+
+Cause: the folder was opened as `d:\my_learning\...` (VS Code and Antigravity terminals use a lower-case drive letter). Vitest normalises its root to `D:`, but npx loads Vitest from the `d:` path, so each worker gets two copies of the test runner. Vitest's file cache (`node_modules/.vitest-cache`) made it look random: whichever spelling ran first decided which one broke.
+
+Fix: run `npm test`. It starts `scripts/run-vitest.mjs`, which switches to the folder's real spelling (`fs.realpathSync.native`) before starting Vitest. CI uses the same command. If you run Vitest directly, `cd /d D:\...` first; if it still fails, delete `node_modules/.vitest-cache`.
+
 ## Release record
 | Date | Git revision | Pipeline | Engine | Dataset | Notes |
 |---|---|---|---|---|---|
