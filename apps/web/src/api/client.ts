@@ -30,6 +30,44 @@ function writeToken(token: string | null) {
   }
 }
 
+export type ServerState = "checking" | "waking" | "ready" | "unreachable";
+
+let wake: Promise<void> | null = null;
+const wakeListeners = new Set<(state: ServerState) => void>();
+let serverState: ServerState = "checking";
+
+function setServerState(state: ServerState) {
+  serverState = state;
+  wakeListeners.forEach((l) => l(state));
+}
+
+/** P15.14: wake the API as soon as any page loads, so a visitor who plays first never waits on a cold server
+ *  later. Render Free sleeps after ~15 idle minutes and then takes up to a minute to answer. /health/live does
+ *  not touch the database, so this never wakes Neon by itself. Runs once per page load; keeps trying for 2 minutes. */
+export function wakeServer(listener: (state: ServerState) => void): () => void {
+  wakeListeners.add(listener);
+  listener(serverState);
+  wake ??= (async () => {
+    const started = Date.now();
+    const slow = setTimeout(() => { if (serverState === "checking") setServerState("waking"); }, 1500);
+    while (Date.now() - started < 120_000) {
+      try {
+        const res = await fetch(`${BASE}/health/live`, { signal: AbortSignal.timeout(30_000) });
+        if (res.ok) {
+          clearTimeout(slow);
+          setServerState("ready");
+          return;
+        }
+      } catch { /* asleep (connection held open, then 502/timeout) or offline: try again */ }
+      if (serverState === "checking") setServerState("waking");
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    clearTimeout(slow);
+    setServerState("unreachable");
+  })();
+  return () => { wakeListeners.delete(listener); };
+}
+
 let pendingSession: Promise<string> | null = null;
 
 async function ensureToken(): Promise<string> {

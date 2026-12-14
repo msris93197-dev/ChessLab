@@ -1,7 +1,7 @@
 import { Activity, BookOpen, FlaskConical, Library, Swords, Target, Trash2, Upload, WifiOff } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { api, forgetGuest } from "../../api/client";
+import { api, forgetGuest, wakeServer, type ServerState } from "../../api/client";
 import { cn } from "../../lib/cn";
 import { Button } from "../ui/Button";
 import { BrandMark } from "./BrandMark";
@@ -21,6 +21,35 @@ export function Container({ className, children }: { className?: string; childre
   return <div className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6", className)}>{children}</div>;
 }
 
+const SERVER_LABEL: Record<ServerState, string> = {
+  checking: "Checking server",
+  waking: "Server waking up",
+  ready: "Server ready",
+  unreachable: "Server unreachable",
+};
+
+/** P15.14: pings the API on page load and shows whether it is awake. Play never needs the server. */
+function ServerStatus() {
+  const [state, setState] = useState<ServerState>("checking");
+  useEffect(() => wakeServer(setState), []);
+  return (
+    <p role="status" data-testid="server-status" data-state={state}
+      title={state === "waking" ? "The server runs on a free plan and sleeps when idle; waking up takes up to a minute. Play works meanwhile." : undefined}
+      className={cn("ml-auto flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium",
+        state === "ready" && "border-brand-500/40 text-ink",
+        state === "waking" && "border-accent-500/50 text-ink",
+        state === "unreachable" && "border-danger/40 text-danger",
+        state === "checking" && "border-line text-muted")}>
+      <span aria-hidden="true" className={cn("size-2 rounded-full",
+        state === "ready" && "bg-brand-500",
+        state === "waking" && "animate-pulse bg-accent-500",
+        state === "unreachable" && "bg-danger",
+        state === "checking" && "bg-line")} />
+      {SERVER_LABEL[state]}
+    </p>
+  );
+}
+
 function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
@@ -30,6 +59,7 @@ function Header() {
           <span className="text-xl font-extrabold tracking-tight">ChessLab</span>
         </Link>
         <span className="hidden font-mono text-[11px] tracking-[0.16em] text-muted uppercase lg:inline">tactics laboratory</span>
+        <ServerStatus />
       </Container>
       <nav aria-label="Main" className="border-t border-line/60">
         <Container className="flex gap-1 overflow-x-auto [scrollbar-width:none]">

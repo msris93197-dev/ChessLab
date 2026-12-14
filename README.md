@@ -14,7 +14,7 @@
 
 ![ChessLab demo: play, review a missed fork, practise it, see progress](docs/img/demo.gif)
 
-> Hosted on free plans: the first visit after a quiet period can take about a minute while the API wakes up. The Play page works immediately, because the engine runs in your browser.
+> Hosted on free plans: the first visit after a quiet period can take 30–60 seconds while the API wakes up. Every page starts waking it straight away, and the header shows when it is ready. The Play page works immediately, because the engine runs in your browser.
 
 ## What it does
 
@@ -55,7 +55,8 @@ Locally the worker is its own container; on Render's free plan it runs as a thre
 [Postgres job queue with leases](docs/decisions/0002-postgres-job-queue-with-leases.md) ·
 [evidence before prose](docs/decisions/0003-evidence-before-prose.md) ·
 [bounded engine budgets](docs/decisions/0004-bounded-engine-budgets-and-coverage.md) ·
-[Elo baseline first](docs/decisions/0005-elo-baseline-before-complex-models.md).
+[Elo baseline first](docs/decisions/0005-elo-baseline-before-complex-models.md) ·
+[wake on visit, no scheduled ping](docs/decisions/0006-wake-on-visit-not-scheduled-ping.md).
 
 ## Results (measured 2026-12-04; hanging pieces 2026-12-11)
 
@@ -64,7 +65,7 @@ Locally the worker is its own container; on Render's free plan it runs as a thre
 - **Knight-fork theme agreement on 377 held-out Lichess puzzles:** 80%. The detector flagged none of the 198 non-fork puzzles (precision 100%, 95% CI 96–100%) and about 58% of the 179 knight-fork puzzles. Puzzle tags are machine-made, so this is agreement, not ground truth.
 - **Speed on the free plan:** a saved game is analysed in 3.7 s (p50; 11.6 s slowest of 10), and two 100-game imports ran at about 2,000 games per hour. A game saved during an import was still analysed in 6.5 s. In the browser, Stockfish replies within its move time plus about 50 ms.
 - **Reliability drills:** with Stockfish missing, Lichess unreachable, or the worker killed mid-import, jobs retried or resumed with no duplicate games or findings ([docs/OPERATIONS.md](docs/OPERATIONS.md)).
-- **Tests in CI:** 88 backend tests (unit and real-Postgres integration, one of them skipped without Stockfish), 11 Vitest unit tests and 13 Playwright browser tests (including a keyboard-only game and an axe accessibility scan), plus lint, type checks, a migration check and a Docker build. 13 more Playwright tests need the full stack and run locally (imports, practice, progress, demo, and an axe scan of every page).
+- **Tests in CI:** 88 backend tests (unit and real-Postgres integration, one of them skipped without Stockfish), 11 Vitest unit tests and 14 Playwright browser tests (including a keyboard-only game and an axe accessibility scan), plus lint, type checks, a migration check and a Docker build. 13 more Playwright tests need the full stack and run locally (imports, practice, progress, demo, and an axe scan of every page).
 
 ## Run locally
 

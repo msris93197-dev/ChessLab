@@ -17,7 +17,8 @@ Settings that are not in code:
 Free-plan behaviour:
 - The API sleeps after ~15 minutes without requests; the next request waits up to ~1 minute.
 - Neon suspends after 5 idle minutes; the first query afterwards takes a moment.
-- No uptime pinger: it would keep Neon awake and use up its 100 compute-hours per month.
+- No uptime pinger: it would keep Neon awake and use up its 100 compute-hours per month (ADR 0006).
+- Instead, every page load pings `/health/live` and the header shows "Server waking up" / "Server ready" (P15.14), so the API wakes while the visitor reads or plays.
 
 ## Environment variables (names only)
 API (Render):
@@ -170,6 +171,9 @@ With the Chess.com import check added in P15.08 there are 18 checks: **18/18 on 
 Not covered by the script, checked by hand: promotion to all four pieces (unit-tested in `chessHelpers.test.ts`; the dialog works with Tab, Enter and Escape), the Lichess-unreachable and restart drills (see "Failure drills"), and another device on another network (open the live link on a phone over mobile data).
 
 The release check found one bug, fixed for v1.0.0: cancelling an import whose job was still waiting (`queued`, or `retry_wait` after a Lichess error) cancelled the job but left the import `queued`, so that guest got 429 on every later import. The cancel endpoint now closes the import too; `test_cancelling_a_queued_import_frees_the_import_slot` covers it.
+
+## Cold start (P15.14, 2026-12-14 06:39 UTC)
+Measured with `curl` from a laptop after the API had been idle: first `GET /health/live` 32.5 s, the next one 0.13 s, then `GET /health/ready` (database) 0.27 s. With the page-load ping, a visitor who opens Review more than about 30–60 s after arriving finds the server already awake.
 
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.

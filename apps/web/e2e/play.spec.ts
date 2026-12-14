@@ -178,3 +178,16 @@ test("the clock only runs on your turn", async ({ page }) => {
     await page.getByRole("button", { name: "Resume game" }).click();
     await expect(page.getByTestId("your-clock")).toHaveText(new RegExp(`^${after!.split(":")[0]}:`));
 });
+
+test("the header wakes the server and says when it is ready", async ({ page }) => {
+    // A sleeping Render server: the first health check hangs for a while, then answers.
+    await page.route("**/health/live", async (route) => {
+        await new Promise((r) => setTimeout(r, 2500));
+        await route.fulfill({ json: { status: "ok" } });
+    });
+    await page.goto("/play");
+    const pill = page.getByTestId("server-status");
+    await expect(pill).toHaveText("Server waking up");
+    await expect(page.getByRole("button", { name: "Start game" })).toBeEnabled(); // Play never waits for it
+    await expect(pill).toHaveText("Server ready", { timeout: 10_000 });
+});
