@@ -24,8 +24,10 @@ def _get(client: httpx.Client, url: str) -> dict:
         raise RetryableError("PROVIDER_TIMEOUT", str(exc)) from exc
     except httpx.TransportError as exc:
         raise RetryableError("PROVIDER_NETWORK", str(exc)) from exc
-    if response.status_code == 404:
+    if response.status_code in (404, 410):  # 410: the account was closed
         raise PermanentError("USER_NOT_FOUND", "Chess.com user not found.")
+    if response.status_code == 403:
+        raise PermanentError("PROVIDER_FORBIDDEN", "Chess.com refused the request.")
     if response.status_code == 429:
         raise RetryableError("PROVIDER_RATE_LIMITED", "Chess.com asked us to slow down.", retry_after_s=120)
     if response.status_code >= 500:
@@ -35,7 +37,7 @@ def _get(client: httpx.Client, url: str) -> dict:
 
 
 def fetch_raw(username: str, max_games: int, user_agent: str) -> Iterator[dict]:
-    with httpx.Client(timeout=httpx.Timeout(20.0), headers={"User-Agent": user_agent}) as client:
+    with httpx.Client(timeout=httpx.Timeout(20.0, read=60.0), headers={"User-Agent": user_agent}) as client:
         archives = _get(client, ARCHIVES_URL.format(username=username.lower())).get("archives", [])
         count = 0
         for url in reversed(archives):  # newest month first
