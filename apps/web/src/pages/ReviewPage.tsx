@@ -2,9 +2,11 @@ import { useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Review } from "../api/types";
 import { PageHeader } from "../components/layout/PageHeader";
+import { MoveAnalysisPanel } from "../components/MoveAnalysisPanel";
 import { ReviewView } from "../components/ReviewView";
 import { Card } from "../components/ui/Card";
 import { ErrorState, Loading } from "../components/ui/Feedback";
+import { useMoveAnalysis } from "../hooks/useMoveAnalysis";
 import { usePolling } from "../hooks/usePolling";
 
 const FINAL = ["succeeded", "partial", "failed"];
@@ -16,6 +18,11 @@ export function ReviewPage() {
     (r) => FINAL.includes(r.analysis_state),
     gameId,
   );
+  // P16.02: every move is also checked in the browser, while the server looks for named tactics.
+  const moves = useMoveAnalysis(data?.pgn ?? null);
+  const movePanel = data && (
+    <MoveAnalysisPanel state={moves.state} playerColor={data.player_color} onCancel={moves.cancel} onRestart={moves.start} />
+  );
   if (error && !data) return <ErrorState message={error.message} />;
   if (!data) return <Loading>Loading review…</Loading>;
   if (!FINAL.includes(data.analysis_state)) {
@@ -23,6 +30,7 @@ export function ReviewPage() {
     return (
       <section>
         <PageHeader eyebrow="Review" title="Analysing your game…" />
+        {movePanel}
         <Card className="max-w-xl p-6">
           <p aria-live="polite" className="text-sm">
             {data.positions_total ? `${data.positions_analyzed} of ${data.positions_total} positions checked.` : "Waiting for a worker."}
@@ -39,6 +47,7 @@ export function ReviewPage() {
   return (
     <>
       <PageHeader eyebrow="Review" title="Game review" description="Each finding shows the move you played, the fork you missed, and the engine line that proves it." />
+      {movePanel}
       <ReviewView review={data} />
     </>
   );

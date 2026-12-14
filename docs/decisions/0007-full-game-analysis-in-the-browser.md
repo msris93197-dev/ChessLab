@@ -74,8 +74,11 @@ The `+ 1` is Lichess's "uncertainty bonus".
   - window size = `clamp((positions − 1) / 10, 2, 8)`, with integer division;
   - the weight is the window's standard deviation, clamped to 0.5 … 12.
 - Source: lila `modules/analyse/src/main/AccuracyPercent.scala`.
+- Lichess's maths helpers could not be checked, so two details are ChessLab's own choice: the standard deviation is the population one, and each move accuracy counts as at least 1 in the harmonic mean (so a 0 cannot divide by zero).
 
-Unit tests (P16.03) pin these numbers against hand-computed examples, so a later edit cannot drift silently.
+**Search limit:** depth 14 per position, the same depth as the server's engine. Measured in P16.02 (see OPERATIONS.md, "Full game analysis in the browser").
+
+Unit tests (P16.02 in the browser, P16.03 on the server) pin these numbers against hand-computed examples, so a later edit cannot drift silently.
 
 ### 4. Data model
 A new table, `move_evals`, holds one row per ply:

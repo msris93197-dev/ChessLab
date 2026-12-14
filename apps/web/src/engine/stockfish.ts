@@ -15,6 +15,20 @@ export const STRENGTHS: Strength[] = [
 
 type Listener = (line: string) => void;
 
+/** A UCI score from the side to move's point of view. */
+export type SideScore = { cp: number; mate: null } | { cp: null; mate: number };
+
+/** Reads the score from a UCI "info" line. Ignores bound-only scores and lines of other PVs than the first. */
+export function parseInfoScore(line: string): SideScore | null {
+  if (!line.startsWith("info ") || / (lowerbound|upperbound)\b/.test(line)) return null;
+  const pv = line.match(/ multipv (\d+)/);
+  if (pv && pv[1] !== "1") return null;
+  const m = line.match(/ score (cp|mate) (-?\d+)/);
+  if (!m) return null;
+  const value = Number(m[2]);
+  return m[1] === "cp" ? { cp: value, mate: null } : { cp: null, mate: value };
+}
+
 export class StockfishEngine {
   private worker: Worker;
   private listeners = new Set<Listener>();
@@ -77,6 +91,27 @@ export class StockfishEngine {
     const move = line.split(" ")[1];
     if (!move || move === "(none)") throw new Error("Engine found no legal move");
     return move;
+  }
+
+  /** P16.02: searches one position to a fixed depth and returns the last full-strength score and the best move.
+   *  The score is from the side to move's point of view, as UCI reports it. Use a separate engine from play's. */
+  async analyse(fen: string, depth: number): Promise<{ score: SideScore; best: string | null }> {
+    await this.ready;
+    let score: SideScore | null = null;
+    const onInfo = (line: string) => {
+      const parsed = parseInfoScore(line);
+      if (parsed) score = parsed;
+    };
+    this.listeners.add(onInfo);
+    try {
+      this.send(`position fen ${fen}`);
+      const line = await this.waitFor("bestmove", () => this.send(`go depth ${depth}`), 120000);
+      const move = line.split(" ")[1];
+      if (!score) throw new Error("Engine returned no score");
+      return { score, best: move && move !== "(none)" ? move : null };
+    } finally {
+      this.listeners.delete(onInfo);
+    }
   }
 
   // P15.12: also cancel pending timeouts. Before, an engine closed while starting up (leaving Play, or React's

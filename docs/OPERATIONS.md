@@ -188,6 +188,17 @@ Incidents: "Sign-in link has expired" means the state was older than 10 minutes,
 ## Cold start (P15.14, 2026-12-14 06:39 UTC)
 Measured with `curl` from a laptop after the API had been idle: first `GET /health/live` 32.5 s, the next one 0.13 s, then `GET /health/ready` (database) 0.27 s. With the page-load ping, a visitor who opens Review more than about 30–60 s after arriving finds the server already awake.
 
+## Full game analysis in the browser (P16.02, 2026-12-14)
+The review page scores every position with a second Stockfish worker (`stockfish-19-lite-single.js`) at a fixed depth (ADR 0007). Measured in headless Chromium on a 12-thread laptop, on a 67-ply game Stockfish played against itself:
+
+| depth | whole game | slowest position |
+|---|---|---|
+| 10 | 0.9 s | 0.05 s |
+| 12 | 3.2 s | 0.20 s |
+| 14 | 7.7 s | 0.36 s |
+
+Depth 14 was chosen: the same depth as the server, and still well under a minute for a 40-move game on a laptop several times slower. The engine is single-threaded, so phones take longer; the page shows progress and a Cancel button.
+
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
 
