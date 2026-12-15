@@ -183,3 +183,10 @@ def test_new_scores_clear_the_old_labels(client, scored_game, monkeypatch):
     assert data["coverage"] == {"mistakes": 1, "checked": 0, "named": 0}  # checked again by the new job
     with SessionLocal() as db:
         assert db.scalar(select(MoveEval.tactic).where(MoveEval.ply == 2)) is None
+
+def test_background_uploads_queue_the_check_at_import_priority(client, scored_game):
+    game_id, headers = scored_game
+    run_jobs("none")  # empty the queue
+    assert client.put(f"/v1/games/{game_id}/move-evals?background=true", json=SCORED, headers=headers).status_code == 200
+    with SessionLocal() as db:
+        assert db.execute(select(Job.kind, Job.priority).where(Job.status == "queued")).all() == [("check_mistakes", 0)]

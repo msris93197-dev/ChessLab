@@ -13,7 +13,7 @@ from app.db import get_db
 from app.domain.pgn import PgnError, parse_single
 from app.errors import ApiError
 from app.jobs.queue import enqueue
-from app.models import AnalysisRun, Game, Visitor
+from app.models import AnalysisRun, Game, MoveEval, Visitor
 from app.security import current_visitor
 
 router = APIRouter(prefix="/v1/games", tags=["games"])
@@ -43,6 +43,7 @@ class GameSummary(BaseModel):
     played_at: datetime | None
     created_at: datetime
     analysis_state: str | None
+    moves_scored: bool = False  # P16.06: the browser's move scores are stored (move_evals)
 
 
 class GameDetail(GameSummary):
@@ -62,6 +63,13 @@ def analysis_state(db: Session, game_id: uuid.UUID) -> str | None:
     return db.scalar(
         select(AnalysisRun.state).where(AnalysisRun.game_id == game_id, AnalysisRun.pipeline_version == PIPELINE_VERSION)
     )
+
+
+def scored_ids(db: Session, game_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """P16.06: which of these games have move scores. Every scored game has a row for ply 0."""
+    if not game_ids:
+        return set()
+    return set(db.scalars(select(MoveEval.game_id).where(MoveEval.game_id.in_(game_ids), MoveEval.ply == 0)))
 
 
 def enqueue_analysis(db: Session, game_id: uuid.UUID, owner_id: uuid.UUID, priority: int) -> int:
@@ -114,14 +122,21 @@ def save_played_game(
 
 @router.get("", response_model=list[GameSummary])
 def list_games(visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)) -> list[GameSummary]:
-    games = db.scalars(select(Game).where(Game.owner_id == visitor.id).order_by(Game.created_at.desc()).limit(300))
-    return [GameSummary(**_summary(g), analysis_state=analysis_state(db, g.id)) for g in games]
+    games = list(db.scalars(select(Game).where(Game.owner_id == visitor.id).order_by(Game.created_at.desc()).limit(300)))
+    scored = scored_ids(db, [g.id for g in games])
+    return [GameSummary(**_summary(g), analysis_state=analysis_state(db, g.id), moves_scored=g.id in scored) for g in games]
 
 
 @router.get("/{game_id}", response_model=GameDetail)
 def read_game(game_id: uuid.UUID, visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)) -> GameDetail:
     game = get_owned_game(db, game_id, visitor)
-    return GameDetail(**_summary(game), analysis_state=analysis_state(db, game.id), pgn=game.pgn, initial_fen=game.initial_fen)
+    return GameDetail(
+        **_summary(game),
+        analysis_state=analysis_state(db, game.id),
+        moves_scored=bool(scored_ids(db, [game.id])),
+        pgn=game.pgn,
+        initial_fen=game.initial_fen,
+    )
 
 
 @router.post("/{game_id}/analysis", response_model=GameCreated, status_code=202)

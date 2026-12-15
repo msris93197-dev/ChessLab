@@ -8,7 +8,7 @@ Today the review only reports named tactics (knight forks, hanging pieces). Play
 ## Decision
 
 ### 1. Who computes what
-- **The browser** scores every position of the game with its own Stockfish and sends the scores to the API (P16.02, P16.06 for imported games).
+- **The browser** scores every position of the game with its own Stockfish and sends the scores to the API (P16.02, P16.06 for imported games). Imported games are scored when their review is opened, or all together from the Games page while the tab stays open ("Analyse all in this browser"); the server never scores them itself.
 - **The server** stores those scores after validating their shape (P16.03). It runs its own Stockfish (15.1, depth 14 / 0.5 s, as today) only on the moves it turns into a **named finding** (a fork, pin, hanging piece and so on).
 
 ### 2. Trust rule

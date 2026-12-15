@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { StockfishEngine } from "../engine/stockfish";
-import { AnalysisCancelled, analyseGame, type Coverage, type GameAnalysis } from "../game/analyseGame";
+import { AnalysisCancelled, analyseGame, type Coverage, type GameAnalysis, uploadBody } from "../game/analyseGame";
 
 /** loaded: scores saved earlier; saved: just analysed and stored; not-saved: analysed, but the upload failed. */
 export type Storage = "loaded" | "saved" | "not-saved";
@@ -68,13 +68,14 @@ export function useMoveAnalysis(gameId: string, pgn: string | null) {
       });
       current.engine.terminate();
       current.engine = null;
-      const upload = {
-        engine: local.engine,
-        search_limit: local.search_limit,
-        plies: local.plies.map((p) => ({ ply: p.ply, before: p.before, after: p.after, best_uci: p.best_uci })),
-      };
+      // const upload = {
+      //   engine: local.engine,
+      //   search_limit: local.search_limit,
+      //   plies: local.plies.map((p) => ({ ply: p.ply, before: p.before, after: p.after, best_uci: p.best_uci })),
+      // };
+
       try {
-        const stored = await api<GameAnalysis>(path(gameId), { method: "PUT", body: JSON.stringify(upload) });
+        const stored = await api<GameAnalysis>(path(gameId), { method: "PUT", body: JSON.stringify(uploadBody(local)) });
         if (live()) setState({ status: "done", result: stored, storage: "saved" });
       } catch {
         if (live()) setState({ status: "done", result: local, storage: "not-saved" });

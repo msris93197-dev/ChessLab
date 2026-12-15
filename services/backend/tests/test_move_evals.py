@@ -195,3 +195,12 @@ def test_delete_my_data_removes_move_scores(client, game):
     assert client.delete("/v1/me/data", headers=headers).status_code == 204
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(MoveEval)) == 0
+
+def test_the_games_list_says_which_games_are_scored(client, game):
+    """P16.06: the browser asks the list which games still need move scores."""
+    game_id, headers = game
+    assert [g["moves_scored"] for g in client.get("/v1/games", headers=headers).json()] == [False]
+    assert client.get(f"/v1/games/{game_id}", headers=headers).json()["moves_scored"] is False
+    assert put(client, game, body()).status_code == 200
+    assert [g["moves_scored"] for g in client.get("/v1/games", headers=headers).json()] == [True]
+    assert client.get(f"/v1/games/{game_id}", headers=headers).json()["moves_scored"] is True

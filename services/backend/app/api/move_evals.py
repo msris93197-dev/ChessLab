@@ -173,9 +173,20 @@ def _response(game: Game, rows: list[MoveEval]) -> MoveEvalsOut:
     response_model=MoveEvalsOut,
     dependencies=[Depends(body_limit), Depends(limit("move-evals", max_calls=30, per_seconds=60))],
 )
+# In save_move_evals, two changes.
+
+# 1. The function header gets a query parameter, background (default false), and a docstring:
+
 def save_move_evals(
-    game_id: uuid.UUID, body: MoveEvalsIn, visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)
+    game_id: uuid.UUID,
+    body: MoveEvalsIn,
+    background: bool = False,
+    visitor: Visitor = Depends(current_visitor),
+    db: Session = Depends(get_db),
 ) -> MoveEvalsOut:
+    """background=true (P16.06, "Analyse all in this browser"): nobody is looking at this game right now, so its mistake
+    check waits behind interactive work, like an import (priority 0 instead of 10)."""
+
     game = get_owned_game(db, game_id, visitor)  # 404 for anybody else's game
     if [p.ply for p in body.plies] != list(range(game.ply_count)):
         raise _invalid(f"Expected one entry for each of the game's {game.ply_count} moves, in order (ply 0 first).")
@@ -219,8 +230,8 @@ def save_move_evals(
     db.add_all(rows)
     first_is_player = board_white_starts(game) == (game.player_color == "white")  # does ply 0 belong to the player?
     if any(r.move_class in ("mistake", "blunder") and (r.ply % 2 == 0) == first_is_player for r in rows):
-        # P16.05: name the tactic behind each mistake. Same transaction: scores and job are saved together.
-        enqueue(db, kind="check_mistakes", payload={"game_id": str(game.id)}, owner_id=visitor.id, priority=10)
+        priority = 0 if background else 10
+        enqueue(db, kind="check_mistakes", payload={"game_id": str(game.id)}, owner_id=visitor.id, priority=priority)
     db.commit()
     return _response(game, rows)
 

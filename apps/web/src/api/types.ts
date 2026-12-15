@@ -14,7 +14,10 @@ export type GameSummary = {
     played_at: string | null;
     created_at: string;
     analysis_state: string | null;
+    moves_scored: boolean;
 };
+
+export type GameDetail = GameSummary & { pgn: string; initial_fen: string };
 
 export type Evidence = {
     id: string;

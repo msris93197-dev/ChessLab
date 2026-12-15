@@ -39,6 +39,14 @@ export type GameAnalysis = {
   coverage?: Coverage; // on stored results only (P16.05)
 };
 
+export function uploadBody(result: GameAnalysis) {
+  return {
+    engine: result.engine,
+    search_limit: result.search_limit,
+    plies: result.plies.map((p) => ({ ply: p.ply, before: p.before, after: p.after, best_uci: p.best_uci })),
+  };
+}
+
 export class AnalysisCancelled extends Error {
   constructor() {
     super("Analysis cancelled");
