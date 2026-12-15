@@ -100,6 +100,11 @@ A new table, `move_evals`, holds one row per ply:
 - Re-analysis replaces a game's rows as a whole: delete and insert in one transaction, never a partial merge.
 - The server computes `move_class` and the accuracies from the scores with the formulas above (`app/analysis/move_classes.py`). A body that contains a class is rejected with 422: the browser does not get a say.
 - API (P16.03): `PUT /v1/games/{id}/move-evals` stores a set (limit 200 KB and 30 a minute per IP) and returns the classes and accuracy; `GET` returns the saved set, or 404 `MOVE_EVALS_NOT_FOUND`. Other people's games get 404, and "Delete my data" removes the scores with the games.
+- Mistake check (P16.05):
+  - saving scores that contain a mistake or blunder of the player queues one `check_mistakes` job, in the same transaction;
+  - the job runs every detector on those moves only (blunders first, at most `MAX_MISTAKES_CHECKED` = 12 a game) and stores verified findings as normal `tactical_evidence`, with `origin = 'mistake'`; the whole-game scan's rows have `origin = 'scan'`, and each job replaces only its own rows;
+  - it sets `move_evals.checked = true` and `move_evals.tactic` (the concept of the first detector, in `DETECTORS` order, that verified something, or null = "No pattern identified"). Mistakes over the budget are marked checked with no tactic;
+  - `GET` and `PUT` return `coverage = {mistakes, checked, named}` for the player's mistakes and blunders. The review polls until `checked = mistakes`.
 
 ### 5. Shipping bar for new tactic detectors (P16.07–P16.13)
 A detector is switched on only if both of these are true:

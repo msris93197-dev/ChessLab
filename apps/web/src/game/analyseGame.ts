@@ -23,7 +23,12 @@ export type PlyEval = {
   best_uci: string | null; // the engine's best move in the position before
   best_score: Score; // the score of that best move, which is the score of the position before
   class: MoveClass | null;
+  checked?: boolean; // P16.05: the server has looked for a tactic behind this mistake
+  tactic?: string | null; // the concept it found, or null = no pattern identified
 };
+
+/** P16.05: how many of the player's mistakes and blunders the server has checked, and how many it could name. */
+export type Coverage = { mistakes: number; checked: number; named: number };
 
 export type GameAnalysis = {
   engine: string;
@@ -31,6 +36,7 @@ export type GameAnalysis = {
   plies: PlyEval[];
   accuracy: Accuracy;
   source?: string; // "browser" on results the server has stored (P16.03)
+  coverage?: Coverage; // on stored results only (P16.05)
 };
 
 export class AnalysisCancelled extends Error {

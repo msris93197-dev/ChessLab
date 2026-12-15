@@ -199,6 +199,12 @@ The review page scores every position with a second Stockfish worker (`stockfish
 
 Depth 14 was chosen: the same depth as the server, and still well under a minute for a 40-move game on a laptop several times slower. The engine is single-threaded, so phones take longer; the page shows progress and a Cancel button.
 
+## Naming the tactic behind each mistake (P16.05)
+- Saving move scores queues a `check_mistakes` job (priority 10) when the player made a mistake or blunder. The worker checks at most `MAX_MISTAKES_CHECKED` (default 12) of them per game, blunders first, with the server's Stockfish. Each one costs the same engine calls as one position of the whole-game scan.
+- Follow it like any job: `select kind, status, progress from jobs where kind = 'check_mistakes' order by id desc limit 5;` (progress shows `mistakes_checked` of `mistakes_total`).
+- Coverage for one game: `select count(*) filter (where checked), count(*) filter (where tactic is not null) from move_evals where game_id = '…' and move_class in ('mistake', 'blunder');` (the player's and the opponent's together).
+- A game whose mistakes stay unchecked: the job failed or is still queued behind imports. Saving the scores again (opening the review after "Check every move") queues a new job.
+
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
 

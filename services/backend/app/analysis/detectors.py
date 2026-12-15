@@ -1,0 +1,167 @@
+"""P16.05: every tactic detector behind one small interface.
+
+A detector looks at ONE position (the board before a move) and the move actually played, and returns finding
+records: the same dicts that are stored as tactical_evidence. Two users:
+  - pipeline.analyze_game: the cheap whole-game scan (forks and hanging pieces on every move of the player);
+  - mistakes.check_mistakes: every detector, but only on the moves the browser scored as mistakes or blunders.
+Engine calls are shared through Context, so a position costs each engine search at most once.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+import chess
+
+from app.analysis.engine import Evaluator, MoveEval
+from app.analysis.forks import knight_fork_candidates
+from app.analysis.hanging import find_hanging, hanging_candidate
+from app.analysis.verify import VerifiedFork, verify_fork
+from app.explain.templates import EXPLANATION_VERSION, explain_fork, explain_hanging
+
+
+@dataclass
+class Context:
+    """One position to examine. board = the position BEFORE `move`; ply = the move's 0-based index."""
+
+    board: chess.Board
+    ply: int
+    move: chess.Move
+    evaluator: Evaluator
+    max_candidates: int = 3
+    _actual: MoveEval | None = field(default=None, repr=False)
+    _best: MoveEval | None = field(default=None, repr=False)
+
+    def actual_eval(self) -> MoveEval:
+        """The engine's score of the move played (searched once, then reused by every detector)."""
+        if self._actual is None:
+            self._actual = self.evaluator.eval_move(self.board, self.move)
+        return self._actual
+
+    def best_eval(self) -> MoveEval:
+        """The engine's own best move in this position (searched once)."""
+        if self._best is None:
+            self._best = self.evaluator.eval_best(self.board)
+        return self._best
+
+
+def san_line(board: chess.Board, line: list[chess.Move]) -> list[str]:
+    replay = board.copy()
+    out = []
+    for move in line:
+        out.append(replay.san(move))
+        replay.push(move)
+    return out
+
+
+def best_fork(ctx: Context) -> VerifiedFork | None:
+    """The verified knight fork with the biggest gap, or None. Costs engine calls only if there is a candidate."""
+    candidates = [c for c in knight_fork_candidates(ctx.board) if c.move != ctx.move][: ctx.max_candidates]
+    best: VerifiedFork | None = None
+    for candidate in candidates:
+        found = verify_fork(ctx.board, candidate, ctx.actual_eval(), ctx.evaluator)
+        if found and (best is None or found.gap > best.gap):
+            best = found
+    return best
+
+
+def fork_record(ctx: Context, found: VerifiedFork) -> dict:
+    board, ply, actual = ctx.board, ctx.ply, ctx.move
+    line_san = san_line(board, found.line)
+    targets = [t.to_json() for t in found.candidate.targets]
+    actual_san = board.san(actual)
+    record = {
+        "ply": ply,
+        "concept": "knight_fork",
+        "kind": "missed_opportunity",
+        "fen_before": board.fen(),
+        "actual_uci": actual.uci(),
+        "actual_san": actual_san,
+        "candidate_uci": found.candidate.move.uci(),
+        "candidate_san": line_san[0],
+        "targets": targets,
+        "line_uci": [m.uci() for m in found.line],
+        "line_san": line_san,
+        "cp_actual": found.actual_eval.cp,
+        "cp_candidate": found.cand_eval.cp,
+        "mate_candidate": found.cand_eval.mate,
+        "material_gain": found.material_gain,
+        "engine_limits": ctx.evaluator.limits,
+        "explanation_version": EXPLANATION_VERSION,
+    }
+    record["explanation"] = explain_fork(
+        ply=ply,
+        candidate_san=record["candidate_san"],
+        actual_san=actual_san,
+        targets=targets,
+        line_san=line_san,
+        material_gain=found.material_gain,
+        mate=found.cand_eval.mate,
+        depth=ctx.evaluator.limits.get("depth", 0),
+    )
+    return record
+
+
+def fork_findings(ctx: Context) -> list[dict]:
+    found = best_fork(ctx)
+    return [fork_record(ctx, found)] if found else []
+
+
+def hanging_findings(ctx: Context) -> list[dict]:
+    if not hanging_candidate(ctx.board, ctx.move):
+        return []
+    hanging = find_hanging(ctx.board, ctx.move, ctx.actual_eval(), ctx.best_eval())
+    if hanging is None:
+        return []
+    board, move, ply = ctx.board, ctx.move, ctx.ply
+    line_san = san_line(board, hanging.actual_eval.pv)
+    piece = chess.piece_name(hanging.piece_type)
+    after = board.copy()
+    after.push(move)
+    capturing_move = after.san(hanging.capture)
+    return [
+        {
+            "ply": ply,
+            "concept": "hanging_piece",
+            "kind": "left_piece_capturable",
+            "fen_before": board.fen(),
+            "actual_uci": move.uci(),
+            "actual_san": board.san(move),
+            "candidate_uci": hanging.capture.uci(),
+            "candidate_san": capturing_move,
+            "targets": [{"square": chess.square_name(hanging.square), "piece": piece}],
+            "line_uci": [m.uci() for m in hanging.actual_eval.pv],
+            "line_san": line_san,
+            "cp_actual": hanging.actual_eval.cp,
+            "cp_candidate": hanging.best_eval.cp,
+            "mate_candidate": hanging.best_eval.mate,
+            "material_gain": hanging.material_loss,
+            "engine_limits": ctx.evaluator.limits,
+            "explanation_version": EXPLANATION_VERSION,
+            "explanation": explain_hanging(
+                ply=ply,
+                piece=piece,
+                square=chess.square_name(hanging.square),
+                capturing_move=capturing_move,
+                material_lost=hanging.material_loss,
+                line_san=line_san,
+            ),
+        }
+    ]
+
+
+Detector = Callable[[Context], list[dict]]
+
+# Every shipped detector, in the order a mistake is labelled when several match (the first one names it).
+# P16.07 to P16.12 add entries here; a detector that misses the ADR 0007 shipping bar is simply left out.
+DETECTORS: dict[str, Detector] = {
+    "knight_fork": fork_findings,
+    "hanging_piece": hanging_findings,
+}
+
+
+def detect_all(ctx: Context, detectors: dict[str, Detector] | None = None) -> list[dict]:
+    """Runs every detector on one position and returns all verified findings."""
+    findings: list[dict] = []
+    for detect in (detectors or DETECTORS).values():
+        findings.extend(detect(ctx))
+    return findings

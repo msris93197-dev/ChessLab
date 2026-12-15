@@ -4,7 +4,8 @@ Browser data is untrusted input. It is accepted only if it fits the stored game 
 best move legal in its position, bounded scores, mate 0 exactly on checkmate, and each move's "after" score equal
 to the next move's "before" score. The server then computes the move classes and the accuracy itself, so the rules
 live in one place (app/analysis/move_classes.py). These scores only label the owner's own private data; named
-findings still come from the server's engine.
+findings still come from the server's engine: P16.05 queues a check_mistakes job that looks for a verified tactic
+behind each of the player's mistakes and blunders.
 """
 
 import uuid
@@ -21,6 +22,7 @@ from app.api.games import get_owned_game
 from app.db import get_db
 from app.domain.pgn import MAX_PLIES, parse_single
 from app.errors import ApiError
+from app.jobs.queue import enqueue
 from app.models import Game, MoveEval, Visitor
 from app.ratelimit import limit
 from app.security import current_visitor
@@ -79,11 +81,21 @@ class PlyOut(BaseModel):
     best_uci: str
     best_score: ScoreIO  # the best move's score is the score of the position before
     move_class: Literal["inaccuracy", "mistake", "blunder"] | None = Field(serialization_alias="class")
+    checked: bool  # P16.05: the server has looked for a named tactic behind this move
+    tactic: str | None  # the verified concept (e.g. knight_fork), or None
 
 
 class Accuracy(BaseModel):
     white: float | None
     black: float | None
+
+
+class Coverage(BaseModel):
+    """P16.05: the player's mistakes and blunders, how many the server has checked, and how many got a name."""
+
+    mistakes: int
+    checked: int
+    named: int
 
 
 class MoveEvalsOut(BaseModel):
@@ -92,6 +104,7 @@ class MoveEvalsOut(BaseModel):
     source: str
     plies: list[PlyOut]
     accuracy: Accuracy
+    coverage: Coverage
 
 
 def body_limit(request: Request) -> None:
@@ -107,6 +120,10 @@ def _invalid(message: str) -> ApiError:
 def _replay(game: Game) -> tuple[chess.Board, list[chess.Move]]:
     parsed = parse_single(game.pgn)  # stored games were validated on the way in
     return chess.Board(parsed.initial_fen), [chess.Move.from_uci(u) for u in parsed.moves_uci]
+
+
+def board_white_starts(game: Game) -> bool:
+    return chess.Board(game.initial_fen).turn == chess.WHITE
 
 
 def _score_io(cp: int | None, mate: int | None) -> ScoreIO:
@@ -130,16 +147,24 @@ def _response(game: Game, rows: list[MoveEval]) -> MoveEvalsOut:
                 best_uci=row.best_uci,
                 best_score=before,
                 move_class=row.move_class,
+                checked=bool(row.checked),
+                tactic=row.tactic,
             )
         )
         board.push(move)
     scores = [plies[0].before.score()] + [p.after.score() for p in plies]
+    mistakes = [p for p in plies if p.color == game.player_color and p.move_class in ("mistake", "blunder")]
     return MoveEvalsOut(
         engine=rows[0].engine,
         search_limit=rows[0].search_limit,
         source=rows[0].source,
         plies=plies,
         accuracy=Accuracy(**game_accuracy(scores, white_starts)),
+        coverage=Coverage(
+            mistakes=len(mistakes),
+            checked=sum(1 for p in mistakes if p.checked),
+            named=sum(1 for p in mistakes if p.tactic),
+        ),
     )
 
 
@@ -192,6 +217,10 @@ def save_move_evals(
     # Replace the previous set as a whole, in one transaction: never a mix of two analyses.
     db.execute(delete(MoveEval).where(MoveEval.game_id == game.id))
     db.add_all(rows)
+    first_is_player = board_white_starts(game) == (game.player_color == "white")  # does ply 0 belong to the player?
+    if any(r.move_class in ("mistake", "blunder") and (r.ply % 2 == 0) == first_is_player for r in rows):
+        # P16.05: name the tactic behind each mistake. Same transaction: scores and job are saved together.
+        enqueue(db, kind="check_mistakes", payload={"game_id": str(game.id)}, owner_id=visitor.id, priority=10)
     db.commit()
     return _response(game, rows)
 

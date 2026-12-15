@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Review } from "../api/types";
@@ -6,20 +7,24 @@ import { MoveAnalysisPanel } from "../components/MoveAnalysisPanel";
 import { ReviewView } from "../components/ReviewView";
 import { Card } from "../components/ui/Card";
 import { ErrorState, Loading } from "../components/ui/Feedback";
-import { STORAGE_NOTE, useMoveAnalysis } from "../hooks/useMoveAnalysis";
+import { coverageNote, STORAGE_NOTE, useMoveAnalysis } from "../hooks/useMoveAnalysis";
 import { usePolling } from "../hooks/usePolling";
 
 const FINAL = ["succeeded", "partial", "failed"];
 
 export function ReviewPage() {
   const { gameId = "" } = useParams();
+  // P16.02/P16.03: every move is also scored in the browser (or loaded if saved), while the server looks for named tactics.
+  const [pgn, setPgn] = useState<string | null>(null);
+  const moves = useMoveAnalysis(gameId, pgn);
+  // P16.05: each time the server finishes checking another mistake, read the review again: it has new findings.
+  const checked = moves.state.status === "done" ? moves.state.result.coverage?.checked ?? 0 : 0;
   const { data, error } = usePolling(
     () => api<Review>(`/v1/games/${gameId}/review`),
     (r) => FINAL.includes(r.analysis_state),
-    gameId,
+    `${gameId}:${checked}`,
   );
-  // P16.02/P16.03: every move is also scored in the browser (or loaded if saved), while the server looks for named tactics.
-  const moves = useMoveAnalysis(gameId, data?.pgn ?? null);
+  if (data && data.pgn !== pgn) setPgn(data.pgn); // adjusting state while rendering: React re-renders at once
   const movePanel = <MoveAnalysisPanel state={moves.state} onCancel={moves.cancel} onRestart={moves.start} />;
   // P16.04: once every move is scored, the review itself shows accuracy, the graph and every mistake.
   const scored = moves.state.status === "done" ? moves.state : null;
@@ -49,7 +54,7 @@ export function ReviewPage() {
       <PageHeader eyebrow="Review" title="Game review"
         description="Verified findings show the move you played, the idea you missed and the engine line that proves it. Every move is also scored, with the best move for each mistake." />
       {movePanel}
-      <ReviewView review={data} moves={scored?.result ?? null} movesNote={scored ? STORAGE_NOTE[scored.storage] : undefined} />
+      <ReviewView review={data} moves={scored?.result ?? null} movesNote={scored ? `${STORAGE_NOTE[scored.storage]} ${coverageNote(scored.result.coverage)}`.trim() : undefined} />
     </>
   );
 }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { StockfishEngine } from "../engine/stockfish";
-import { AnalysisCancelled, analyseGame, type GameAnalysis } from "../game/analyseGame";
+import { AnalysisCancelled, analyseGame, type Coverage, type GameAnalysis } from "../game/analyseGame";
 
 /** loaded: scores saved earlier; saved: just analysed and stored; not-saved: analysed, but the upload failed. */
 export type Storage = "loaded" | "saved" | "not-saved";
 
+/** What the review says about where the scores came from (P16.04). */
 export const STORAGE_NOTE: Record<Storage, string> = {
   loaded: "Scores saved with this game.",
   saved: "Scores saved with this game.",
@@ -20,6 +21,21 @@ export type MoveAnalysisState =
   | { status: "done"; result: GameAnalysis; storage: Storage };
 
 const path = (gameId: string) => `/v1/games/${gameId}/move-evals`;
+
+/** P16.05: the server names the tactic behind each mistake in a background job. Ask again every few seconds, for at
+ *  most POLL_LIMIT tries (about four minutes); the labels are also there the next time the review is opened. */
+export const POLL_MS = 3000;
+const POLL_LIMIT = 80;
+
+/** True while the server is still checking some of the player's mistakes. */
+export const isChecking = (coverage?: Coverage) => !!coverage && coverage.checked < coverage.mistakes;
+
+/** What the review says about the mistake check (P16.05). Empty when there is nothing to say. */
+export function coverageNote(coverage?: Coverage): string {
+  if (!coverage || coverage.mistakes === 0) return "";
+  if (isChecking(coverage)) return `Looking for the tactic behind your mistakes: ${coverage.checked} of ${coverage.mistakes} checked.`;
+  return `A tactic was named for ${coverage.named} of your ${coverage.mistakes} ${coverage.mistakes === 1 ? "mistake" : "mistakes"}.`;
+}
 
 /** P16.02/P16.03: every move of a game, scored by the browser's own Stockfish worker (never the play engine).
  *  Saved scores are loaded first; otherwise the game is analysed and the scores uploaded. The server validates them
@@ -101,6 +117,27 @@ export function useMoveAnalysis(gameId: string, pgn: string | null) {
     launch(false); // the effect's job: load the saved scores or run the engine worker while the review is open
     return stop;
   }, [launch, stop]);
+
+  // P16.05: while the server is still checking mistakes, read the stored result again until every one is checked.
+  const checking = state.status === "done" && state.storage !== "not-saved" && isChecking(state.result.coverage);
+  useEffect(() => {
+    if (!checking) return;
+    let stopped = false;
+    let tries = 0;
+    let timer: number | undefined;
+    const tick = async () => {
+      tries += 1;
+      const latest = await api<GameAnalysis>(path(gameId)).catch(() => null);
+      if (stopped) return;
+      if (latest) setState((s) => (s.status === "done" ? { ...s, result: latest } : s));
+      if (tries < POLL_LIMIT && (!latest || isChecking(latest.coverage))) timer = window.setTimeout(tick, POLL_MS);
+    };
+    timer = window.setTimeout(tick, POLL_MS);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [checking, gameId]);
 
   return { state, start, cancel };
 }

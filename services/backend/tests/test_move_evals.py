@@ -85,6 +85,7 @@ def test_scores_are_stored_and_the_server_computes_classes(client, game):
     assert data["plies"][4] == {
         "ply": 4, "color": "white", "san": "Qh5#", "uci": "d1h5", "before": {"cp": None, "mate": 1},
         "after": {"cp": None, "mate": 0}, "best_uci": "d1h5", "best_score": {"cp": None, "mate": 1}, "class": None,
+        "checked": False, "tactic": None,
     }  # fmt: skip
     assert data["source"] == "browser" and data["search_limit"] == {"depth": 14}
     assert data["accuracy"]["black"] < data["accuracy"]["white"]

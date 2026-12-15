@@ -186,6 +186,9 @@ class TacticalEvidence(Base):
     engine_limits: Mapped[dict[str, Any]] = mapped_column(JSONB)
     explanation_version: Mapped[str] = mapped_column(String(32))
     explanation: Mapped[str] = mapped_column(Text)
+    # P16.05: which job found it. "scan" = the whole-game scan (analyze_game), "mistake" = the check of a mistake the
+    # browser found (check_mistakes). Each job replaces only its own rows, so neither wipes the other's findings.
+    origin: Mapped[str] = mapped_column(String(8), default="scan", server_default="scan")
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
 
 
@@ -274,4 +277,7 @@ class MoveEval(Base):
     engine: Mapped[str] = mapped_column(String(80))
     search_limit: Mapped[dict[str, Any]] = mapped_column(JSONB)
     source: Mapped[str] = mapped_column(String(16), default="browser")
+    # P16.05: filled in by the check_mistakes job for the player's mistakes and blunders.
+    checked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    tactic: Mapped[str | None] = mapped_column(String(32))  # the verified concept, or None = no pattern identified
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())

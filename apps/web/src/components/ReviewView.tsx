@@ -7,6 +7,7 @@ import { ApiError, post } from "../api/client";
 import type { Evidence, PracticeSession, Review } from "../api/types";
 import type { GameAnalysis } from "../game/analyseGame";
 import { positionsFromPgn } from "../game/chessHelpers";
+import { conceptLabel } from "../game/concepts";
 import type { MoveClass } from "../game/moveClasses";
 import { CLASS_LABEL, countClasses, formatScore, MARK, moveLabel, sanOf } from "../game/moveMarks";
 import { cn } from "../lib/cn";
@@ -132,7 +133,7 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
                 <button className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-sm" onClick={() => selectFinding(f)}>
                   <Crosshair aria-hidden="true" className={cn("size-4 shrink-0", f.id === active?.id ? "text-brand-400" : "text-muted")} />
                   <span className="min-w-0 flex-1 font-medium">Move {Math.floor(f.ply / 2) + 1}: {f.concept === "hanging_piece" ? `left a piece hanging to ${f.candidate_san}` : `missed ${f.candidate_san}`}</span>
-                  <Badge tone="brand">{f.concept === "hanging_piece" ? "Hanging piece" : "Knight fork"}</Badge>
+                  <Badge tone="brand">{conceptLabel(f.concept)}</Badge>
                 </button>
                 {f.id === active?.id && (
                   <div className="border-t border-line px-3 pt-3 pb-3.5">
@@ -189,6 +190,18 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
                       (<span className="font-mono">{formatScore(focused.best_score)}</span>).</>
                   )}
                 </p>
+                {moves.coverage && focused.color === review.player_color && focused.class !== "inaccuracy" && (
+                  <p className="mt-1" data-testid="mistake-tactic">
+                    {focused.tactic ? (
+                      <>Tactic: <span className="font-medium">{conceptLabel(focused.tactic)}</span>. The finding above shows the line that proves it.</>
+                    ) : focused.checked ? (
+                      <>No pattern identified: the engine prefers{" "}
+                        <span className="font-mono">{focused.best_uci ? sanOf(positions[focused.ply], focused.best_uci) : "another move"}</span>.</>
+                    ) : (
+                      <span className="text-muted">Looking for the tactic behind this move…</span>
+                    )}
+                  </p>
+                )}
                 <p className="mt-1 text-xs text-muted">Scores are from White's point of view, in pawns.</p>
               </div>
             )}

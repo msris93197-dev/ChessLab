@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// P16.02-P16.04: every move is checked in the browser with the real Stockfish worker, uploaded, and shown in the review. The API is
+// P16.02-P16.05: every move is checked in the browser with the real Stockfish worker, uploaded, and shown in the review. The API is
 // mocked; the server's validation and classes are covered by services/backend/tests/test_move_evals.py.
 
 const SHORT = "1. f4 e5 2. g4 Qh4# 0-1";
@@ -29,28 +29,32 @@ const STORED = {
 // Real engine searches: CI runners are slower than a laptop, so allow more than the default 30 s.
 test.describe.configure({ timeout: 120_000 });
 
+// P16.05: `saved` may be a list: each GET answers with the next entry (the last one repeats), as the server's mistake
+// check fills in the tactics. `reviews` counts how often the page read the review.
 async function mockReview(page: Page, pgn: string, { saved = null as unknown, putStatus = 200 } = {}) {
   const uploads: unknown[] = [];
+  const answers = Array.isArray(saved) ? saved : [saved];
+  let gets = 0;
+  const reviews = { count: 0 };
   await page.route("**/health/live", (route) => route.fulfill({ json: { status: "ok" } }));
   await page.route("**/v1/auth/providers", (route) => route.fulfill({ json: { github: false } }));
   await page.route("**/v1/sessions", (route) => route.fulfill({ status: 201, json: { token: "guest-token", visitor_id: "v1", expires_at: "2099-01-01T00:00:00Z" } }));
-  await page.route("**/v1/games/g1/review", (route) => route.fulfill({
-    json: {
-      game_id: "g1", pgn, initial_fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", player_color: "white",
-      analysis_state: "succeeded", pipeline_version: "forks-hanging-v1", engine: "Stockfish 15.1", limits: {},
-      positions_total: 2, positions_analyzed: 2, findings: [], is_demo: false,
-    }
-  }));
+  await page.route("**/v1/games/g1/review", (route) => { reviews.count += 1; return route.fulfill({ json: {
+    game_id: "g1", pgn, initial_fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", player_color: "white",
+    analysis_state: "succeeded", pipeline_version: "forks-hanging-v1", engine: "Stockfish 15.1", limits: {},
+    positions_total: 2, positions_analyzed: 2, findings: [], is_demo: false,
+  } }); });
   await page.route("**/v1/games/g1/move-evals", (route) => {
     if (route.request().method() === "GET") {
-      return saved ? route.fulfill({ json: saved })
+      const answer = answers[Math.min(gets++, answers.length - 1)];
+      return answer ? route.fulfill({ json: answer })
         : route.fulfill({ status: 404, json: { error: { code: "MOVE_EVALS_NOT_FOUND", message: "Not scored yet." } } });
     }
     uploads.push(route.request().postDataJSON());
     return putStatus === 200 ? route.fulfill({ json: STORED })
       : route.fulfill({ status: putStatus, json: { error: { code: "INTERNAL", message: "Something went wrong." } } });
   });
-  return uploads;
+  return Object.assign(uploads, { reviews });
 }
 
 test("a review checks every move in the browser, uploads the scores and shows the server's classes", async ({ page }) => {
@@ -129,4 +133,28 @@ test("every mistake is marked, with the best move, a graph and a table, and no a
 
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+});
+
+test("the tactic behind each of my mistakes appears once the server has checked it", async ({ page }) => {
+  const waiting = { ...STORED, coverage: { mistakes: 2, checked: 0, named: 0 },
+    plies: STORED.plies.map((p) => ({ ...p, checked: false, tactic: null })) };
+  const labelled = { ...STORED, coverage: { mistakes: 2, checked: 2, named: 1 },
+    plies: STORED.plies.map((p) => ({ ...p, checked: p.class !== null, tactic: p.ply === 2 ? "hanging_piece" : null })) };
+  const { reviews } = await mockReview(page, SHORT, { saved: [waiting, labelled] });
+  await page.goto("/review/g1");
+  await expect(page.getByText("Looking for the tactic behind your mistakes: 0 of 2 checked.")).toBeVisible();
+  const moves = page.getByRole("table", { name: "Moves" });
+  await moves.getByRole("button", { name: "g4 (blunder)" }).click();
+  await expect(page.getByTestId("mistake-tactic")).toHaveText("Looking for the tactic behind this move…");
+
+  // The hook asks again a few seconds later; the labels arrive and the review is read again for the new findings.
+  const before = reviews.count;
+  await expect(page.getByTestId("mistake-tactic")).toHaveText("Tactic: Hanging piece. The finding above shows the line that proves it.");
+  await expect(page.getByText("A tactic was named for 1 of your 2 mistakes.")).toBeVisible();
+  await expect.poll(() => reviews.count).toBeGreaterThan(before);
+
+  await moves.getByRole("button", { name: "f4 (mistake)" }).click();
+  await expect(page.getByTestId("mistake-tactic")).toHaveText("No pattern identified: the engine prefers e4.");
+  await moves.getByRole("button", { name: "Qh4#" }).click(); // the opponent's moves are not explained
+  await expect(page.getByTestId("mistake-tactic")).toHaveCount(0);
 });

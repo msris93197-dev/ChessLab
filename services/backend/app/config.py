@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     analysis_depth: int = 14
     analysis_time_s: float = 0.5
     max_candidates_per_position: int = 3
+    max_mistakes_checked: int = 12  # P16.05: mistakes per game checked for a named tactic (blunders first)
 
     # Imports
     max_import_games: int = 200
