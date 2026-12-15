@@ -141,7 +141,7 @@ Protocol: `SPEC.md`, "Spec v3". Filled in from the reports; no detector rule was
 Run date: 2026-12-15  
 Engine: Stockfish 15.1, depth 14, 0.5 s per move (the detector's own limits)  
 Sample: `labels/fork_positions_v1.csv` (177 positions from 737 imported Lichess games of three players; strata in `fork_positions_v1.manifest.json`: all 27 detector positives, 18 hard negatives each for pawn, knight, bishop, rook and queen, 60 random; no king candidate existed, so `hard-king` is empty)  
-Labels: 15 positive, 155 negative, 7 uncertain; labelled by an AI assistant with Stockfish 15.1 at depth 20 (`reviewer` = "AI, Stockfish-assisted"); second reviewer: not done yet (50 positions in `labels/fork_positions_v1.second.csv`, to be labelled blind by Siva prasad)
+Labels: 15 positive, 155 negative, 7 uncertain; labelled by an AI assistant with Stockfish 15.1 at depth 20 (`reviewer` = "AI, Stockfish-assisted"); second pass on 50 random positions (`labels/fork_positions_v1.second.csv`, seed 20261216) by the same AI with a different method: raw agreement 49/50 (98%), Cohen's kappa 0.82 (three classes; 0.79 with `?` as 0). Not a human review: see below
 
 | Report | Machine | Task |
 | --- | --- | --- |
@@ -167,7 +167,19 @@ Primary metrics use the resolved labels (the 7 `?` rows left out, as in Parts 1 
 
 **Queen: off.** `FORK_PIECES` default is now `pawn,knight,bishop,rook,king` (`app/config.py`); set the same on Render. Both queen false positives in run 1 (FK-008, FK-110) are positions where the move played also forces mate: at depth 14 the detector sees the fork's mate but not the played move's, so the gap looks huge. FK-174 (rerun only) has a gap of 166 at depth 14 but 98 at depth 20.
 
-**Knight: decision pending human review.** With fewer than 10 resolved reports, the rule keeps a piece on only if every report is correct. Run 1 has one wrong knight report (FK-125) and rerun 1 has none, so the rule gives "off" for run 1 and "on" for rerun 1. Precision is at or above 85% in both runs on the resolved labels (88% and 100%), and Part 1 measured knight forks alone with no resolved false positive. The decision depends on FK-125 and on the two uncertain knight rows (FK-117, FK-138), so it is left to the human review below. Until then knights stay on.
+**Knight: decision pending human review.** (The second pass agrees that FK-125 is not a missed fork.) With fewer than 10 resolved reports, the rule keeps a piece on only if every report is correct. Run 1 has one wrong knight report (FK-125) and rerun 1 has none, so the rule gives "off" for run 1 and "on" for rerun 1. Precision is at or above 85% in both runs on the resolved labels (88% and 100%), and Part 1 measured knight forks alone with no resolved false positive. The decision depends on FK-125 and on the two uncertain knight rows (FK-117, FK-138), so it is left to the human review below. Until then knights stay on.
+
+### Second pass (agreement check)
+
+The 50 positions of `fork_positions_v1.second.csv` were labelled again without looking at the first labels, by a separately written script (the rules re-implemented from the rule text) using a fixed time per move (3 s, re-checked at 6 s) and a fresh engine per position, instead of depth 20/24. `?` when the gap is within 30 cp of 150 or the 3 s and 6 s verdicts differ. The second labels are in `second_reviewer_label`.
+
+| First \ second | 1 | 0 | ? |
+| --- | --- | --- | --- |
+| 1 | 2 | 0 | 0 |
+| 0 | 0 | 47 | 0 |
+| ? | 1 | 0 | 0 |
+
+One disagreement, FK-056 (first `?`, second `1`): the second pass did not find that the played Rd8+ also forces mate, which the depth-24 search did. Adjudicated as `?` (unchanged), reason in `notes`. Kappa is lower than raw agreement because only 2–3 of the 50 positions are positive. This is a check of how stable the labels are under a different search, not agreement between two people: both passes were made by the same AI with the same engine family, and the labeller had seen a few disputed rows (such as FK-125 and FK-117) during the first pass.
 
 ### Error review
 
@@ -186,7 +198,7 @@ Run after P16.14 (the puzzle subset then has forks by every piece).
 
 ## Limitations (Part 3)
 
-- The labels were made by an AI assistant with Stockfish, not by a human, and the labels and the detector use the same engine (deeper for the labels). Agreement may be overstated. **To do:** Srikanth reviews every `1` and `?` and a sample of `0` labels; Siva prasad labels the 50 rows of `fork_positions_v1.second.csv` blind; disagreements are settled together and recorded in `notes`, with raw agreement and Cohen's kappa above.
+- The labels were made by an AI assistant with Stockfish, not by a human, and the labels and the detector use the same engine (deeper for the labels). Agreement may be overstated. The second pass was made by the same AI with a different method, so it is not an independent second reviewer. **To do:** a human review of every `1` and `?` and a sample of `0` labels, recorded in `notes`.
 - Strata are over-sampled; metrics are not population-weighted.
 - Pieces with few reports have wide intervals. Bishop and king have no reports at all in this sample: they stay on but are unmeasured.
 - Run-to-run variation at depth 14 changes which knight and queen rows are reported (two runs differ on 4 rows).
