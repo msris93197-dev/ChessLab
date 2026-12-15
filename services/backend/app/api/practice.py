@@ -21,7 +21,7 @@ MAX_HINT_LEVEL = 3
 
 
 class StartIn(BaseModel):
-    concept: Literal["knight_fork", "hanging_piece"] | None = None
+    concept: Literal["fork", "hanging_piece"] | None = None
     evidence_id: uuid.UUID | None = None  # "Practice this idea" from a review finding
     mode: Literal["practice", "assessment"] = "practice"
 

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import chess
 
 from app.analysis.engine import Evaluator, MoveEval
-from app.analysis.forks import knight_fork_candidates
+from app.analysis.forks import fork_candidates
 from app.analysis.hanging import find_hanging, hanging_candidate
 from app.analysis.verify import VerifiedFork, verify_fork
 from app.explain.templates import EXPLANATION_VERSION, explain_fork, explain_hanging
@@ -54,8 +54,9 @@ def san_line(board: chess.Board, line: list[chess.Move]) -> list[str]:
 
 
 def best_fork(ctx: Context) -> VerifiedFork | None:
-    """The verified knight fork with the biggest gap, or None. Costs engine calls only if there is a candidate."""
-    candidates = [c for c in knight_fork_candidates(ctx.board) if c.move != ctx.move][: ctx.max_candidates]
+    """The verified fork (by any piece, P16.07) with the biggest gap, or None. Costs engine calls only if there is a
+    candidate; at most max_candidates of them, the most valuable target sets first."""
+    candidates = [c for c in fork_candidates(ctx.board) if c.move != ctx.move][: ctx.max_candidates]
     best: VerifiedFork | None = None
     for candidate in candidates:
         found = verify_fork(ctx.board, candidate, ctx.actual_eval(), ctx.evaluator)
@@ -71,7 +72,7 @@ def fork_record(ctx: Context, found: VerifiedFork) -> dict:
     actual_san = board.san(actual)
     record = {
         "ply": ply,
-        "concept": "knight_fork",
+        "concept": "fork",
         "kind": "missed_opportunity",
         "fen_before": board.fen(),
         "actual_uci": actual.uci(),
@@ -90,6 +91,7 @@ def fork_record(ctx: Context, found: VerifiedFork) -> dict:
     }
     record["explanation"] = explain_fork(
         ply=ply,
+        piece=found.candidate.piece,
         candidate_san=record["candidate_san"],
         actual_san=actual_san,
         targets=targets,
@@ -154,7 +156,7 @@ Detector = Callable[[Context], list[dict]]
 # Every shipped detector, in the order a mistake is labelled when several match (the first one names it).
 # P16.07 to P16.12 add entries here; a detector that misses the ADR 0007 shipping bar is simply left out.
 DETECTORS: dict[str, Detector] = {
-    "knight_fork": fork_findings,
+    "fork": fork_findings,
     "hanging_piece": hanging_findings,
 }
 

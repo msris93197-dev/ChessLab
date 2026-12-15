@@ -24,9 +24,9 @@ RATING_BINS = list(range(600, 2800, 200))  # 600-800, 800-1000, ... 2600-2800
 
 
 def concept_of(board_after_setup: chess.Board, solver_first: chess.Move, themes: set[str]) -> str | None:
-    piece = board_after_setup.piece_at(solver_first.from_square)
-    if "fork" in themes and piece is not None and piece.piece_type == chess.KNIGHT:
-        return "knight_fork"
+    """P16.07: a "fork" puzzle counts whatever piece forks (knights only before). P16.14 adds the other concepts."""
+    if "fork" in themes:
+        return "fork"
     if "hangingPiece" in themes:
         return "hanging_piece"
     return None

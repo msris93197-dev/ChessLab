@@ -124,7 +124,7 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
 
         <Panel title="Findings">
           {review.findings.length === 0 && review.analysis_state === "succeeded" && (
-            <p className="text-sm text-muted">No verified mistakes of the kinds ChessLab checks (knight forks, hanging pieces)</p>
+            <p className="text-sm text-muted">No verified mistakes of the kinds ChessLab checks (forks, hanging pieces)</p>
           )}
           <ol className="flex flex-col gap-2">
             {review.findings.map((f) => (

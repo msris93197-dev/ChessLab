@@ -20,8 +20,9 @@ export function MethodologyPage() {
         description="What the detector looks for, how a finding is verified, and how well it works on labelled positions." />
       <div className="flex flex-col gap-10">
         <Section title="What we detect">
-          <p>Missed knight forks: positions where you could have played a knight move that attacked two or more
-            valuable pieces, and where the engine's best line shows a concrete material gain (or mate) that you did not get.</p>
+          <p>Missed forks: positions where you could have played a move (with any piece: pawn, knight, bishop, rook, queen or
+            king) that attacked two or more valuable pieces, and where the engine's best line shows a concrete material gain (or
+            mate) that you did not get. A queen that one of its targets can simply take is not a fork.</p>
           <p>Hanging pieces: moves that let your opponent capture one of your pieces, either undefended or taken by a cheaper
             piece, where you end at least 2 pawns down and a move at least 2 pawns better was available.</p>
         </Section>
@@ -47,7 +48,9 @@ export function MethodologyPage() {
         </Section>
 
         <Section title="How well it works">
-          <h3 className="font-serif text-lg font-medium">Knight forks</h3>
+          <h3 className="font-serif text-lg font-medium">Forks</h3>
+          <p>These numbers were measured when only knight forks were detected. Forks by the other pieces are measured separately
+            (P16.08) and will be shown here per piece.</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat label="Real-game recall" value="78–100%" note="7 to 9 of 9, across 4 runs" />
             <Stat label="Real-game precision" value="89–100%" note="at most 1 wrong report" />

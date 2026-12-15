@@ -4,6 +4,7 @@ This document defines exactly what ChessLab reports for each concept. The code i
 
 - Part 1: Missed knight forks (`knight_fork`), built in P8.
 - Part 2: Hanging pieces (`hanging_piece`), defined in P15.01 and built in P15.02.
+- Part 3: Forks by any piece (`fork`), P16.07. It replaces Part 1's `knight_fork`; Part 1's rules still apply unless Part 3 changes them.
 
 # Part 1: Missed knight forks (`knight_fork`)
 
@@ -195,3 +196,51 @@ H4 and H6 check the rules from Black's side. H5 shows that the hanging piece doe
 | N4 | `6k1/6pp/8/8/1n6/8/5KPP/R7 w - - 0 1` | Ke3 | Ke3 Nc2+ Kd3 Nxa1: gap 786, loss 5 | A real blunder, but the punishment is a knight fork, not a capture. It belongs to "allowed forks" (P16.12). |
 | N5 | `4k3/pp3ppp/8/8/3n4/8/1P3PPP/5RK1 w - - 0 1` | b3 | b3 Nxb3 Rd1 Ke7: gap 306, loss 1 | Only a pawn is lost, below the 2-pawn threshold. |
 | N6 | `3rk3/pp3ppp/8/8/8/8/PB3PPP/2R3K1 w - - 0 1` | Bxg7 | Bxg7 Rd6 a4 Ra6: gap 1 | Same position as H3, but the player chose the best move. Nothing was given away. |
+
+# Part 3: Forks by any piece (`fork`, P16.07)
+
+Part 1 described knight forks only. From P16.07 one concept, `fork`, covers a fork by **any** piece. Everything in Part 1 still holds (verified benefit, "missed", dedupe, explanations from evidence only) except the changes below.
+
+## 1. The finding
+
+| Field | Value |
+|---|---|
+| `concept` | `fork` (stored as `knight_fork` before P16.07; the migration `d0a20607c84b` renames every finding, puzzle, session and rating, so each player keeps their knight-fork rating as their fork rating) |
+| `kind` | `missed_opportunity` |
+| Forking piece | pawn, knight, bishop, rook, queen or king. It is not stored separately: the evidence already holds `fen_before` and `candidate_uci`, which give the piece, and the explanation names it ("the queen move Qe2+ …"). |
+
+## 2. Worthwhile targets, by forking piece
+
+A piece attacked by the forking piece **after** it has moved counts as a target if it is:
+
+- the **king** (the fork gives check), unless the forking piece is our king;
+- worth **more** than the forking piece (pawn 1, knight 3, bishop 3, rook 5, queen 9), even if defended;
+- or **undefended** (then even an equal or smaller piece is simply lost).
+
+Pawns never count. Special cases:
+
+- **King forks:** a king can only take an undefended piece, so both targets must be undefended.
+- **Queen forks:** a queen is worth more than any target, so a target that can take it wins. The candidate is dropped if any enemy piece other than the king attacks the queen's new square (it takes the queen, or trades it off for its own queen), or the enemy king attacks it and nothing defends it.
+- **Promotion:** the forking piece is the piece after promotion.
+
+As before, at least **2** targets make a candidate, and the engine must still verify the benefit (Part 1, section 3). That check is what rejects geometric forks that lead nowhere: a fork that only wins a piece into a drawn ending, or one the opponent answers with a stronger counter-attack.
+
+## 3. Budget
+
+More candidates per position: every piece type can now fork. The cap stays the same (`MAX_CANDIDATES_PER_POSITION` = 3, the most valuable target sets first), so the number of engine calls per position does not grow.
+
+## 4. Example positions (unit tests in `tests/test_forks.py`)
+
+| Piece | FEN (White to move) | Fork | Result |
+|---|---|---|---|
+| queen | `4k3/8/8/7r/8/8/8/3QK3 w - - 0 1` | Qe2+ | candidate; with Stockfish depth 14: verified, wins the rook (+6.79) |
+| bishop | `4k3/8/8/8/r7/8/1P5P/4KB2 w - - 0 1` | Bb5+ | candidate; verified, wins the rook (+10.48) |
+| rook | `4k3/8/8/R6b/8/8/8/6K1 w - - 0 1` | Re5+ | candidate; verified, wins the bishop (+5.13) |
+| pawn | `4k3/8/8/2n1b3/8/3P4/8/4K3 w - - 0 1` | d4 | candidate (geometry test) |
+| king | `4k3/8/8/8/2n1n3/8/3K4/8 w - - 0 1` | Kd3 | candidate (geometry test) |
+| queen, negative | `4k3/8/8/r7/8/8/8/3QK3 w - - 0 1` | Qa4+ | not a candidate: ...Rxa4 |
+| queen, negative | `4k3/4q3/8/7r/8/8/8/3QK3 w - - 0 1` | Qe2 | not a candidate: ...Qxe2+ Kxe2 |
+| king, negative | `8/8/8/4k3/2n1n3/8/3K4/8 w - - 0 1` | Kd3 | not a candidate: the black king defends e4 |
+| bishop, negative (engine) | `4k3/8/8/8/r7/8/8/4KB2 w - - 0 1` | Bb5+ | candidate, but not verified: bishop against bare king is a draw, so the gap is below 150 cp |
+
+The engine results were checked once with Stockfish 15.1 at depth 14 in the API image on 2026-12-14. P16.08 measures precision and recall on real games, per forking piece.

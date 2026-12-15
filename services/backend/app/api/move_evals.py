@@ -82,7 +82,7 @@ class PlyOut(BaseModel):
     best_score: ScoreIO  # the best move's score is the score of the position before
     move_class: Literal["inaccuracy", "mistake", "blunder"] | None = Field(serialization_alias="class")
     checked: bool  # P16.05: the server has looked for a named tactic behind this move
-    tactic: str | None  # the verified concept (e.g. knight_fork), or None
+    tactic: str | None  # the verified concept (e.g. fork), or None
 
 
 class Accuracy(BaseModel):

@@ -41,9 +41,9 @@ def test_any_checkmate_is_accepted():
 
 
 def test_hints_get_more_specific():
-    assert "knight" in hint_for(FEN, SOLUTION, 0, 1, "knight_fork").lower()
-    assert "d5" in hint_for(FEN, SOLUTION, 0, 2, "knight_fork")
-    assert "Nc7+" in hint_for(FEN, SOLUTION, 0, 3, "knight_fork")
+    assert "attacks two pieces" in hint_for(FEN, SOLUTION, 0, 1, "fork")
+    assert "knight on d5" in hint_for(FEN, SOLUTION, 0, 2, "fork")
+    assert "Nc7+" in hint_for(FEN, SOLUTION, 0, 3, "fork")
 
 
 def test_hanging_piece_hints_two_and_three_remain_useful():

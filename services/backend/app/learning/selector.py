@@ -13,9 +13,9 @@ from app.learning.elo import DEFAULT_RATING, MODEL_VERSION, TARGET_SUCCESS, expe
 from app.models import ConceptRating, PracticeSession, Puzzle
 
 EXPLORE_RATE = 0.15  # sometimes try a harder puzzle so the rating can move up
-CONCEPTS = ("knight_fork", "hanging_piece")
+CONCEPTS = ("fork", "hanging_piece")
 CONCEPT_LABELS = {
-    "knight_fork": ("Knight forks", "Find the knight fork."),
+    "fork": ("Forks", "Find the fork: one move that attacks two pieces."),
     "hanging_piece": ("Hanging pieces", "Win the hanging piece."),
 }
 

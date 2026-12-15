@@ -16,7 +16,7 @@ import { ReviewPage } from "./pages/ReviewPage";
 
 const STEPS = [
   { n: "01", icon: Swords, title: "Play or import", text: "Play the engine in your browser, or bring in your recent Lichess games or a PGN file." },
-  { n: "02", icon: ScanSearch, title: "Verified findings", text: "Stockfish checks every candidate. A missed knight fork is only reported when the engine line proves it wins material." },
+  { n: "02", icon: ScanSearch, title: "Verified findings", text: "Stockfish checks every candidate. A missed fork is only reported when the engine line proves it wins material." },
   { n: "03", icon: Target, title: "Targeted practice", text: "Practise the same idea on fresh puzzles chosen for your level, then take a blind test to see what you spot on your own." },
 ];
 
@@ -43,9 +43,9 @@ function Home() {
               <Crosshair aria-hidden="true" className="size-5" />
             </span>
             <div>
-              <h2 className="font-serif text-xl font-medium">Missed knight forks</h2>
+              <h2 className="font-serif text-xl font-medium">Missed forks</h2>
               <p className="mt-1 text-sm text-muted">
-                A knight move that attacks two valuable pieces at once, where the engine's best line wins material or mates.
+                One move that attacks two valuable pieces at once, with any piece, where the engine's best line wins material or mates.
               </p>
             </div>
           </div>

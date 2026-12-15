@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import chess
 
 CONCEPT_HINTS = {
-    "knight_fork": "Look for a knight move that attacks two pieces at once.",
+    "fork": "Look for one move that attacks two pieces at once.",
     "hanging_piece": "One of your opponent's pieces is not properly protected.",
 }
 

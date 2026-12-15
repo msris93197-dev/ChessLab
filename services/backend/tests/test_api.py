@@ -130,7 +130,7 @@ def test_unknown_import_provider_is_rejected(client, auth):
 
 def test_practice_flow_updates_rating_once(client, auth, fork_puzzle):
     headers = auth()
-    session = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=headers).json()
+    session = client.post("/v1/practice/sessions", json={"concept": "fork"}, headers=headers).json()
     assert "solution_uci" not in session  # the answer is never sent to the browser
     sid = session["session_id"]
     first = client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": "d5c7"}, headers=headers).json()
@@ -152,7 +152,7 @@ def test_hanging_piece_session_uses_its_pool_and_own_rating(client, auth, hangin
 
     headers = auth()
     concepts = client.get("/v1/practice/concepts").json()
-    assert {"knight_fork", "hanging_piece"} <= {c["concept"] for c in concepts}
+    assert {"fork", "hanging_piece"} <= {c["concept"] for c in concepts}
     assert next(c["prompt"] for c in concepts if c["concept"] == "hanging_piece") == "Win the hanging piece."
 
     session = client.post("/v1/practice/sessions", json={"concept": "hanging_piece"}, headers=headers).json()
@@ -166,9 +166,9 @@ def test_hanging_piece_session_uses_its_pool_and_own_rating(client, auth, hangin
     progress = client.get("/v1/progress", headers=headers).json()["concepts"]
     by_concept = {item["concept"]: item for item in progress}
     assert by_concept["hanging_piece"]["rating_attempts"] == 1
-    assert by_concept["knight_fork"]["rating_attempts"] == 0
+    assert by_concept["fork"]["rating_attempts"] == 0
     assert by_concept["hanging_piece"]["rating"] != 1500
-    assert by_concept["knight_fork"]["rating"] is None
+    assert by_concept["fork"]["rating"] is None
 
 
 def test_simultaneous_practice_starts_do_not_crash(client, auth, fork_puzzle):
@@ -189,7 +189,7 @@ def test_selector_logs_why_it_chose_the_puzzle(client, auth, fork_puzzle):
     from app.models import PracticeSession
 
     headers = auth()
-    sid = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=headers).json()["session_id"]
+    sid = client.post("/v1/practice/sessions", json={"concept": "fork"}, headers=headers).json()["session_id"]
     with SessionLocal() as db:
         s = db.get(PracticeSession, uuid.UUID(sid))
     assert s.rating_before == 1500.0  # a new player starts at the default rating
@@ -218,7 +218,7 @@ def test_assessment_never_reveals_the_concept(client, auth):
                 popularity=95,
                 nb_plays=1000,
                 themes=["fork"],
-                concept="knight_fork",
+                concept="fork",
                 pool="assessment",
                 game_url="https://lichess.org/test",
                 dataset_version="test",

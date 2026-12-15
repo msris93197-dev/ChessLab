@@ -169,7 +169,7 @@ class TacticalEvidence(Base):
     analysis_run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("analysis_runs.id", ondelete="CASCADE"))
     game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
     ply: Mapped[int] = mapped_column(Integer)  # 0-based index of the move in the game
-    concept: Mapped[str] = mapped_column(String(32))  # knight_fork | hanging_piece
+    concept: Mapped[str] = mapped_column(String(32))  # fork | hanging_piece (knight_fork until P16.07)
     kind: Mapped[str] = mapped_column(String(32), default="missed_opportunity")
     fen_before: Mapped[str] = mapped_column(Text)
     actual_uci: Mapped[str] = mapped_column(String(8))

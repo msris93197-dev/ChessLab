@@ -1,6 +1,6 @@
 """Deterministic explanations: every word is filled from verified evidence fields. No free text, no guessing."""
 
-EXPLANATION_VERSION = "fork-template-v1"
+EXPLANATION_VERSION = "fork-template-v2"  # v2 (P16.07): names the forking piece, not always "knight"
 
 
 def move_label(ply: int) -> str:
@@ -31,6 +31,7 @@ def gain_text(material_gain: int, mate: int | None) -> str:
 def explain_fork(
     *,
     ply: int,
+    piece: str,
     candidate_san: str,
     actual_san: str,
     targets: list[dict],
@@ -42,7 +43,7 @@ def explain_fork(
     reply = line_san[1] if len(line_san) > 1 else None
     continuation = " ".join(line_san[2:6])
     sentences = [
-        f"On {move_phrase(ply)}, the knight move {candidate_san} was available.",
+        f"On {move_phrase(ply)}, the {piece} move {candidate_san} was available.",
         f"It attacks the {join_targets(targets)} at the same time.",
     ]
     if reply:

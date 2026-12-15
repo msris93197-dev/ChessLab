@@ -3,7 +3,7 @@ import { conceptLabel } from "./concepts";
 
 describe("conceptLabel", () => {
   it("uses the known name", () => {
-    expect(conceptLabel("knight_fork")).toBe("Knight fork");
+    expect(conceptLabel("fork")).toBe("Fork");
     expect(conceptLabel("hanging_piece")).toBe("Hanging piece");
   });
 

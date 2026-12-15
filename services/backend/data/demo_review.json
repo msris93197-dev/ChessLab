@@ -79,7 +79,7 @@
     {
       "id": "12b044bc-ade1-4628-9f50-f73331b049ec",
       "ply": 56,
-      "concept": "knight_fork",
+      "concept": "fork",
       "kind": "missed_opportunity",
       "fen_before": "3r2k1/5p2/p1p1n2p/4NbP1/Pr6/8/5PP1/5BK1 w - - 0 29",
       "actual_uci": "g2g4",

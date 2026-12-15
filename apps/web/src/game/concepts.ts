@@ -1,6 +1,6 @@
 /** P16.05: the names shown for the server's concept ids. P16.07 to P16.12 add one line here per new detector. */
 export const CONCEPT_LABEL: Record<string, string> = {
-  knight_fork: "Knight fork",
+  fork: "Fork", // knight_fork until P16.07
   hanging_piece: "Hanging piece",
 };
 

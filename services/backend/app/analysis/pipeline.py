@@ -1,4 +1,4 @@
-"""Walks one game and produces evidence records for missed knight forks and hanging pieces (the whole-game scan).
+"""Walks one game and produces evidence records for missed forks (any piece, P16.07) and hanging pieces (the whole-game scan).
 
 Pure logic: no database, no HTTP. The worker handler feeds it a game and an evaluator and saves the output.
 P16.05: the record builders moved to detectors.py, so the mistake check (mistakes.py) can reuse them.
@@ -12,9 +12,9 @@ import chess
 from app.analysis.detectors import Context, best_fork, fork_record, hanging_findings, san_line
 from app.analysis.engine import Evaluator
 
-# Unchanged in P16.05: the scan finds the same things. The mistake check (mistakes.py) stores its findings in the same
-# run. A new version means every game is analysed again (python -m app.backfill on each database).
-PIPELINE_VERSION = "forks-hanging-v1"
+# P16.07: forks by any piece. A new version means every game is analysed again (python -m app.backfill on each
+# database). The mistake check (mistakes.py) stores its findings in the same run.
+PIPELINE_VERSION = "forks-any-hanging-v1"
 
 __all__ = ["PIPELINE_VERSION", "AnalysisResult", "analyze_game", "san_line"]
 

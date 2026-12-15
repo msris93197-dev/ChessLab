@@ -52,8 +52,8 @@ def test_blunders_come_first_then_game_order():
 
 def test_a_missed_fork_names_the_mistake():
     result = check_mistakes(FORK_KING_ROOK, ["e1e2", "e8d8"], "white", {0: "blunder", 1: None}, fork_engine())
-    assert result.labels == {0: "knight_fork"}
-    assert [f["concept"] for f in result.findings] == ["knight_fork"]
+    assert result.labels == {0: "fork"}
+    assert [f["concept"] for f in result.findings] == ["fork"]
     assert result.findings[0]["candidate_san"] == "Nc7+"
 
 

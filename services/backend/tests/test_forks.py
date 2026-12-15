@@ -3,7 +3,7 @@
 import chess
 
 from app.analysis.engine import MoveEval
-from app.analysis.forks import knight_fork_candidates
+from app.analysis.forks import fork_candidates, knight_fork_candidates
 from app.analysis.pipeline import analyze_game
 from app.analysis.verify import verify_fork
 
@@ -103,8 +103,69 @@ def test_pipeline_records_one_finding_with_explanation():
     assert finding["candidate_san"] == "Nc7+"
     assert finding["actual_san"] == "Ke2"
     assert "Nc7+" in finding["explanation"] and "rook on a8" in finding["explanation"]
+    assert finding["concept"] == "fork" and "the knight move Nc7+" in finding["explanation"]
 
 
 def test_pipeline_stops_when_cancelled():
     result = analyze_game(FORK_KING_ROOK, ["e1e2", "e8d8"], "white", FakeEvaluator({}), should_continue=lambda d, t: False)
     assert result.complete is False
+
+
+# ---- P16.07: forks by every piece (docs/taxonomy.md, Part 3) ----
+
+
+def forks(fen: str) -> dict[str, tuple[str, list[str]]]:
+    """{SAN of the forking move: (forking piece, [target pieces])}"""
+    board = chess.Board(fen)
+    return {
+        board.san(c.move): (c.piece, sorted(chess.piece_name(t.piece_type) for t in c.targets)) for c in fork_candidates(board)
+    }
+
+
+def test_queen_fork():
+    assert forks("4k3/8/8/7r/8/8/8/3QK3 w - - 0 1") == {"Qe2+": ("queen", ["king", "rook"])}
+
+
+def test_bishop_fork():
+    assert forks("4k3/8/8/8/r7/8/8/4KB2 w - - 0 1") == {"Bb5+": ("bishop", ["king", "rook"])}
+
+
+def test_rook_fork():
+    assert forks("4k3/8/8/R6b/8/8/8/6K1 w - - 0 1") == {"Re5+": ("rook", ["bishop", "king"])}
+
+
+def test_pawn_fork():
+    assert forks("4k3/8/8/2n1b3/8/3P4/8/4K3 w - - 0 1") == {"d4": ("pawn", ["bishop", "knight"])}
+
+
+def test_king_fork_needs_undefended_targets():
+    assert forks("4k3/8/8/8/2n1n3/8/3K4/8 w - - 0 1") == {"Kd3": ("king", ["knight", "knight"])}
+    assert forks("8/8/8/4k3/2n1n3/8/3K4/8 w - - 0 1") == {}  # the black king on e5 defends the knight on e4
+
+
+def test_a_queen_the_target_can_take_is_not_a_fork():
+    assert "Qa4+" not in forks("4k3/8/8/r7/8/8/8/3QK3 w - - 0 1")  # ...Rxa4
+
+
+def test_a_queen_the_opponent_can_trade_is_not_a_fork():
+    assert "Qe2" not in forks("4k3/4q3/8/7r/8/8/8/3QK3 w - - 0 1")  # ...Qxe2+ Kxe2
+
+
+def test_knight_only_search_still_works_for_the_evaluation_scripts():
+    assert [c.piece for c in knight_fork_candidates(chess.Board(FORK_KING_ROOK))] == ["knight"]
+    assert knight_fork_candidates(chess.Board("4k3/8/8/7r/8/8/8/3QK3 w - - 0 1")) == []
+
+
+def test_explanation_names_the_forking_piece():
+    fen = "4k3/8/8/7r/8/8/8/3QK3 w - - 0 1"
+    board = chess.Board(fen)
+    line = [board.parse_san("Qe2+")]
+    after = board.copy()
+    after.push(line[0])
+    line.append(after.parse_san("Kd8"))
+    after.push(line[1])
+    line.append(after.parse_san("Qxh5"))
+    evaluator = FakeEvaluator({(fen, "d1e2"): MoveEval(cp=600, mate=None, pv=line)})
+    result = analyze_game(fen, ["e1f1", "e8d8"], "white", evaluator)
+    assert [f["concept"] for f in result.findings] == ["fork"]
+    assert "the queen move Qe2+ was available" in result.findings[0]["explanation"]

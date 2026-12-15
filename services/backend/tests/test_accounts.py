@@ -111,7 +111,7 @@ def test_start_returns_github_url_with_a_single_use_state(client, github_on):
 def test_signing_in_moves_guest_data_and_retires_the_guest_token(client, github_on, fork_puzzle):
     token = guest(client)
     game_id = save(client, token)
-    sid = client.post("/v1/practice/sessions", json={"concept": "knight_fork"}, headers=bearer(token)).json()["session_id"]
+    sid = client.post("/v1/practice/sessions", json={"concept": "fork"}, headers=bearer(token)).json()["session_id"]
     for uci in ("d5c7", "c7a8"):  # solve the puzzle, so the guest has a practice rating
         client.post(f"/v1/practice/sessions/{sid}/moves", json={"uci": uci}, headers=bearer(token))
     before = client.get("/v1/progress", headers=bearer(token)).json()["concepts"]
@@ -135,12 +135,12 @@ def test_signing_in_moves_guest_data_and_retires_the_guest_token(client, github_
 def test_a_second_device_sees_the_same_games_findings_and_ratings(client, github_on):
     laptop = guest(client)
     laptop_game = save(client, laptop)
-    set_rating(laptop, "knight_fork", 1550, attempts=6)
+    set_rating(laptop, "fork", 1550, attempts=6)
     laptop_account = sign_in(client, laptop).json()["token"]
 
     phone = guest(client)
     phone_game = save(client, phone, OTHER_GAME)
-    set_rating(phone, "knight_fork", 1400, attempts=2)  # fewer attempts: the account keeps 1550
+    set_rating(phone, "fork", 1400, attempts=2)  # fewer attempts: the account keeps 1550
     set_rating(phone, "hanging_piece", 1480, attempts=3)  # new concept: moves over
     phone_account = sign_in(client, phone).json()["token"]
 
@@ -152,17 +152,17 @@ def test_a_second_device_sees_the_same_games_findings_and_ratings(client, github
         ratings = {
             r.concept: (r.rating, r.attempts) for r in db.scalars(select(ConceptRating).where(ConceptRating.owner_id == owner))
         }
-        assert ratings == {"knight_fork": (1550, 6), "hanging_piece": (1480, 3)}
+        assert ratings == {"fork": (1550, 6), "hanging_piece": (1480, 3)}
         assert db.scalar(select(Account).where(Account.provider_user_id == "1001")) is not None
         assert len(db.scalars(select(Account)).all()) == 1
 
 
 def test_a_rating_with_more_attempts_replaces_the_accounts(client, github_on):
     first = guest(client)
-    set_rating(first, "knight_fork", 1500, attempts=1)
+    set_rating(first, "fork", 1500, attempts=1)
     account = sign_in(client, first).json()["token"]
     second = guest(client)
-    set_rating(second, "knight_fork", 1700, attempts=9)
+    set_rating(second, "fork", 1700, attempts=9)
     sign_in(client, second)
     with SessionLocal() as db:
         owner = db.get(Account, db.get(AccountSession, hash_token(account)).account_id).owner_id

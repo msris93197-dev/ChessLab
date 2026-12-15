@@ -17,12 +17,12 @@ test("play, resign, review, practice", async ({ page }) => {
 
     // Practice: one exercise per concept, chosen with the picker.
     await page.goto("/practice");
-    await page.getByLabel("Concept").selectOption({ label: "Knight forks" });
+    await page.getByLabel("Concept").selectOption({ label: "Forks" });
     await page.getByRole("button", { name: "Start practicing" }).click();
     await expect(page.getByText(/Exercise rating/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("Find the knight fork.")).toBeVisible();
+    await expect(page.getByText("Find the fork: one move that attacks two pieces.")).toBeVisible();
     await page.getByRole("button", { name: "Hint" }).click();
-    await expect(page.getByText(/knight move that attacks two pieces/)).toBeVisible();
+    await expect(page.getByText(/one move that attacks two pieces at once/)).toBeVisible();
 
     await page.goto("/practice");
     await page.getByLabel("Concept").selectOption({ label: "Hanging pieces" });
@@ -35,7 +35,7 @@ test("play, resign, review, practice", async ({ page }) => {
     // Progress: one separate row per concept, each with its own real-game findings.
     await page.goto("/progress");
     await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "Knight forks" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Forks" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Hanging pieces" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Real-game findings" })).toHaveCount(2);
 });

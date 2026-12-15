@@ -80,7 +80,7 @@ def fork_puzzle():
                 popularity=95,
                 nb_plays=1000,
                 themes=["fork"],
-                concept="knight_fork",
+                concept="fork",
                 pool="practice",
                 game_url="https://lichess.org/test",
                 dataset_version="test",

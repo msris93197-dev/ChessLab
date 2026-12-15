@@ -20,7 +20,7 @@
 
 1. **Play** Stockfish (WebAssembly, in your browser) at five strengths, or my original minimax engine. Flip the board, take back a move, or play against an optional 5 or 10 minute clock; an unfinished game survives a refresh.
 2. **Import** your recent Lichess or Chess.com games, or upload a PGN file. A background worker analyses every game.
-3. **Review** verified mistakes of two kinds: missed knight forks (the fork you missed, the engine line that proves it, and the material it wins) and hanging pieces (the piece your move left capturable, and the line that wins it).
+3. **Review** verified mistakes of two kinds: missed forks by any piece (the fork you missed, the engine line that proves it, and the material it wins) and hanging pieces (the piece your move left capturable, and the line that wins it).
 4. **Practise** the same idea on Lichess puzzles chosen for your level, then take a **blind test** (theme hidden, no hints) to see what you spot on your own.
 5. **Track** an honest, per-concept practice rating and your missed forks per 10 games.
 6. **Keep it across devices** (optional): sign in with GitHub and your guest games, findings and ratings move into the account. Guests never have to sign in.
@@ -84,7 +84,7 @@ Tests: `cd services/backend && uv run pytest` (needs the `db` container) and `cd
 
 ## Limitations
 
-- Two concepts so far (knight forks and hanging pieces), done carefully rather than many done loosely.
+- Two concepts so far (forks and hanging pieces), done carefully rather than many done loosely. Forks by pieces other than the knight are new in P16.07 and not yet measured (P16.08).
 - A hanging piece is reported only when the opponent's best reply is the capture; a defended piece taken by a bigger piece is missed, and a capture that starts a mating attack is reported as a hanging piece.
 - Finite search budgets: a finding is strong evidence, not proof, and borderline findings can be found in one run and missed in another.
 - Detections are not a complete census of your mistakes; practice ratings are a provisional local scale; practice gains do not prove tournament improvement.

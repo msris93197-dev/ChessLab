@@ -80,7 +80,7 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
 
   // 4. Practice attempt; progress persists after refresh.
   await page.goto(SITE + "/practice");
-  await page.getByLabel("Concept").selectOption("knight_fork", { timeout: 60000 });
+  await page.getByLabel("Concept").selectOption("fork", { timeout: 60000 });
   await page.getByRole("button", { name: "Start practicing" }).click();
   await page.getByText(/Exercise rating/).waitFor({ timeout: 60000 });
   await page.getByRole("button", { name: "Show solution" }).click();
@@ -92,7 +92,7 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   await page.reload();
   await page.getByRole("heading", { name: "Your progress" }).waitFor({ timeout: 30000 });
   const progress = await apiCall("/v1/progress");
-  const kf = progress.body && progress.body.concepts.find((c) => c.concept === "knight_fork");
+  const kf = progress.body && progress.body.concepts.find((c) => c.concept === "fork");
   check("practice attempt recorded and persists after refresh", kf && kf.practice.attempts === 1, kf ? `attempts ${kf.practice.attempts}, rating ${Math.round(kf.rating)}` : "");
 
   // 5. Import a real Lichess user (re-import must not duplicate games), then a real Chess.com user.

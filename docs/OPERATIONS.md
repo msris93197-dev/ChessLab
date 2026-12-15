@@ -205,6 +205,11 @@ Depth 14 was chosen: the same depth as the server, and still well under a minute
 - Coverage for one game: `select count(*) filter (where checked), count(*) filter (where tactic is not null) from move_evals where game_id = '…' and move_class in ('mistake', 'blunder');` (the player's and the opponent's together).
 - A game whose mistakes stay unchecked: the job failed or is still queued behind imports. Saving the scores again (opening the review after "Check every move") queues a new job.
 
+## Forks by any piece (P16.07)
+- `PIPELINE_VERSION` is now `forks-any-hanging-v1`: after deploying, run `python -m app.backfill` once on each database (as for v1.1.0, see "Analysis throughput with hanging pieces"), or old games show as unanalysed.
+- The migration `d0a20607c84b` renames the concept `knight_fork` to `fork` in findings, puzzles, practice sessions, ratings and mistake labels. Render runs it on deploy. Check on Neon afterwards: `select concept, count(*) from concept_ratings group by concept;` shows no `knight_fork`.
+- The candidate cap per position is unchanged (3), so the engine time per game should stay about the same; P16.16 measures it.
+
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
 
