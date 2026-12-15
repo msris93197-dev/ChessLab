@@ -169,3 +169,18 @@ def test_explanation_names_the_forking_piece():
     result = analyze_game(fen, ["e1f1", "e8d8"], "white", evaluator)
     assert [f["concept"] for f in result.findings] == ["fork"]
     assert "the queen move Qe2+ was available" in result.findings[0]["explanation"]
+
+
+def test_a_piece_type_can_be_switched_off(monkeypatch):
+    """P16.08: FORK_PIECES removes a piece type that misses the shipping bar."""
+    from app.analysis import detectors
+    from app.config import get_settings
+
+    fen = "4k3/8/8/7r/8/8/8/3QK3 w - - 0 1"
+    line = [chess.Move.from_uci(u) for u in ("d1e2", "e8d8", "e2h5")]
+    evaluator = FakeEvaluator({(fen, "d1e2"): MoveEval(cp=600, mate=None, pv=line)})
+    ctx = lambda: detectors.Context(chess.Board(fen), 0, chess.Move.from_uci("e1f1"), evaluator)  # noqa: E731
+    assert detectors.best_fork(ctx()) is not None
+    monkeypatch.setattr(get_settings(), "fork_pieces", "pawn,knight,bishop,rook,king")
+    assert detectors.enabled_fork_pieces() == (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.KING)
+    assert detectors.best_fork(ctx()) is None  # the queen fork is no longer looked for

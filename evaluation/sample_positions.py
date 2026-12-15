@@ -6,6 +6,8 @@ Run from services/backend so `app` imports work (Compose `db` must be up):
   uv run python ../../evaluation/sample_positions.py --out ../../evaluation/labels/real_positions_v1.csv
   uv run python ../../evaluation/sample_positions.py --concept hanging_piece --positives 40 --hard 40 \
       --contact 30 --random 50 --seed 20261211 --prefix HP --out ../../evaluation/labels/hanging_positions_v1.csv
+  uv run python ../../evaluation/sample_positions.py --concept fork --positives 60 --hard 90 --random 60 \
+      --seed 20261215 --prefix FK --out ../../evaluation/labels/fork_positions_v1.csv
 
 Strata for knight_fork (Task A, see evaluation/SPEC.md):
   positive  every stored knight-fork finding (detector positives)
@@ -18,6 +20,11 @@ Strata for hanging_piece (Task C):
             (sound sacrifices, recaptures, pieces that only look loose)
   contact   turns after which the opponent can capture one of our non-pawn pieces but the filter
             rejects it (defended pieces, equal trades, the known first-capture limitation)
+  random    other player turns, uniformly at random
+Strata for fork (Task E, P16.08: forks by any piece):
+  positive  stored fork findings (detector positives), --positives of them at random
+  hard-<piece>  player turns with a geometric fork candidate (best target set first) that was NOT reported, split
+            evenly over the forking pieces (pawn, knight, bishop, rook, queen, king), so every piece is represented
   random    other player turns, uniformly at random
 At most --per-game positions come from one game in the non-positive strata, so no single game dominates.
 
@@ -40,7 +47,7 @@ from sqlalchemy import select
 
 # `python path/to/script.py` puts the SCRIPT's folder on sys.path, not the current folder: add the backend.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "backend"))
-from app.analysis.forks import knight_fork_candidates  # noqa: E402
+from app.analysis.forks import fork_candidates, knight_fork_candidates  # noqa: E402
 from app.analysis.hanging import hanging_candidate  # noqa: E402
 from app.analysis.pipeline import PIPELINE_VERSION  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
@@ -63,7 +70,12 @@ COLUMNS = [
 ]
 
 
-LABEL_COLUMNS = {"knight_fork": "label_missed_knight_fork", "hanging_piece": "label_left_piece_hanging"}
+LABEL_COLUMNS = {
+    "knight_fork": "label_missed_knight_fork",
+    "hanging_piece": "label_left_piece_hanging",
+    "fork": "label_missed_fork",
+}
+PIECES = ["pawn", "knight", "bishop", "rook", "queen", "king"]
 
 
 def hanging_stratum(board: chess.Board, move: chess.Move) -> str:
@@ -82,8 +94,9 @@ def hanging_stratum(board: chess.Board, move: chess.Move) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--concept", choices=["knight_fork", "hanging_piece"], default="knight_fork")
-    ap.add_argument("--positives", type=int, default=0, help="hanging_piece: how many detector positives (0 = all)")
+    ap.add_argument("--concept", choices=["knight_fork", "hanging_piece", "fork"], default="knight_fork")
+    ap.add_argument("--positives", type=int, default=0, help="how many detector positives (0 = all)")
+    ap.add_argument("--pipeline-version", default=PIPELINE_VERSION, help="runs (and findings) of this version only")
     ap.add_argument("--contact", type=int, default=0, help="hanging_piece: size of the contact stratum")
     ap.add_argument("--prefix", default="RP", help="position id prefix")
     ap.add_argument("--hard", type=int, default=60)
@@ -95,12 +108,15 @@ def main() -> None:
     rng = random.Random(args.seed)
     label_column = LABEL_COLUMNS[args.concept]
     columns = [label_column if c == "label" else c for c in COLUMNS]
+    if args.concept == "fork":
+        columns.insert(columns.index(label_column) + 1, "label_piece")  # which piece forks, when the label is 1
+    version = args.pipeline_version
 
     with SessionLocal() as db:
         games = db.scalars(
             select(Game)
             .join(AnalysisRun, AnalysisRun.game_id == Game.id)
-            .where(Game.source == "lichess", AnalysisRun.state == "succeeded", AnalysisRun.pipeline_version == PIPELINE_VERSION)
+            .where(Game.source == "lichess", AnalysisRun.state == "succeeded", AnalysisRun.pipeline_version == version)
             .order_by(Game.id)
         ).all()
         positives = {
@@ -108,7 +124,7 @@ def main() -> None:
             for e in db.scalars(
                 select(TacticalEvidence)
                 .join(AnalysisRun, AnalysisRun.id == TacticalEvidence.analysis_run_id)
-                .where(TacticalEvidence.concept == args.concept, AnalysisRun.pipeline_version == PIPELINE_VERSION)
+                .where(TacticalEvidence.concept == args.concept, AnalysisRun.pipeline_version == version)
             ).all()
         }
 
@@ -126,6 +142,10 @@ def main() -> None:
                     stratum = "positive"
                 elif args.concept == "knight_fork":
                     stratum = "hard" if knight_fork_candidates(board) else "random"
+                elif args.concept == "fork":
+                    move = chess.Move.from_uci(uci)
+                    others = [c for c in fork_candidates(board) if c.move != move]
+                    stratum = f"hard-{others[0].piece}" if others else "random"
                 else:
                     stratum = hanging_stratum(board, chess.Move.from_uci(uci))
                 frame[stratum].append(
@@ -160,7 +180,17 @@ def main() -> None:
         sample = [dict(r, stratum="positive") for r in pool[: args.positives]]
     else:
         sample = [dict(r, stratum="positive") for r in frame["positive"]]
-    sample += [dict(r, stratum="hard") for r in draw("hard", args.hard, used)]
+    if args.concept == "fork":
+        # Split the hard negatives evenly over the pieces; a piece with too few turns leaves its share to the others.
+        hard_strata = [f"hard-{p}" for p in PIECES if frame[f"hard-{p}"]]
+        left = args.hard
+        for i, stratum in enumerate(hard_strata):
+            share = left // (len(hard_strata) - i)
+            picked = draw(stratum, share, used)
+            sample += [dict(r, stratum=stratum) for r in picked]
+            left -= len(picked)
+    else:
+        sample += [dict(r, stratum="hard") for r in draw("hard", args.hard, used)]
     if args.contact:
         sample += [dict(r, stratum="contact") for r in draw("contact", args.contact, used)]
     sample += [dict(r, stratum="random") for r in draw("random", args.random, used)]
@@ -185,6 +215,7 @@ def main() -> None:
                     "actual_uci": row["actual_uci"],
                     "player_color": row["player_color"],
                     label_column: "",
+                    **({"label_piece": ""} if args.concept == "fork" else {}),
                     "reviewer": "",
                     "second_reviewer_label": "",
                     "notes": "",
@@ -199,8 +230,8 @@ def main() -> None:
         "concept": args.concept,
         "created": date.today().isoformat(),
         "seed": args.seed,
-        "pipeline_version_for_strata": PIPELINE_VERSION,
-        "frame": f"player turns in imported Lichess games with a succeeded {PIPELINE_VERSION} analysis run",
+        "pipeline_version_for_strata": version,
+        "frame": f"player turns in imported Lichess games with a succeeded {version} analysis run",
         "games": len(games),
         "players": dict(players),
         "frame_size": {k: len(v) for k, v in frame.items()},

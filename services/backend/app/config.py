@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     analysis_time_s: float = 0.5
     max_candidates_per_position: int = 3
     max_mistakes_checked: int = 12  # P16.05: mistakes per game checked for a named tactic (blunders first)
+    # P16.08: which pieces may fork. A piece type whose measured precision misses the ADR 0007 bar is removed here
+    # (environment variable FORK_PIECES, comma-separated) and the Methodology page says so.
+    fork_pieces: str = "pawn,knight,bishop,rook,queen,king"
 
     # Imports
     max_import_games: int = 200

@@ -79,3 +79,34 @@ Drawn by `sample_positions.py --concept hanging_piece` (seed 20261211) from the 
 ### Labelling (Task C)
 
 `label_assist_hanging.py` computes, for each turn, the facts the label rule needs with Stockfish 15.1 at **depth 20** with no time limit, deeper than the detector, without importing the detector code. The labeller reads these facts and the line, decides each label, and reviews every suggested `?` by hand. As with Task A, the labels were produced by an AI assistant (Claude) with Stockfish assistance and are marked so in the `reviewer` column; they are not independent human labels, and they share an engine family with the detector. A human review of every `1` and `?` and a random sample of `0` labels is still to be done.
+
+## Spec v3: forks by any piece (`forks-any-hanging-v1`, P16.08)
+
+Written before the detector is run on the new sample. Tasks A to D above are unchanged.
+
+### Task E: missed fork by any piece in real games
+
+At a player's turn in a real game, did the player miss a fork by any piece that met the frozen criteria? **Label rule (docs/taxonomy.md Part 3):** `1` if a legal move other than the one played puts a piece (pawn, knight, bishop, rook, queen or king) where it attacks at least two worthwhile targets as defined in Part 3, the engine's best line after that move captures one of the non-king targets and gains at least 2 pawns of material within 10 plies (or forces mate), and that move scores at least 150 centipawns more than the move played. Otherwise `0`. Write the forking piece in `label_piece` for every `1`. Use `?` for borderline cases (gap near 150, gain near 2, a fork that only works because of a later tactic) and explain them in `notes`.
+
+Report precision and recall overall and **per forking piece**: precision per piece counts the detector's reports by the piece it named; recall per piece counts the labelled positives by `label_piece`.
+
+### Task F: fork theme agreement on held-out Lichess puzzles, per piece
+
+Positives: held-out `eval` puzzles whose concept is `fork` (any piece since P16.07), grouped by the piece that makes the first solving move. Negatives: the other eval-pool puzzles. Run it once the puzzle subset includes forks by every piece (P16.14 re-runs `prepare_puzzles.py`). Agreement with tags, not accuracy.
+
+### Frozen detector settings
+
+As Spec v1 (`MISS_THRESHOLD_CP = 150`, `MIN_MATERIAL_GAIN = 2`, `LINE_PLIES = 10`) plus the Part 3 target rules and the queen rule (`app/analysis/forks.py`); `MAX_CANDIDATES_PER_POSITION = 3`; Stockfish 15.1 at depth 14 / 0.5 s; pipeline `forks-any-hanging-v1`. `run_eval.py` searches every piece type, whatever `FORK_PIECES` says, so a piece type that is switched off can be measured again later.
+
+### Sample (Task E)
+
+Drawn by `sample_positions.py --concept fork --positives 60 --hard 90 --random 60` (seed `20261215`) from the player turns of imported Lichess games with a `forks-any-hanging-v1` run, committed before labelling. Strata: up to 60 detector positives; 90 turns with an unreported geometric fork candidate, split evenly by the candidate's piece (`hard-pawn` … `hard-king`); 60 random turns; at most 2 per game outside the positives. At least 150 labelled positions in total, so the ADR 0007 bar can be checked. The stratum file is not opened during labelling.
+
+### Labelling (Task E)
+
+`label_assist_fork.py` computes, for each turn, Stockfish 15.1 at **depth 20** (no time limit) facts without importing the detector: the best move, whether it attacks two or more enemy pieces, the forking piece, the targets, the gap to the move played, the material gained in 10 plies, other fork moves within 50 cp, and a suggested label with flags. The labeller applies the Part 3 rules by hand, decides every label, fills `label_piece`, and explains every `?` and every disagreement with the suggestion in `notes`. Record who labelled in `reviewer` (a human, or "AI, Stockfish-assisted"), and have a second person label at least 50 positions blind in `second_reviewer_label`.
+
+### Decision rule (ADR 0007, section 5)
+
+For each forking piece with at least 10 detector reports in the sample: if its precision point estimate is below 85%, remove it from `FORK_PIECES` and say so on the Methodology page. A piece with fewer than 10 reports is reported as "too few to measure" and stays on only if the reports it has are all correct; otherwise it is switched off until more data exists.
+

@@ -16,6 +16,7 @@ from app.analysis.engine import Evaluator, MoveEval
 from app.analysis.forks import fork_candidates
 from app.analysis.hanging import find_hanging, hanging_candidate
 from app.analysis.verify import VerifiedFork, verify_fork
+from app.config import get_settings
 from app.explain.templates import EXPLANATION_VERSION, explain_fork, explain_hanging
 
 
@@ -28,6 +29,7 @@ class Context:
     move: chess.Move
     evaluator: Evaluator
     max_candidates: int = 3
+    fork_pieces: tuple[chess.PieceType, ...] | None = None  # None = the FORK_PIECES setting (P16.08)
     _actual: MoveEval | None = field(default=None, repr=False)
     _best: MoveEval | None = field(default=None, repr=False)
 
@@ -53,10 +55,17 @@ def san_line(board: chess.Board, line: list[chess.Move]) -> list[str]:
     return out
 
 
+def enabled_fork_pieces() -> tuple[chess.PieceType, ...]:
+    """The FORK_PIECES setting as piece types, e.g. "knight,queen" -> (KNIGHT, QUEEN). Unknown names are an error."""
+    names = [n.strip().lower() for n in get_settings().fork_pieces.split(",") if n.strip()]
+    return tuple(chess.PIECE_NAMES.index(n) for n in names)
+
+
 def best_fork(ctx: Context) -> VerifiedFork | None:
     """The verified fork (by any piece, P16.07) with the biggest gap, or None. Costs engine calls only if there is a
     candidate; at most max_candidates of them, the most valuable target sets first."""
-    candidates = [c for c in fork_candidates(ctx.board) if c.move != ctx.move][: ctx.max_candidates]
+    pieces = ctx.fork_pieces or enabled_fork_pieces()
+    candidates = [c for c in fork_candidates(ctx.board, pieces) if c.move != ctx.move][: ctx.max_candidates]
     best: VerifiedFork | None = None
     for candidate in candidates:
         found = verify_fork(ctx.board, candidate, ctx.actual_eval(), ctx.evaluator)

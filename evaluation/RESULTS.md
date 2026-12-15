@@ -133,3 +133,43 @@ Lichess themes are machine-generated, so this is agreement with the tags, not ac
 - Borderline positions can change between runs and between the original analysis and the evaluation (HP-092 at gap 199, HP-033), because of the 0.5 s time limit and engine hash state.
 - Mating attacks that begin with a capture (HP-015, HP-047, HP-156) are reported as hanging pieces. They should move to the mate concept when P16.11 exists; that is a rule change and needs a new pipeline version and a new sample.
 - Do not retune thresholds on these samples and then report them as an independent evaluation.
+
+# Part 3: forks by any piece (`forks-any-hanging-v1`, P16.08)
+
+Protocol: `SPEC.md`, "Spec v3". Fill in this part from the reports; do not change detector rules after seeing them.
+
+Run date: …  
+Engine: Stockfish 15.1, depth 14, 0.5 s per move (the detector's own limits)  
+Sample: `labels/fork_positions_v1.csv` (… positions; strata in `fork_positions_v1.manifest.json`)  
+Labels: … positive, … negative, … uncertain; labelled by …; second reviewer on … positions (raw agreement …, Cohen's kappa …)
+
+| Report | Machine | Task |
+| --- | --- | --- |
+| `reports/real-games-fork-forks-any-hanging-v1-….json`, `-rerun1.json` | … | E |
+
+## Task E: missed forks in real games
+
+| Forking piece | Reports | Precision (95% CI) | Labelled positives | Recall (95% CI) | Decision |
+| --- | --- | --- | --- | --- | --- |
+| all pieces | … | … | … | … | — |
+| pawn | … | … | … | … | on / off / too few |
+| knight | … | … | … | … | … |
+| bishop | … | … | … | … | … |
+| rook | … | … | … | … | … |
+| queen | … | … | … | … | … |
+| king | … | … | … | … | … |
+
+### Error review
+
+For every false positive and false negative (the `errors` list in the report): position id, piece, what the detector saw, why the label differs.
+
+## Task F: puzzle agreement per piece
+
+Run after P16.14 (the puzzle subset then has forks by every piece).
+
+## Limitations (Part 3)
+
+- Who labelled, and the shared engine family between labels and detector.
+- Strata are over-sampled; metrics are not population-weighted.
+- Pieces with few reports have wide intervals.
+
