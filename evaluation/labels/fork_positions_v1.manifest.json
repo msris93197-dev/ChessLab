@@ -1,0 +1,42 @@
+{
+  "sample": "fork_positions_v1.csv",
+  "concept": "fork",
+  "created": "2026-12-15",
+  "seed": 20261215,
+  "pipeline_version_for_strata": "forks-any-hanging-v1",
+  "frame": "player turns in imported Lichess games with a succeeded forks-any-hanging-v1 analysis run",
+  "games": 737,
+  "players": {
+    "DrNykterstein": 268,
+    "maia5": 239,
+    "maia1": 230
+  },
+  "frame_size": {
+    "random": 20054,
+    "hard-knight": 1045,
+    "hard-queen": 128,
+    "hard-rook": 877,
+    "positive": 27,
+    "hard-bishop": 380,
+    "hard-pawn": 119,
+    "hard-king": 0
+  },
+  "sample_size": {
+    "hard-knight": 18,
+    "positive": 27,
+    "hard-rook": 18,
+    "hard-bishop": 18,
+    "hard-queen": 18,
+    "hard-pawn": 18,
+    "random": 60
+  },
+  "settings": {
+    "positives": 60,
+    "hard": 90,
+    "contact": 0,
+    "random": 60,
+    "per_game": 2,
+    "min_ply": 6
+  },
+  "note": "Detector positives and hard negatives are over-sampled; weight by frame_size / sample_size per stratum when estimating rates for the whole frame."
+}
