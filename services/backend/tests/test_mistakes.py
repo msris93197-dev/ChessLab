@@ -184,6 +184,7 @@ def test_new_scores_clear_the_old_labels(client, scored_game, monkeypatch):
     with SessionLocal() as db:
         assert db.scalar(select(MoveEval.tactic).where(MoveEval.ply == 2)) is None
 
+
 def test_background_uploads_queue_the_check_at_import_priority(client, scored_game):
     game_id, headers = scored_game
     run_jobs("none")  # empty the queue
