@@ -6,7 +6,7 @@ import { MoveAnalysisPanel } from "../components/MoveAnalysisPanel";
 import { ReviewView } from "../components/ReviewView";
 import { Card } from "../components/ui/Card";
 import { ErrorState, Loading } from "../components/ui/Feedback";
-import { useMoveAnalysis } from "../hooks/useMoveAnalysis";
+import { STORAGE_NOTE, useMoveAnalysis } from "../hooks/useMoveAnalysis";
 import { usePolling } from "../hooks/usePolling";
 
 const FINAL = ["succeeded", "partial", "failed"];
@@ -20,9 +20,9 @@ export function ReviewPage() {
   );
   // P16.02/P16.03: every move is also scored in the browser (or loaded if saved), while the server looks for named tactics.
   const moves = useMoveAnalysis(gameId, data?.pgn ?? null);
-  const movePanel = data && (
-    <MoveAnalysisPanel state={moves.state} playerColor={data.player_color} onCancel={moves.cancel} onRestart={moves.start} />
-  );
+  const movePanel = <MoveAnalysisPanel state={moves.state} onCancel={moves.cancel} onRestart={moves.start} />;
+  // P16.04: once every move is scored, the review itself shows accuracy, the graph and every mistake.
+  const scored = moves.state.status === "done" ? moves.state : null;
   if (error && !data) return <ErrorState message={error.message} />;
   if (!data) return <Loading>Loading review…</Loading>;
   if (!FINAL.includes(data.analysis_state)) {
@@ -46,9 +46,10 @@ export function ReviewPage() {
   if (data.analysis_state === "failed") return <ErrorState message="Analysis of this game failed. Try again later, or analyse another game." />;
   return (
     <>
-      <PageHeader eyebrow="Review" title="Game review" description="Each finding shows the move you played, the fork you missed, and the engine line that proves it." />
+      <PageHeader eyebrow="Review" title="Game review"
+        description="Verified findings show the move you played, the idea you missed and the engine line that proves it. Every move is also scored, with the best move for each mistake." />
       {movePanel}
-      <ReviewView review={data} />
+      <ReviewView review={data} moves={scored?.result ?? null} movesNote={scored ? STORAGE_NOTE[scored.storage] : undefined} />
     </>
   );
 }

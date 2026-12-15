@@ -6,6 +6,12 @@ import { AnalysisCancelled, analyseGame, type GameAnalysis } from "../game/analy
 /** loaded: scores saved earlier; saved: just analysed and stored; not-saved: analysed, but the upload failed. */
 export type Storage = "loaded" | "saved" | "not-saved";
 
+export const STORAGE_NOTE: Record<Storage, string> = {
+  loaded: "Scores saved with this game.",
+  saved: "Scores saved with this game.",
+  "not-saved": "The scores could not be saved, so they will be checked again next time.",
+};
+
 export type MoveAnalysisState =
   | { status: "idle" }
   | { status: "running"; done: number; total: number }

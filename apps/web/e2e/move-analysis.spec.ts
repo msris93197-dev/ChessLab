@@ -1,6 +1,7 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-// P16.02/P16.03: every move is checked in the browser with the real Stockfish worker, then uploaded. The API is
+// P16.02-P16.04: every move is checked in the browser with the real Stockfish worker, uploaded, and shown in the review. The API is
 // mocked; the server's validation and classes are covered by services/backend/tests/test_move_evals.py.
 
 const SHORT = "1. f4 e5 2. g4 Qh4# 0-1";
@@ -33,11 +34,13 @@ async function mockReview(page: Page, pgn: string, { saved = null as unknown, pu
   await page.route("**/health/live", (route) => route.fulfill({ json: { status: "ok" } }));
   await page.route("**/v1/auth/providers", (route) => route.fulfill({ json: { github: false } }));
   await page.route("**/v1/sessions", (route) => route.fulfill({ status: 201, json: { token: "guest-token", visitor_id: "v1", expires_at: "2099-01-01T00:00:00Z" } }));
-  await page.route("**/v1/games/g1/review", (route) => route.fulfill({ json: {
-    game_id: "g1", pgn, initial_fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", player_color: "white",
-    analysis_state: "succeeded", pipeline_version: "forks-hanging-v1", engine: "Stockfish 15.1", limits: {},
-    positions_total: 2, positions_analyzed: 2, findings: [], is_demo: false,
-  } }));
+  await page.route("**/v1/games/g1/review", (route) => route.fulfill({
+    json: {
+      game_id: "g1", pgn, initial_fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", player_color: "white",
+      analysis_state: "succeeded", pipeline_version: "forks-hanging-v1", engine: "Stockfish 15.1", limits: {},
+      positions_total: 2, positions_analyzed: 2, findings: [], is_demo: false,
+    }
+  }));
   await page.route("**/v1/games/g1/move-evals", (route) => {
     if (route.request().method() === "GET") {
       return saved ? route.fulfill({ json: saved })
@@ -53,9 +56,9 @@ async function mockReview(page: Page, pgn: string, { saved = null as unknown, pu
 test("a review checks every move in the browser, uploads the scores and shows the server's classes", async ({ page }) => {
   const uploads = await mockReview(page, SHORT);
   await page.goto("/review/g1");
-  const result = page.getByTestId("move-analysis-result");
-  await expect(result).toContainText("All 4 moves checked in your browser with stockfish.js 19.0.1 lite at depth 14. Saved with this game.", { timeout: 60_000 });
-  await expect(result).toContainText("You: 1 blunder, 1 mistake, 0 inaccuracies · accuracy 12%");
+  const accuracy = page.getByTestId("accuracy");
+  await expect(accuracy).toContainText("You (white)12%accuracy1 blunder · 1 mistake · 0 inaccuracies", { timeout: 60_000 });
+  await expect(page.getByText("Scores saved with this game.", { exact: false })).toBeVisible();
 
   expect(uploads).toHaveLength(1);
   const upload = uploads[0] as { engine: string; search_limit: unknown; plies: Record<string, unknown>[] };
@@ -70,9 +73,8 @@ test("a review checks every move in the browser, uploads the scores and shows th
 test("saved scores are shown without running the engine again", async ({ page }) => {
   const uploads = await mockReview(page, SHORT, { saved: STORED });
   await page.goto("/review/g1");
-  const result = page.getByTestId("move-analysis-result");
-  await expect(result).toContainText("You: 1 blunder, 1 mistake");
-  await expect(result).toContainText("Saved with this game.");
+  await expect(page.getByTestId("accuracy")).toContainText("1 blunder · 1 mistake");
+  await expect(page.getByText("Scores saved with this game.", { exact: false })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Move check progress" })).toHaveCount(0);
   expect(uploads).toHaveLength(0);
 });
@@ -91,8 +93,40 @@ test("the move check shows progress, can be cancelled and started again, and the
   await expect(bar).toHaveCount(0);
 
   await page.getByRole("button", { name: "Check every move" }).click();
-  const result = page.getByTestId("move-analysis-result");
-  await expect(result).toContainText("All 80 moves checked", { timeout: 90_000 });
   // The upload failed: the browser's own result is shown, and the page says so.
-  await expect(result).toContainText("Could not be saved, so they will be checked again next time.");
+  await expect(page.getByText("The scores could not be saved, so they will be checked again next time.", { exact: false }))
+    .toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("table", { name: "Moves" }).getByRole("button")).toHaveCount(80);
+});
+
+test("every mistake is marked, with the best move, a graph and a table, and no axe violations", async ({ page }) => {
+  await mockReview(page, SHORT, { saved: STORED });
+  await page.goto("/review/g1");
+  const moves = page.getByRole("table", { name: "Moves" });
+  // The symbol (??) is visible but hidden from screen readers, which hear the class instead.
+  await expect(moves.getByRole("button", { name: "g4 (blunder)" })).toBeVisible();
+  await expect(moves.getByRole("button", { name: "f4 (mistake)" })).toBeVisible();
+  await expect(moves.getByRole("button", { name: "e5", exact: true })).toBeVisible();
+  await expect(moves.getByRole("button", { name: "g4 (blunder)" })).toHaveText("g4?? (blunder)");
+
+  await moves.getByRole("button", { name: "g4 (blunder)" }).click();
+  const details = page.getByTestId("move-details");
+  await expect(details).toContainText("2. g4?? blunder");
+  await expect(details).toContainText("Score after the move: #−1. Best was fxe5 (+0.10).");
+
+  // Clicking the graph selects a move too.
+  await page.getByTestId("graph-move-0").click();
+  await expect(details).toContainText("1. f4? mistake");
+  await expect(details).toContainText("Best was e4 (+0.30).");
+
+  // The table carries the graph's data for keyboard and screen-reader users.
+  await page.getByText("Show the graph as a table").click();
+  const table = page.getByRole("table", { name: "Score after every move, from White's point of view" });
+  await expect(table.getByRole("row")).toHaveCount(5); // header + 4 moves
+  await expect(table.getByRole("row").nth(3)).toContainText("2.g4#−1Blunder ??fxe5");
+  await table.getByRole("button", { name: "Show move 1… e5" }).click();
+  await expect(details).toHaveCount(0); // e5 is not a mistake: nothing to explain
+
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 });

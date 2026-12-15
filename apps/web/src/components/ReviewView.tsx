@@ -5,9 +5,13 @@ import { Chessboard } from "react-chessboard";
 import { useNavigate } from "react-router-dom";
 import { ApiError, post } from "../api/client";
 import type { Evidence, PracticeSession, Review } from "../api/types";
+import type { GameAnalysis } from "../game/analyseGame";
 import { positionsFromPgn } from "../game/chessHelpers";
+import type { MoveClass } from "../game/moveClasses";
+import { CLASS_LABEL, countClasses, formatScore, MARK, moveLabel, sanOf } from "../game/moveMarks";
 import { cn } from "../lib/cn";
 import { boardTheme } from "./board";
+import { EvalGraph } from "./EvalGraph";
 import { MoveList } from "./MoveList";
 import { Button } from "./ui/Button";
 import { Panel } from "./ui/Card";
@@ -15,25 +19,58 @@ import { Alert, Badge } from "./ui/Feedback";
 
 type Arrow = [string, string, string];
 
-/** Shared by the private review page and the public demo. Shows evidence, never invented prose. */
-export function ReviewView({ review }: { review: Review }) {
+const PLAYED = "rgb(224, 115, 95)";
+const BEST = "rgb(132, 194, 124)";
+const arrow = (uci: string, colour: string): Arrow => [uci.slice(0, 2), uci.slice(2, 4), colour];
+
+/** Shared by the private review page and the public demo. Shows evidence, never invented prose.
+ *  P16.04: with `moves` (every move scored, ADR 0007) it also shows accuracy, a graph and every mistake. */
+export function ReviewView({ review, moves = null, movesNote }: { review: Review; moves?: GameAnalysis | null; movesNote?: string }) {
   const navigate = useNavigate();
   const { positions, sans } = useMemo(() => positionsFromPgn(review.pgn), [review.pgn]);
   const [ply, setPly] = useState(review.findings[0]?.ply ?? 0);
   const [active, setActive] = useState<Evidence | null>(review.findings[0] ?? null);
   const [lineStep, setLineStep] = useState(0); // 0 = show the position before the missed move
+  const [focus, setFocus] = useState<number | null>(null); // a classified move whose best move is shown
   const [error, setError] = useState<string | null>(null);
 
-  const fen = active && lineStep > 0 ? fenAfterLine(active, lineStep) : positions[ply];
-  const arrows: Arrow[] = active && active.ply === ply && lineStep === 0
-    ? [[active.actual_uci.slice(0, 2), active.actual_uci.slice(2, 4), "rgb(224, 115, 95)"],
-      [active.candidate_uci.slice(0, 2), active.candidate_uci.slice(2, 4), "rgb(132, 194, 124)"]]
-    : [];
+  const whiteStarts = useMemo(() => new Chess(positions[0]).turn() === "w", [positions]);
+  const marks = useMemo(() => {
+    const out: Record<number, MoveClass> = {};
+    for (const p of moves?.plies ?? []) if (p.class) out[p.ply] = p.class;
+    return out;
+  }, [moves]);
+  const focused = focus !== null && moves ? moves.plies[focus] ?? null : null;
+
+  let fen = positions[ply];
+  let arrows: Arrow[] = [];
+  if (active && lineStep > 0) {
+    fen = fenAfterLine(active, lineStep);
+  } else if (focused) {
+    fen = positions[focused.ply]; // the position before the mistake, with the move played and the best move
+    arrows = [arrow(focused.uci, PLAYED)];
+    if (focused.best_uci && focused.best_uci !== focused.uci) arrows.push(arrow(focused.best_uci, BEST));
+  } else if (active && active.ply === ply) {
+    arrows = [arrow(active.actual_uci, PLAYED), arrow(active.candidate_uci, BEST)];
+  }
 
   function selectFinding(f: Evidence) {
     setActive(f);
     setPly(f.ply);
     setLineStep(0);
+    setFocus(null);
+  }
+
+  function selectMove(p: number) {
+    setLineStep(0);
+    setPly(p + 1);
+    setFocus(marks[p] ? p : null);
+  }
+
+  function step(to: number) {
+    setLineStep(0);
+    setFocus(null);
+    setPly(Math.min(positions.length - 1, Math.max(0, to)));
   }
 
   async function practice(f: Evidence) {
@@ -48,19 +85,25 @@ export function ReviewView({ review }: { review: Review }) {
 
   return (
     <section className="grid gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)]">
-      <div className="w-full max-w-[600px]">
+      <div className="flex w-full max-w-[600px] flex-col gap-3">
         <Chessboard id="review-board" position={fen} arePiecesDraggable={false} customArrows={arrows as never}
           boardOrientation={review.player_color} {...boardTheme} />
-        <div className="mt-3 flex items-center gap-2">
-          <Button variant="secondary" size="icon" aria-label="Previous move"
-            onClick={() => { setLineStep(0); setPly(Math.max(0, ply - 1)); }}><ChevronLeft aria-hidden="true" className="size-5" /></Button>
-          <Button variant="secondary" size="icon" aria-label="Next move"
-            onClick={() => { setLineStep(0); setPly(Math.min(positions.length - 1, ply + 1)); }}><ChevronRight aria-hidden="true" className="size-5" /></Button>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="icon" aria-label="Previous move" onClick={() => step(ply - 1)}>
+            <ChevronLeft aria-hidden="true" className="size-5" />
+          </Button>
+          <Button variant="secondary" size="icon" aria-label="Next move" onClick={() => step(ply + 1)}>
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </Button>
           <span className="ml-2 flex items-center gap-3 text-xs text-muted">
             <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-danger" />played</span>
-            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-success" />missed idea / capture</span>
+            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-success" />best move / missed idea</span>
           </span>
         </div>
+        {moves && (
+          <EvalGraph result={moves} positions={positions} current={focus ?? (ply > 0 ? ply - 1 : null)} onSelect={selectMove}
+            whiteStarts={whiteStarts} />
+        )}
       </div>
 
       <div className="flex flex-col gap-4">
@@ -97,7 +140,7 @@ export function ReviewView({ review }: { review: Review }) {
                     <div className="mt-3 flex flex-wrap items-center gap-1">
                       <span className="mr-1 text-xs font-semibold tracking-[0.12em] text-muted uppercase">Line</span>
                       {f.line_san.map((san, i) => (
-                        <button key={i} onClick={() => setLineStep(i + 1)}
+                        <button key={i} onClick={() => { setFocus(null); setLineStep(i + 1); }}
                           className={cn("cursor-pointer rounded px-1.5 py-0.5 font-mono text-sm transition-colors",
                             lineStep === i + 1 ? "bg-brand-500 text-surface" : "text-ink hover:bg-ink/5")}>{san}</button>
                       ))}
@@ -113,9 +156,51 @@ export function ReviewView({ review }: { review: Review }) {
           {error && <Alert className="mt-3">{error}</Alert>}
         </Panel>
 
+        {moves && (
+          <Panel title="Every move">
+            <div className="grid gap-3 sm:grid-cols-2" data-testid="accuracy">
+              {(["white", "black"] as const).map((color) => {
+                const counts = countClasses(moves, color);
+                const accuracy = moves.accuracy[color];
+                return (
+                  <div key={color} className="rounded-lg border border-line bg-panel px-4 py-3">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">
+                      {color === review.player_color ? "You" : "Opponent"} ({color})
+                    </p>
+                    <p className="mt-1 font-mono text-2xl tabular-nums">{accuracy === null ? "–" : `${Math.round(accuracy)}%`}</p>
+                    <p className="text-xs text-muted">accuracy</p>
+                    <p className="mt-2 text-sm">
+                      {counts.blunder} {counts.blunder === 1 ? "blunder" : "blunders"} · {counts.mistake} {counts.mistake === 1 ? "mistake" : "mistakes"} ·{" "}
+                      {counts.inaccuracy} {counts.inaccuracy === 1 ? "inaccuracy" : "inaccuracies"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            {focused?.class && (
+              <div className="mt-3 rounded-lg border border-line bg-raised px-3 py-2.5 text-sm" role="status" data-testid="move-details">
+                <p className="font-medium">
+                  {moveLabel(focused.ply, focused.color, whiteStarts)} {focused.san}{MARK[focused.class]} {CLASS_LABEL[focused.class].toLowerCase()}
+                </p>
+                <p className="mt-1 text-muted">
+                  Score after the move: <span className="font-mono text-ink">{formatScore(focused.after)}</span>.
+                  {focused.best_uci && (
+                    <> Best was <span className="font-mono text-ink">{sanOf(positions[focused.ply], focused.best_uci)}</span>{" "}
+                      (<span className="font-mono">{formatScore(focused.best_score)}</span>).</>
+                  )}
+                </p>
+                <p className="mt-1 text-xs text-muted">Scores are from White's point of view, in pawns.</p>
+              </div>
+            )}
+            <p className="mt-3 text-xs text-muted">
+              Click a marked move (?! inaccuracy, ? mistake, ?? blunder) or a point on the graph to see the best move.
+              {movesNote ? ` ${movesNote}` : ""}
+            </p>
+          </Panel>
+        )}
+
         <Panel title="Moves">
-          <MoveList sans={sans} current={ply - 1} onSelect={(p) => { setLineStep(0); setPly(p + 1); }}
-            highlight={review.findings.map((f) => f.ply)} />
+          <MoveList sans={sans} current={ply - 1} onSelect={selectMove} highlight={review.findings.map((f) => f.ply)} marks={marks} />
         </Panel>
       </div>
     </section>
