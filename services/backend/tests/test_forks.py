@@ -156,7 +156,11 @@ def test_knight_only_search_still_works_for_the_evaluation_scripts():
     assert knight_fork_candidates(chess.Board("4k3/8/8/7r/8/8/8/3QK3 w - - 0 1")) == []
 
 
-def test_explanation_names_the_forking_piece():
+def test_explanation_names_the_forking_piece(monkeypatch):
+    from app.config import get_settings
+
+    # Queen forks are off by default since P16.08 (RESULTS.md Part 3); the code is kept, so switch them on here.
+    monkeypatch.setattr(get_settings(), "fork_pieces", "pawn,knight,bishop,rook,queen,king")
     fen = "4k3/8/8/7r/8/8/8/3QK3 w - - 0 1"
     board = chess.Board(fen)
     line = [board.parse_san("Qe2+")]
@@ -180,6 +184,7 @@ def test_a_piece_type_can_be_switched_off(monkeypatch):
     line = [chess.Move.from_uci(u) for u in ("d1e2", "e8d8", "e2h5")]
     evaluator = FakeEvaluator({(fen, "d1e2"): MoveEval(cp=600, mate=None, pv=line)})
     ctx = lambda: detectors.Context(chess.Board(fen), 0, chess.Move.from_uci("e1f1"), evaluator)  # noqa: E731
+    monkeypatch.setattr(get_settings(), "fork_pieces", "pawn,knight,bishop,rook,queen,king")
     assert detectors.best_fork(ctx()) is not None
     monkeypatch.setattr(get_settings(), "fork_pieces", "pawn,knight,bishop,rook,king")
     assert detectors.enabled_fork_pieces() == (chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.KING)

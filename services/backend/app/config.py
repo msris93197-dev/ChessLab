@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     max_mistakes_checked: int = 12  # P16.05: mistakes per game checked for a named tactic (blunders first)
     # P16.08: which pieces may fork. A piece type whose measured precision misses the ADR 0007 bar is removed here
     # (environment variable FORK_PIECES, comma-separated) and the Methodology page says so.
-    fork_pieces: str = "pawn,knight,bishop,rook,queen,king"
+    # Queen removed after P16.08 (precision 40-60% on 5 reports; evaluation/RESULTS.md Part 3).
+    fork_pieces: str = "pawn,knight,bishop,rook,king"
 
     # Imports
     max_import_games: int = 200

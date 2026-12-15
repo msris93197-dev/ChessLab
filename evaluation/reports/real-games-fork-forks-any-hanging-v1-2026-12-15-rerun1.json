@@ -1,0 +1,241 @@
+{
+  "task": "missed_fork_any_piece_in_real_games",
+  "labels": "/evaluation/labels/fork_positions_v1.csv",
+  "n": 177,
+  "tp": 13,
+  "fp": 7,
+  "fn": 2,
+  "tn": 155,
+  "precision": 0.65,
+  "precision_95ci": [
+    0.43285051021946463,
+    0.8188104521320554
+  ],
+  "recall": 0.8666666666666667,
+  "recall_95ci": [
+    0.6211750079348376,
+    0.9626395301086407
+  ],
+  "f1": 0.7428571428571429,
+  "by_piece": {
+    "pawn": {
+      "n": 3,
+      "tp": 2,
+      "fp": 0,
+      "fn": 1,
+      "tn": 0,
+      "precision": 1.0,
+      "precision_95ci": [
+        0.34237195288961925,
+        1.0
+      ],
+      "recall": 0.6666666666666666,
+      "recall_95ci": [
+        0.2076549551264879,
+        0.9385096847238394
+      ],
+      "f1": 0.8
+    },
+    "knight": {
+      "n": 10,
+      "tp": 8,
+      "fp": 2,
+      "fn": 0,
+      "tn": 0,
+      "precision": 0.8,
+      "precision_95ci": [
+        0.49015684672072335,
+        0.9433190520193067
+      ],
+      "recall": 1.0,
+      "recall_95ci": [
+        0.6755843804891231,
+        1.0
+      ],
+      "f1": 0.888888888888889
+    },
+    "rook": {
+      "n": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1.0,
+      "precision_95ci": [
+        0.20654329147389294,
+        1.0
+      ],
+      "recall": 1.0,
+      "recall_95ci": [
+        0.20654329147389294,
+        1.0
+      ],
+      "f1": 1.0
+    },
+    "queen": {
+      "n": 8,
+      "tp": 2,
+      "fp": 5,
+      "fn": 1,
+      "tn": 0,
+      "precision": 0.2857142857142857,
+      "precision_95ci": [
+        0.0822171657090155,
+        0.6410709098517873
+      ],
+      "recall": 0.6666666666666666,
+      "recall_95ci": [
+        0.2076549551264879,
+        0.9385096847238394
+      ],
+      "f1": 0.4
+    }
+  },
+  "uncertain": [
+    {
+      "position_id": "FK-003",
+      "predicted": false,
+      "piece": null
+    },
+    {
+      "position_id": "FK-007",
+      "predicted": false,
+      "piece": null
+    },
+    {
+      "position_id": "FK-056",
+      "predicted": true,
+      "piece": "queen"
+    },
+    {
+      "position_id": "FK-060",
+      "predicted": true,
+      "piece": "queen"
+    },
+    {
+      "position_id": "FK-077",
+      "predicted": false,
+      "piece": null
+    },
+    {
+      "position_id": "FK-117",
+      "predicted": true,
+      "piece": "knight"
+    },
+    {
+      "position_id": "FK-138",
+      "predicted": true,
+      "piece": "knight"
+    }
+  ],
+  "errors": [
+    {
+      "position_id": "FK-008",
+      "label": "0",
+      "label_piece": "",
+      "found": {
+        "move": "c3d3",
+        "piece": "queen",
+        "gap_cp": 1727,
+        "gain": 4
+      },
+      "notes": "Worksheet flag fork-is-second-best: checked every fork move at depth 20; none met the rule."
+    },
+    {
+      "position_id": "FK-055",
+      "label": "1",
+      "label_piece": "pawn",
+      "found": null,
+      "notes": "e5 forks bd6 nf6; gain=2 captured=True, gap 217 (depth 20, also at depth 24)."
+    },
+    {
+      "position_id": "FK-056",
+      "label": "?",
+      "label_piece": "",
+      "found": {
+        "move": "g8g6",
+        "piece": "queen",
+        "gap_cp": 99354,
+        "gain": 3
+      },
+      "notes": "Qg6+ forks Kd6 and Rd3 and mates, but the played Rd8+ is already +11 and mates at depth 24; gap depends on depth."
+    },
+    {
+      "position_id": "FK-060",
+      "label": "?",
+      "label_piece": "",
+      "found": {
+        "move": "d1d7",
+        "piece": "queen",
+        "gap_cp": 98476,
+        "gain": -9
+      },
+      "notes": "Qd7# (attacks Ke8 and Ng4) is mate in one; the played Nxg4 is +32 and also mates at depth 24, so by the score-gap rule it is borderline. A clear practical miss."
+    },
+    {
+      "position_id": "FK-066",
+      "label": "1",
+      "label_piece": "queen",
+      "found": null,
+      "notes": "Qa4+ forks Ke8 and undefended Bb4; rechecked alone at depth 20 and 24: Qxb4 wins the bishop, gain 3-4, gap 527-542. The first batch run found a different line (engine nondeterminism), so it was rechecked."
+    },
+    {
+      "position_id": "FK-110",
+      "label": "0",
+      "label_piece": "",
+      "found": {
+        "move": "g5e3",
+        "piece": "queen",
+        "gap_cp": 98459,
+        "gain": 8
+      },
+      "notes": ""
+    },
+    {
+      "position_id": "FK-117",
+      "label": "?",
+      "label_piece": "",
+      "found": {
+        "move": "e4d6",
+        "piece": "knight",
+        "gap_cp": 150,
+        "gain": 3
+      },
+      "notes": "Nd6+ forks Ke8 and Bb7, gain 3 at depth 20 with gap 182, but not verified at depth 24 (gap/gain fall below the thresholds)."
+    },
+    {
+      "position_id": "FK-138",
+      "label": "?",
+      "label_piece": "",
+      "found": {
+        "move": "d5c7",
+        "piece": "knight",
+        "gap_cp": 153,
+        "gain": 2
+      },
+      "notes": "Same position as FK-003 (another game): Nc7 forks Ra8 and Re8, gain 2, gap 159: right at both thresholds."
+    },
+    {
+      "position_id": "FK-174",
+      "label": "0",
+      "label_piece": "",
+      "found": {
+        "move": "d2h6",
+        "piece": "queen",
+        "gap_cp": 166,
+        "gain": 4
+      },
+      "notes": ""
+    }
+  ],
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-15"
+}

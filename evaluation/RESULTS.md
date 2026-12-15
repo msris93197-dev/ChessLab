@@ -136,32 +136,49 @@ Lichess themes are machine-generated, so this is agreement with the tags, not ac
 
 # Part 3: forks by any piece (`forks-any-hanging-v1`, P16.08)
 
-Protocol: `SPEC.md`, "Spec v3". Fill in this part from the reports; do not change detector rules after seeing them.
+Protocol: `SPEC.md`, "Spec v3". Filled in from the reports; no detector rule was changed after seeing them.
 
-Run date: …  
+Run date: 2026-12-15  
 Engine: Stockfish 15.1, depth 14, 0.5 s per move (the detector's own limits)  
-Sample: `labels/fork_positions_v1.csv` (… positions; strata in `fork_positions_v1.manifest.json`)  
-Labels: … positive, … negative, … uncertain; labelled by …; second reviewer on … positions (raw agreement …, Cohen's kappa …)
+Sample: `labels/fork_positions_v1.csv` (177 positions from 737 imported Lichess games of three players; strata in `fork_positions_v1.manifest.json`: all 27 detector positives, 18 hard negatives each for pawn, knight, bishop, rook and queen, 60 random; no king candidate existed, so `hard-king` is empty)  
+Labels: 15 positive, 155 negative, 7 uncertain; labelled by an AI assistant with Stockfish 15.1 at depth 20 (`reviewer` = "AI, Stockfish-assisted"); second reviewer: not done yet (50 positions in `labels/fork_positions_v1.second.csv`, to be labelled blind by Siva prasad)
 
 | Report | Machine | Task |
 | --- | --- | --- |
-| `reports/real-games-fork-forks-any-hanging-v1-….json`, `-rerun1.json` | … | E |
+| `reports/real-games-fork-forks-any-hanging-v1-2026-12-15.json`, `-rerun1.json` | local Docker (API image), Windows 11 host | E |
+
+**How the labels were made.** A script independent of the detector code (it does not import `app.analysis`) listed every legal move of every piece that meets the Part 3 target rules (no cap of 3 candidates), searched each one and the move played with Stockfish at depth 20 (`root_moves`), and applied the rule in Spec v3: capture of a forked non-king target and a net gain of at least 2 pawns within 10 plies (or forced mate), and a gap of at least 150 cp. The borderline rule was fixed before the run: `?` when the deciding candidate's gap is within 30 cp of 150 or the verdict changes at depth 24. Every row where the label differed from the worksheet's suggestion (`fork_positions_v1.engine.csv`) was checked again by hand; every `?` and every disagreement is explained in `notes`. The strata file was not opened during labelling.
+
+**Scan cost** (backfill of 840 local games with 3 workers): 3.03 s per game on average, p90 6.30 s (`forks-hanging-v1`: 1.06 s, p90 2.34 s). Forks found on the same games: 29 (`forks-hanging-v1`: 11).
 
 ## Task E: missed forks in real games
 
-| Forking piece | Reports | Precision (95% CI) | Labelled positives | Recall (95% CI) | Decision |
-| --- | --- | --- | --- | --- | --- |
-| all pieces | … | … | … | … | — |
-| pawn | … | … | … | … | on / off / too few |
-| knight | … | … | … | … | … |
-| bishop | … | … | … | … | … |
-| rook | … | … | … | … | … |
-| queen | … | … | … | … | … |
-| king | … | … | … | … | … |
+Primary metrics use the resolved labels (the 7 `?` rows left out, as in Parts 1 and 2); the range shows precision with `?` scored as negative and as positive. Run 1 / rerun 1.
+
+| Forking piece | Reports | Precision (95% CI) | Labelled positives | Recall (95% CI) | Precision range (`?` as 0 / 1) | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| all pieces | 16 / 16 | 81% (57–93%) / 81% | 15 | 87% (62–96%) / 87% | 65–85% / 65–85% | — |
+| pawn | 2 / 2 | 100% (34–100%) / 100% | 3 | 67% / 67% | 100% / 100% | too few; all correct → on |
+| knight | 8 / 8 | 88% (53–98%) / 100% (68–100%) | 8 | 88% / 100% | 70–90% / 80–100% | too few; see below |
+| bishop | 0 / 0 | — | 0 | — | — | too few (no reports) → on, unmeasured |
+| rook | 1 / 1 | 100% / 100% | 1 | 100% / 100% | 100% / 100% | too few; all correct → on |
+| queen | 5 / 5 | 60% (23–88%) / 40% (12–77%) | 3 | 100% / 67% | 43–71% / 29–57% | too few and not all correct → **off** |
+| king | 0 / 0 | — | 0 | — | — | too few (no reports) → on, unmeasured |
+
+**Queen: off.** `FORK_PIECES` default is now `pawn,knight,bishop,rook,king` (`app/config.py`); set the same on Render. Both queen false positives in run 1 (FK-008, FK-110) are positions where the move played also forces mate: at depth 14 the detector sees the fork's mate but not the played move's, so the gap looks huge. FK-174 (rerun only) has a gap of 166 at depth 14 but 98 at depth 20.
+
+**Knight: decision pending human review.** With fewer than 10 resolved reports, the rule keeps a piece on only if every report is correct. Run 1 has one wrong knight report (FK-125) and rerun 1 has none, so the rule gives "off" for run 1 and "on" for rerun 1. Precision is at or above 85% in both runs on the resolved labels (88% and 100%), and Part 1 measured knight forks alone with no resolved false positive. The decision depends on FK-125 and on the two uncertain knight rows (FK-117, FK-138), so it is left to the human review below. Until then knights stay on.
 
 ### Error review
 
-For every false positive and false negative (the `errors` list in the report): position id, piece, what the detector saw, why the label differs.
+- **FK-008 (queen, label 0, run 1 and rerun).** ...Qd3+ forks Kb1 and Bd5, but the played ...a5 also mates at depth 20 (mate in 21 against mate in 9: gap 12). The detector at depth 14 scores the played move +12, so it reports a gap of 1,727. Label correct by the rule; the detector's depth is the cause.
+- **FK-110 (queen, label 0, both runs).** Same pattern: ...Qe3+ mates in 5, the played ...Nxg3 mates in 9–10 at depth 20 (gap 5); at depth 14 it is +17.
+- **FK-125 (knight, label 0, run 1 only).** ...Nf2 attacks Qd1 and Rh1. The detector's depth-14 line is 7. Nc2 Nxd1, winning the queen; at depth 20 and 24 White plays 7. Ne6 and Black's gain comes from ...Bxa1, not from a forked piece, so the rule is not met. Depth-dependent.
+- **FK-174 (queen, label 0, rerun only).** Qh6+ forks Kg7 and Rc1; gap 166 at depth 14 but 98 at depth 20.
+- **FK-046 (knight, label 1, missed in run 1, found in rerun).** Nxf2 forks Rd1 and Qd3 (gain 3, gap 217). Run-to-run variation at depth 14.
+- **FK-055 (pawn, label 1, missed in both runs).** e5 forks Bd6 and Nf6 (gain 2, gap 217 at depth 20). Gain exactly at the threshold, so a shallower line can miss it.
+- **FK-066 (queen, label 1, missed in rerun).** Qa4+ forks Ke8 and the undefended Bb4 (gain 3–4, gap above 500). Run-to-run variation.
+- **Uncertain rows reported by the detector:** FK-056 and FK-060 (queen; the fork mates, but the played move is already winning and also mates at depth 24; FK-060 is a missed mate in one), FK-117 and FK-138 (knight; gaps 152–182, verdict changes at depth 24). FK-003, FK-007 and FK-077 are uncertain and not reported.
 
 ## Task F: puzzle agreement per piece
 
@@ -169,7 +186,7 @@ Run after P16.14 (the puzzle subset then has forks by every piece).
 
 ## Limitations (Part 3)
 
-- Who labelled, and the shared engine family between labels and detector.
+- The labels were made by an AI assistant with Stockfish, not by a human, and the labels and the detector use the same engine (deeper for the labels). Agreement may be overstated. **To do:** Srikanth reviews every `1` and `?` and a sample of `0` labels; Siva prasad labels the 50 rows of `fork_positions_v1.second.csv` blind; disagreements are settled together and recorded in `notes`, with raw agreement and Cohen's kappa above.
 - Strata are over-sampled; metrics are not population-weighted.
-- Pieces with few reports have wide intervals.
-
+- Pieces with few reports have wide intervals. Bishop and king have no reports at all in this sample: they stay on but are unmeasured.
+- Run-to-run variation at depth 14 changes which knight and queen rows are reported (two runs differ on 4 rows).
