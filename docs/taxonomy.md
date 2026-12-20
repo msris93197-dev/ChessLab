@@ -5,6 +5,7 @@ This document defines exactly what ChessLab reports for each concept. The code i
 - Part 1: Missed knight forks (`knight_fork`), built in P8.
 - Part 2: Hanging pieces (`hanging_piece`), defined in P15.01 and built in P15.02.
 - Part 3: Forks by any piece (`fork`), P16.07. It replaces Part 1's `knight_fork`; Part 1's rules still apply unless Part 3 changes them.
+- Part 4: Pins and skewers (`pin`, `skewer`), P16.09.
 
 # Part 1: Missed knight forks (`knight_fork`)
 
@@ -244,3 +245,72 @@ More candidates per position: every piece type can now fork. The cap stays the s
 | bishop, negative (engine) | `4k3/8/8/8/r7/8/8/4KB2 w - - 0 1` | Bb5+ | candidate, but not verified: bishop against bare king is a draw, so the gap is below 150 cp |
 
 The engine results were checked once with Stockfish 15.1 at depth 14 in the API image on 2026-12-14. P16.08 measures precision and recall on real games, per forking piece.
+
+
+# Part 4: Pins and skewers (`pin`, `skewer`, P16.09)
+
+## 1. The finding
+
+| Field | Value |
+|---|---|
+| `concept` | `pin` or `skewer` |
+| `kind` | `missed_opportunity` (P16.12 adds `allowed_tactic`) |
+| Meaning | On one of **your** moves, a bishop, rook or queen move was available that lined up two enemy pieces, the engine confirms it wins material, and the move you played was clearly worse. |
+| `targets` | two entries with `role`: `front` (the first enemy piece on the line) and `back` (the one behind it) |
+
+Pins and skewers are found only by the mistake check (P16.05): on your mistakes and blunders, not in the whole-game scan. That keeps the engine budget of the scan unchanged.
+
+## 2. Geometry (the candidate)
+
+After our bishop, rook or queen moves, walk each line it moves along (bishops diagonals, rooks ranks and files, queens both) from its new square. The first piece met is the **front** piece, the next piece on the same line after empty squares only is the **back** piece. Both must be enemy pieces, and neither may be a pawn.
+
+- **Pin:** the back piece is worth more than the front piece (pawn 1, knight 3, bishop 3, rook 5, queen 9, king above all). With the king behind it is an absolute pin. The piece to win is the **front** piece.
+- **Skewer:** the front piece is worth more than the back piece (usually the king or the queen in front). The front piece has to move, and the piece to win is the **back** piece.
+- Pieces of equal value (a rook in front of a rook) are neither.
+- A move that is itself checkmate is not a pin or skewer: it belongs to the mate concept (Part 6), even if it also lines pieces up.
+- Promotions are not considered.
+
+## 3. Verified benefit and "missed"
+
+Exactly as for forks (Part 1, sections 3 and 4): the engine line after the candidate (10 plies) must be legal and capture **the piece to win** with a net gain of at least 2 pawns, or force mate; and the candidate must score at least 150 centipawns more than the move played. At most `MAX_CANDIDATES_PER_POSITION` (3) candidates of each kind are checked per position, the most valuable piece to win first.
+
+The code reuses `verify_fork` unchanged: it works for any candidate that has a move and the targets its line must capture.
+
+## 4. Explanations
+
+From the stored evidence only (`explain_line_tactic` in `app/explain/templates.py`):
+
+- pin: "On move 12 (White), the bishop move Bb5 was available. It pins the knight on c6 to the king on e8: the knight cannot move without exposing it. After the strongest reply found, … it wins about 3 pawns of material. You played … instead."
+- skewer: "… the rook move Ra5+ was available. It attacks the king on d5, and when the king moves, the rook on h5 behind it is exposed. …"
+
+## 5. Example positions
+
+Positions marked *test* are unit tests in `tests/test_pins.py` (geometry, plus the verified pin with a fake engine). Positions marked *real* come from imported Lichess games, found with `evaluation/find_examples.py` and checked with Stockfish 15.1 at depth 14 / 0.5 s in the API image on 2026-12-14 ("gap" is the candidate's score minus the score of the move played).
+
+### Positive (must be reported)
+
+| Kind | FEN | Candidate | Source and result |
+|---|---|---|---|
+| pin (absolute) | `4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1` | Bb5 | *test*: the knight on c6 is pinned to the king |
+| pin (relative) | `3qk3/8/8/3n4/8/8/8/R3K3 w - - 0 1` | Rd1 | *test*: the knight on d5 is pinned to the queen |
+| skewer (rook) | `8/8/8/3k3r/8/8/8/R3K3 w - - 0 1` | Ra5+ | *test*: the king moves, Rxh5 |
+| skewer (bishop) | `8/8/8/B1k5/7K/8/8/6r1 w - - 0 1` | Bb6+ | *test*: the king moves, Bxg1 |
+| pin | `8/5k2/R4p2/pBPr1p1p/P6P/5P2/2b3P1/6K1 w - - 4 34` | Bc4 | *real*: pins the rook on d5 to the king on f7; gap +2.52, wins the exchange (played: c6) |
+| pin | `3r2k1/p4pp1/8/8/1Qb1Pq2/P4P2/2BR4/2K5 b - - 6 40` | Qe3 | *real*: pins the rook on d2 to the king on c1; gap +3.79 (played: Rxd2, an even trade) |
+| skewer | `1r4k1/4brpp/3q1p1B/p1pp4/1p2P1Q1/6R1/PPP2PPP/R5K1 w - - 2 21` | Bf4 | *real*: attacks the queen on d6, the rook on b8 behind it falls; gap +4.83 (played: exd5) |
+| skewer | `r4rk1/ppp2ppp/8/3p4/3q1P2/P1P5/2Kn3P/1R6 b - - 2 24` | Qe4+ | *real*: check, then Qxb1; gap +5.47 (played: Nxb1, also winning but less) |
+
+### Negative (must not be reported)
+
+| Kind | FEN | Candidate | Why not |
+|---|---|---|---|
+| neither | `8/8/8/3r3r/8/8/8/R3K1k1 w - - 0 1` | Ra5 | *test*: equal pieces are neither a pin nor a skewer |
+| neither | `4k3/8/2p5/8/8/8/8/4KB2 w - - 0 1` | Bb5 | *test*: pawns never count |
+| neither | `4k3/8/2N5/8/8/8/8/4KB2 w - - 0 1` | Bb5 | *test*: the line stops at the first piece, ours included |
+| neither | `4rrk1/R6p/3p2pb/1p3q2/2p5/2P2P2/1P3Q1P/3K1B1R b - - 1 27` | Qb1# | *test (real position)*: checkmate belongs to Part 6; Re1+ (pin) and Qxf3+ (skewer) are still candidates |
+| skewer | `r2q1rk1/p2nppbp/3p2p1/3Q4/2N5/6PP/PP2PP2/R1B2RK1 w - - 1 15` | Qxa8 | *real*: lines up the queen on d8 and the rook on f8, but ...Qxa8 takes the queen (score -4.87) |
+| skewer | `2rq1rk1/p4pbp/4pnp1/3p4/1P6/P2QB1PP/4PP2/2R2RK1 w - - 1 21` | Rxc8 | *real*: ...Qxc8 is an even trade; no material won |
+| pin | `r1b1k1nr/pppp1ppp/8/2b1q3/4P3/2P2N2/PP3PPP/R1BQKB1R b KQkq - 2 8` | Qh5 | *real*: pins the knight on f3 to the queen, but the move played (Qxe4+) was better |
+| pin | `r1b1k2r/pppp1ppp/5n2/2b5/4q3/2P2N2/PP2BPPP/R1BQ1RK1 b kq - 3 10` | Qd3 | *real*: ...Bxd3 takes the queen |
+
+P16.13 measures precision and recall on real games for both concepts.

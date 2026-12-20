@@ -15,9 +15,10 @@ import chess
 from app.analysis.engine import Evaluator, MoveEval
 from app.analysis.forks import fork_candidates
 from app.analysis.hanging import find_hanging, hanging_candidate
+from app.analysis.pins import line_candidates
 from app.analysis.verify import VerifiedFork, verify_fork
 from app.config import get_settings
-from app.explain.templates import EXPLANATION_VERSION, explain_fork, explain_hanging
+from app.explain.templates import EXPLANATION_VERSION, explain_fork, explain_hanging, explain_line_tactic
 
 
 @dataclass
@@ -117,6 +118,69 @@ def fork_findings(ctx: Context) -> list[dict]:
     return [fork_record(ctx, found)] if found else []
 
 
+def best_line_tactic(ctx: Context, kind: str) -> VerifiedFork | None:
+    """P16.09: the verified pin or skewer (`kind`) with the biggest gap. verify_fork works for any candidate that has a
+    move and the targets the line must win, so pins and skewers reuse it unchanged."""
+    candidates = [c for c in line_candidates(ctx.board) if c.kind == kind and c.move != ctx.move][: ctx.max_candidates]
+    best: VerifiedFork | None = None
+    for candidate in candidates:
+        found = verify_fork(ctx.board, candidate, ctx.actual_eval(), ctx.evaluator)
+        if found and (best is None or found.gap > best.gap):
+            best = found
+    return best
+
+
+def line_record(ctx: Context, found: VerifiedFork) -> dict:
+    board, ply, actual = ctx.board, ctx.ply, ctx.move
+    candidate = found.candidate
+    line_san = san_line(board, found.line)
+    front, back = candidate.front.to_json() | {"role": "front"}, candidate.back.to_json() | {"role": "back"}
+    actual_san = board.san(actual)
+    record = {
+        "ply": ply,
+        "concept": candidate.kind,
+        "kind": "missed_opportunity",
+        "fen_before": board.fen(),
+        "actual_uci": actual.uci(),
+        "actual_san": actual_san,
+        "candidate_uci": candidate.move.uci(),
+        "candidate_san": line_san[0],
+        "targets": [front, back],
+        "line_uci": [m.uci() for m in found.line],
+        "line_san": line_san,
+        "cp_actual": found.actual_eval.cp,
+        "cp_candidate": found.cand_eval.cp,
+        "mate_candidate": found.cand_eval.mate,
+        "material_gain": found.material_gain,
+        "engine_limits": ctx.evaluator.limits,
+        "explanation_version": EXPLANATION_VERSION,
+    }
+    record["explanation"] = explain_line_tactic(
+        ply=ply,
+        kind=candidate.kind,
+        piece=candidate.piece,
+        candidate_san=line_san[0],
+        actual_san=actual_san,
+        front=front,
+        back=back,
+        line_san=line_san,
+        material_gain=found.material_gain,
+        mate=found.cand_eval.mate,
+        depth=ctx.evaluator.limits.get("depth", 0),
+    )
+    return record
+
+
+def pin_findings(ctx: Context) -> list[dict]:
+    found = best_line_tactic(ctx, "pin")
+    return [line_record(ctx, found)] if found else []
+
+
+def skewer_findings(ctx: Context) -> list[dict]:
+    found = best_line_tactic(ctx, "skewer")
+    return [line_record(ctx, found)] if found else []
+
+
 def hanging_findings(ctx: Context) -> list[dict]:
     if not hanging_candidate(ctx.board, ctx.move):
         return []
@@ -166,6 +230,8 @@ Detector = Callable[[Context], list[dict]]
 # P16.07 to P16.12 add entries here; a detector that misses the ADR 0007 shipping bar is simply left out.
 DETECTORS: dict[str, Detector] = {
     "fork": fork_findings,
+    "pin": pin_findings,  # P16.09
+    "skewer": skewer_findings,  # P16.09
     "hanging_piece": hanging_findings,
 }
 

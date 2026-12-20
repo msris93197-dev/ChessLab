@@ -5,6 +5,8 @@ describe("conceptLabel", () => {
   it("uses the known name", () => {
     expect(conceptLabel("fork")).toBe("Fork");
     expect(conceptLabel("hanging_piece")).toBe("Hanging piece");
+    expect(conceptLabel("pin")).toBe("Pin");
+    expect(conceptLabel("skewer")).toBe("Skewer");
   });
 
   it("makes an unknown id readable", () => {

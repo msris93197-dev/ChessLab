@@ -56,6 +56,39 @@ def explain_fork(
     return " ".join(sentences)
 
 
+def explain_line_tactic(
+    *,
+    ply: int,
+    kind: str,
+    piece: str,
+    candidate_san: str,
+    actual_san: str,
+    front: dict,
+    back: dict,
+    line_san: list[str],
+    material_gain: int,
+    mate: int | None,
+    depth: int,
+) -> str:
+    """P16.09: a missed pin or skewer, from the stored evidence only."""
+    front_text, back_text = f"{front['piece']} on {front['square']}", f"{back['piece']} on {back['square']}"
+    if kind == "pin":
+        idea = f"It pins the {front_text} to the {back_text}: the {front['piece']} cannot move without exposing it."
+    else:
+        idea = f"It attacks the {front_text}, and when the {front['piece']} moves, the {back_text} behind it is exposed."
+    reply = line_san[1] if len(line_san) > 1 else None
+    continuation = " ".join(line_san[2:6])
+    sentences = [f"On {move_phrase(ply)}, the {piece} move {candidate_san} was available.", idea]
+    if reply:
+        follow = f", then {continuation}" if continuation else ""
+        sentences.append(f"After the strongest reply found, {reply}{follow}, it {gain_text(material_gain, mate)}.")
+    else:
+        sentences.append(f"It {gain_text(material_gain, mate)}.")
+    sentences.append(f"You played {actual_san} instead.")
+    sentences.append(f"(Best line found at search depth {depth}; this is strong evidence, not a mathematical proof.)")
+    return " ".join(sentences)
+
+
 def explain_hanging(*, ply: int, piece: str, square: str, capturing_move: str, material_lost: int, line_san: list[str]) -> str:
     """Describe a verified hanging piece using only the stored evidence."""
     line = " ".join(line_san[:6])
