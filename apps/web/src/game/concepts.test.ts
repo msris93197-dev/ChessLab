@@ -7,6 +7,7 @@ describe("conceptLabel", () => {
     expect(conceptLabel("hanging_piece")).toBe("Hanging piece");
     expect(conceptLabel("pin")).toBe("Pin");
     expect(conceptLabel("skewer")).toBe("Skewer");
+    expect(conceptLabel("discovered_attack")).toBe("Discovered attack");
   });
 
   it("makes an unknown id readable", () => {

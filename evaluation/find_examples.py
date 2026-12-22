@@ -25,6 +25,7 @@ from sqlalchemy import select
 backend_root = Path(__file__).resolve().parent.parent / "services" / "backend"
 sys.path.insert(0, str(backend_root if backend_root.is_dir() else "/app"))
 from app.analysis.detectors import DETECTORS, Context  # noqa: E402
+from app.analysis.discovered import discovered_candidates  # noqa: E402
 from app.analysis.forks import fork_candidates  # noqa: E402
 from app.analysis.pins import line_candidates  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
@@ -37,6 +38,8 @@ def geometry(concept: str, board: chess.Board, played: chess.Move) -> list[str]:
     """SAN of the cheap candidates for `concept` in this position (not the move played)."""
     if concept in ("pin", "skewer"):
         moves = [c.move for c in line_candidates(board) if c.kind == concept]
+    elif concept == "discovered_attack":
+        moves = [c.move for c in discovered_candidates(board)]
     elif concept == "fork":
         moves = [c.move for c in fork_candidates(board)]
     else:

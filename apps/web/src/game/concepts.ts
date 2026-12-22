@@ -3,6 +3,7 @@ export const CONCEPT_LABEL: Record<string, string> = {
   fork: "Fork", // knight_fork until P16.07
   pin: "Pin", // P16.09
   skewer: "Skewer", // P16.09
+  discovered_attack: "Discovered attack", // P16.10
   hanging_piece: "Hanging piece",
 };
 

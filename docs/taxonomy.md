@@ -6,6 +6,7 @@ This document defines exactly what ChessLab reports for each concept. The code i
 - Part 2: Hanging pieces (`hanging_piece`), defined in P15.01 and built in P15.02.
 - Part 3: Forks by any piece (`fork`), P16.07. It replaces Part 1's `knight_fork`; Part 1's rules still apply unless Part 3 changes them.
 - Part 4: Pins and skewers (`pin`, `skewer`), P16.09.
+- Part 5: Discovered attacks (`discovered_attack`), P16.10.
 
 # Part 1: Missed knight forks (`knight_fork`)
 
@@ -314,3 +315,63 @@ Positions marked *test* are unit tests in `tests/test_pins.py` (geometry, plus t
 | pin | `r1b1k2r/pppp1ppp/5n2/2b5/4q3/2P2N2/PP2BPPP/R1BQ1RK1 b kq - 3 10` | Qd3 | *real*: ...Bxd3 takes the queen |
 
 P16.13 measures precision and recall on real games for both concepts.
+
+# Part 5: Discovered attacks (`discovered_attack`, P16.10)
+
+## 1. The finding
+
+| Field | Value |
+|---|---|
+| `concept` | `discovered_attack` |
+| `kind` | `missed_opportunity` (P16.12 adds `allowed_tactic`) |
+| Meaning | On one of **your** mistakes, moving one piece out of the way of your bishop, rook or queen would have made two threats at once, the engine confirms it wins material, and the move you played was clearly worse. |
+| `targets` | `discovered` (what the line piece now attacks), then `second` (what the moving piece attacks from its new square) and `captured` (what the moving piece took), when present |
+
+Like pins and skewers, discovered attacks are found only by the mistake check (P16.05), not in the whole-game scan.
+
+## 2. Geometry (the candidate)
+
+One of our pieces (the **moving piece**, any type) stands on a line between our bishop, rook or queen (the **line piece**) and an enemy piece (the **target**), with nothing else between them. The line must be one the line piece moves along (a bishop sees diagonals, a rook ranks and files, a queen both).
+
+1. **Uncovered:** the moving piece leaves the line, so after the move the line piece attacks the target. A move along the same line uncovers nothing, and a move that captures the target itself is a plain capture, not a discovered attack.
+2. **Discovered threat:** the target is the king (discovered check), a piece worth more than the line piece, or an undefended piece. Never a pawn.
+3. **Second threat, from the moving piece:** it captures a piece (not a pawn), or from its new square it attacks a worthwhile target as defined for forks (Part 3), the king included (check). Without a second threat it is not a candidate: a single new attack can usually be met. A double check on the king that is already the discovered target is not a second threat on its own, because nothing else is attacked.
+4. A move that is itself checkmate is not a discovered attack: it belongs to the mate concept (Part 6).
+5. A move that opens two lines at once is one candidate (its most valuable version).
+
+## 3. Verified benefit and "missed"
+
+As for forks (Part 1, sections 3 and 4): the engine line (10 plies) must be legal and capture one of the `targets` (not the king) with a net gain of at least 2 pawns, or force mate, and the candidate must score at least 150 centipawns more than the move played. At most 3 candidates per position are checked, the most valuable targets first.
+
+## 4. Explanation
+
+"On move 14 (Black), the bishop move Bxh2+ was available. It moves the bishop out of the way of your queen on d8, which now attacks the queen on d3, while the bishop itself attacks the king on g1. Two threats at once: the opponent can only answer one. After the strongest reply found, … it wins about 5 pawns of material. You played Bb7 instead."
+
+## 5. Example positions
+
+*test*: unit tests in `tests/test_discovered.py`. *real*: imported Lichess games, found with `evaluation/find_examples.py discovered_attack` and checked with Stockfish 15.1 at depth 14 / 0.5 s in the API image on 2026-12-14.
+
+### Positive (must be reported)
+
+| FEN | Candidate | Source and result |
+|---|---|---|
+| `3q2k1/5ppp/8/3N4/8/8/5PPP/3R2K1 w - - 0 1` | Nf6+ (or Ne7+) | *test*: check by the knight, Rd1 now attacks Qd8 |
+| `4k3/8/8/2q5/4N3/8/8/4R1K1 w - - 0 1` | Nxc5+ | *test*: discovered check while the knight takes the queen |
+| `r1bq1rk1/2p2ppp/p2b1n2/1p6/1P6/P1NQPN2/3B1PPP/R4RK1 b - - 0 14` | Bxh2+ | *real*: Qd8 now attacks Qd3, the bishop gives check; gap +4.59, wins 5 (played: Bb7) |
+| `3r2k1/Bp3ppp/8/5b2/8/1P5P/P2n1PP1/3R2K1 b - - 2 23` | Nf3+ | *real*: Rd8 now attacks Rd1, the knight gives check; gap +2.94, wins 3 (played: Bc2) |
+| `8/p1k5/1bp5/r2pNK2/8/1B1P2B1/P7/8 w - - 8 48` | Nc4+ | *real*: discovered check from Bg3, the knight attacks Ra5; gap +3.26, wins 2 (played: Bh4) |
+| `r1bq1rk1/1p3pbp/p2p1np1/3Pp3/2B4N/4B3/PPPQ1PPP/2KR3R b - - 1 13` | Ne4 | *real*: Qd8 now attacks Nh4, the knight attacks Qd2; gap +1.65, wins 3 (played: b5) |
+
+### Negative (must not be reported)
+
+| FEN | Candidate | Why not |
+|---|---|---|
+| `4k3/8/8/8/4N3/8/8/4R1K1 w - - 0 1` | any knight move | *test*: discovered check, but nothing else is attacked (Nd6+ and Nf6+ double-check the same king) |
+| `4k3/8/8/4p3/4N3/8/8/4R1K1 w - - 0 1` | any knight move | *test*: the uncovered piece is a pawn |
+| `3k4/8/8/8/3R3n/8/8/3QK3 w - - 0 1` | Rd5, Rd6, Rd2 … | *test*: the rook stays on the d-file, so nothing is uncovered (the moves along rank 4 are candidates) |
+| `R2N3k/6pp/8/8/8/8/8/6K1 w - - 0 1` | Nf7# | *test*: checkmate belongs to Part 6 |
+| `6k1/5p1p/3pp1p1/8/1pb5/8/4qPPP/Q4RK1 b - - 2 34` | Qxf1+ | *real*: the queen takes the uncovered rook itself: a capture, not a discovered attack |
+| `r1b2r2/p3qpk1/2pN2pp/4p3/2Pp4/Q2P2P1/4PP1P/RR4K1 w - - 0 20` | Nxc8 | *real*: Qa3 now attacks Qe7, but the engine finds no gain over the move played (Nf5+) |
+| `rnbqr1k1/ppp3pp/5p2/8/3P1B2/PQP1nN2/4B1PP/R4RK1 b - - 3 15` | Nd5 | *real*: Re8 now attacks Be2 and the knight attacks Bf4, but nothing is won (played: Kh8) |
+
+P16.13 measures precision and recall on real games.

@@ -89,6 +89,45 @@ def explain_line_tactic(
     return " ".join(sentences)
 
 
+def explain_discovered(
+    *,
+    ply: int,
+    piece: str,
+    line_piece: str,
+    line_square: str,
+    candidate_san: str,
+    actual_san: str,
+    discovered: dict,
+    second: list[dict],
+    captured: dict | None,
+    line_san: list[str],
+    material_gain: int,
+    mate: int | None,
+    depth: int,
+) -> str:
+    """P16.10: a missed discovered attack, from the stored evidence only."""
+    opened = f"It moves the {piece} out of the way of your {line_piece} on {line_square}, which now attacks the "
+    opened += f"{discovered['piece']} on {discovered['square']}"
+    threats = []
+    if captured:
+        threats.append(f"takes the {captured['piece']} on {captured['square']}")
+    if second:
+        threats.append(f"attacks the {join_targets(second)}")
+    opened += f", while the {piece} itself {' and '.join(threats)}."
+    sentences = [f"On {move_phrase(ply)}, the {piece} move {candidate_san} was available.", opened]
+    sentences.append("Two threats at once: the opponent can only answer one.")
+    reply = line_san[1] if len(line_san) > 1 else None
+    continuation = " ".join(line_san[2:6])
+    if reply:
+        follow = f", then {continuation}" if continuation else ""
+        sentences.append(f"After the strongest reply found, {reply}{follow}, it {gain_text(material_gain, mate)}.")
+    else:
+        sentences.append(f"It {gain_text(material_gain, mate)}.")
+    sentences.append(f"You played {actual_san} instead.")
+    sentences.append(f"(Best line found at search depth {depth}; this is strong evidence, not a mathematical proof.)")
+    return " ".join(sentences)
+
+
 def explain_hanging(*, ply: int, piece: str, square: str, capturing_move: str, material_lost: int, line_san: list[str]) -> str:
     """Describe a verified hanging piece using only the stored evidence."""
     line = " ".join(line_san[:6])

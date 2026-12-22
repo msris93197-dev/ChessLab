@@ -12,13 +12,20 @@ from dataclasses import dataclass, field
 
 import chess
 
+from app.analysis.discovered import discovered_candidates
 from app.analysis.engine import Evaluator, MoveEval
 from app.analysis.forks import fork_candidates
 from app.analysis.hanging import find_hanging, hanging_candidate
 from app.analysis.pins import line_candidates
 from app.analysis.verify import VerifiedFork, verify_fork
 from app.config import get_settings
-from app.explain.templates import EXPLANATION_VERSION, explain_fork, explain_hanging, explain_line_tactic
+from app.explain.templates import (
+    EXPLANATION_VERSION,
+    explain_discovered,
+    explain_fork,
+    explain_hanging,
+    explain_line_tactic,
+)
 
 
 @dataclass
@@ -181,6 +188,68 @@ def skewer_findings(ctx: Context) -> list[dict]:
     return [line_record(ctx, found)] if found else []
 
 
+def best_discovered(ctx: Context) -> VerifiedFork | None:
+    """P16.10: the verified discovered attack with the biggest gap (verify_fork again: the line must win one of the
+    targets, the discovered one or one the moving piece attacks)."""
+    candidates = [c for c in discovered_candidates(ctx.board) if c.move != ctx.move][: ctx.max_candidates]
+    best: VerifiedFork | None = None
+    for candidate in candidates:
+        found = verify_fork(ctx.board, candidate, ctx.actual_eval(), ctx.evaluator)
+        if found and (best is None or found.gap > best.gap):
+            best = found
+    return best
+
+
+def discovered_record(ctx: Context, found: VerifiedFork) -> dict:
+    board, ply, actual = ctx.board, ctx.ply, ctx.move
+    candidate = found.candidate
+    line_san = san_line(board, found.line)
+    discovered = candidate.discovered.to_json() | {"role": "discovered"}
+    second = [t.to_json() | {"role": "second"} for t in candidate.second]
+    captured = candidate.captured.to_json() | {"role": "captured"} if candidate.captured else None
+    actual_san = board.san(actual)
+    record = {
+        "ply": ply,
+        "concept": "discovered_attack",
+        "kind": "missed_opportunity",
+        "fen_before": board.fen(),
+        "actual_uci": actual.uci(),
+        "actual_san": actual_san,
+        "candidate_uci": candidate.move.uci(),
+        "candidate_san": line_san[0],
+        "targets": [discovered, *second, *([captured] if captured else [])],
+        "line_uci": [m.uci() for m in found.line],
+        "line_san": line_san,
+        "cp_actual": found.actual_eval.cp,
+        "cp_candidate": found.cand_eval.cp,
+        "mate_candidate": found.cand_eval.mate,
+        "material_gain": found.material_gain,
+        "engine_limits": ctx.evaluator.limits,
+        "explanation_version": EXPLANATION_VERSION,
+    }
+    record["explanation"] = explain_discovered(
+        ply=ply,
+        piece=candidate.piece,
+        line_piece=candidate.line_piece,
+        line_square=chess.square_name(candidate.line_square),
+        candidate_san=line_san[0],
+        actual_san=actual_san,
+        discovered=discovered,
+        second=second,
+        captured=captured,
+        line_san=line_san,
+        material_gain=found.material_gain,
+        mate=found.cand_eval.mate,
+        depth=ctx.evaluator.limits.get("depth", 0),
+    )
+    return record
+
+
+def discovered_findings(ctx: Context) -> list[dict]:
+    found = best_discovered(ctx)
+    return [discovered_record(ctx, found)] if found else []
+
+
 def hanging_findings(ctx: Context) -> list[dict]:
     if not hanging_candidate(ctx.board, ctx.move):
         return []
@@ -232,6 +301,7 @@ DETECTORS: dict[str, Detector] = {
     "fork": fork_findings,
     "pin": pin_findings,  # P16.09
     "skewer": skewer_findings,  # P16.09
+    "discovered_attack": discovered_findings,  # P16.10
     "hanging_piece": hanging_findings,
 }
 
