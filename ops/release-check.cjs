@@ -1,4 +1,4 @@
-// Release check (P14.09): the "Deployment verification" journeys, run against a deployed site in a fresh
+// Release check (P14.09; P16.17 adds full analysis, a blunder, a real-game fork and a pin): the "Deployment verification" journeys, run against a deployed site in a fresh
 // browser profile (like an incognito window). Run from apps/web so Playwright resolves:
 //   cd apps/web && node ../../ops/release-check.cjs https://chess-lab-lilac.vercel.app https://chesslab-6kf0.onrender.com
 // It creates throwaway guest data (deleted automatically after 30 days) and imports 3 games each from the public Lichess bot
@@ -14,6 +14,10 @@ const check = (name, ok, detail = "") => {
 };
 // P15.16: White's 2. Bg5 leaves the bishop to Qxg5; the detector reports it as a hanging piece.
 const HANGING_PGN = '[Event "release check hanging"]\n[White "me"]\n[Black "Stockfish"]\n[Result "0-1"]\n\n1. d4 e5 2. Bg5 Qxg5 3. Nf3 Qe7 0-1\n';
+// P16.17: a real Lichess game (lichess.org/dTif4lPB, labelled FK-151 in P16.08), cut after move 11. Black's 10... Nxf3+
+// misses the knight fork 10... Nc2+ (king on e1 and rook on a1); the whole-game scan reported it in 5 of 5 local runs.
+// (Queen forks are switched off since P16.08, so the original queen-fork game no longer applies.)
+const FORK_PGN = '[Event "release check fork"]\n[White "opponent"]\n[Black "me"]\n[Result "*"]\n\n1. e4 c5 2. Nf3 e6 3. c3 d5 4. e5 Nc6 5. d4 Qb6 6. b3 cxd4 7. cxd4 Bb4+ 8. Bd2 Nxd4 9. Bxb4 Qxb4+ 10. Qd2 Nxf3+ 11. gxf3 *\n';
 const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n';
 
 (async () => {
@@ -21,7 +25,14 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 850 } });
   const page = await ctx.newPage();
   const consoleErrors = [];
-  page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
+  // P16.17: a new game has no move scores yet, so GET /v1/games/<id>/move-evals answers 404 on purpose (the review then
+  // scores the moves); the browser logs that as "Failed to load resource". Only that expected 404 is ignored.
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const url = (m.location() && m.location().url) || "";
+    if (/\/move-evals$/.test(url) && /status of 404/.test(m.text())) return;
+    consoleErrors.push(`${m.text()} ${url}`.trim());
+  });
   page.on("pageerror", (e) => consoleErrors.push(e.message));
   const apiCall = (path, init) =>
     page.evaluate(async ({ api, path, init }) => {
@@ -78,6 +89,25 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
     await page.getByRole("button", { name: /left a piece hanging to Qxg5/ }).waitFor({ timeout: 120000 }).then(() => true, () => false),
     hanging.body && hanging.body.game_id ? `/review/${hanging.body.game_id}` : `save failed: ${hanging.status}`);
 
+  // 3c. (P16.17) Full analysis: the browser scores every move and saves the scores; the blunder 2. Bg5 shows the best
+  // move, and the server's mistake check names its tactic (the review polls until it is checked).
+  const saved = await page.getByText("Scores saved with this game.", { exact: false }).waitFor({ timeout: 180000 }).then(() => true, () => false);
+  check("full analysis: every move scored in the browser and saved", saved && (await page.getByTestId("accuracy").isVisible()));
+  const bg5 = page.getByRole("table", { name: "Moves" }).getByRole("button", { name: "Bg5 (blunder)" });
+  const marked = await bg5.waitFor({ timeout: 30000 }).then(() => true, () => false);
+  if (marked) await bg5.click();
+  const details = marked ? await page.getByTestId("move-details").innerText() : "";
+  check("a blunder is marked with the best move", /Best was \S+/.test(details), marked ? (details.match(/Best was [^.]*/) || [""])[0] : "Bg5 not marked as a blunder");
+  const named = await page.getByTestId("mistake-tactic").filter({ hasText: "Tactic: Hanging piece" }).waitFor({ timeout: 120000 }).then(() => true, () => false);
+  check("the server names the blunder's tactic", named, named ? "Hanging piece" : await page.getByTestId("mistake-tactic").innerText().catch(() => "no tactic line"));
+
+  // 3d. (P16.17) A missed fork in a real game, found by the whole-game scan.
+  const fork = await apiCall("/v1/games", { method: "POST", json: { pgn: FORK_PGN, player_color: "black" } });
+  if (fork.body && fork.body.game_id) await page.goto(`${SITE}/review/${fork.body.game_id}`);
+  check("review shows a missed fork from a real game",
+    await page.getByRole("button", { name: /missed Nc2\+/ }).waitFor({ timeout: 120000 }).then(() => true, () => false),
+    fork.body && fork.body.game_id ? `/review/${fork.body.game_id}` : `save failed: ${fork.status}`);
+
   // 4. Practice attempt; progress persists after refresh.
   await page.goto(SITE + "/practice");
   await page.getByLabel("Concept").selectOption("fork", { timeout: 60000 });
@@ -95,6 +125,17 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
   const kf = progress.body && progress.body.concepts.find((c) => c.concept === "fork");
   check("practice attempt recorded and persists after refresh", kf && kf.practice.attempts === 1, kf ? `attempts ${kf.practice.attempts}, rating ${Math.round(kf.rating)}` : "");
 
+  // 4b. (P16.17) Practice one of the new concepts (P16.14): a pin.
+  await page.goto(SITE + "/practice");
+  await page.getByLabel("Concept").selectOption("pin", { timeout: 60000 });
+  await page.getByRole("button", { name: "Start practicing" }).click();
+  await page.getByText(/Exercise rating/).waitFor({ timeout: 60000 });
+  await page.getByRole("button", { name: "Show solution" }).click();
+  await page.getByText("Here is the final position of the solution.").waitFor();
+  const afterPin = await apiCall("/v1/progress");
+  const pin = afterPin.body && afterPin.body.concepts.find((c) => c.concept === "pin");
+  check("practice a new concept (pin) and see it on Progress", pin && pin.practice.attempts === 1, pin ? `attempts ${pin.practice.attempts}` : "no pin row");
+
   // 5. Import a real Lichess user (re-import must not duplicate games), then a real Chess.com user.
   const runImport = async (provider = "lichess", username = "maia1") => {
     const start = await apiCall("/v1/imports", { method: "POST", json: { provider, username, max_games: 3 } });
@@ -106,12 +147,20 @@ const GOOD_PGN = '[Event "release check"]\n[White "me"]\n[Black "Stockfish"]\n[R
     }
     return { start, run };
   };
+  // P16.17: maia1 plays all the time, so a new game can finish between the two imports. Count duplicates (the same
+  // site, start time and players twice), not games.
+  const dupes = (games) => {
+    const imported = games.filter((g) => g.source === "lichess" || g.source === "chesscom");
+    return imported.length - new Set(imported.map((g) => `${g.source} ${g.played_at} ${g.white_name} ${g.black_name}`)).size;
+  };
   const first = await runImport();
   const gamesAfterFirst = (await apiCall("/v1/games")).body.length;
   const second = await runImport();
-  const gamesAfterSecond = (await apiCall("/v1/games")).body.length;
+  const listAfterSecond = (await apiCall("/v1/games")).body;
+  const gamesAfterSecond = listAfterSecond.length;
   check("Lichess import finishes", first.run && first.run.state === "succeeded", first.run ? `fetched ${first.run.fetched}` : JSON.stringify(first.start));
-  check("re-import does not duplicate games", gamesAfterSecond === gamesAfterFirst, `${gamesAfterFirst} -> ${gamesAfterSecond} games`);
+  check("re-import does not duplicate games", dupes(listAfterSecond) === 0,
+    `${gamesAfterFirst} -> ${gamesAfterSecond} games, ${dupes(listAfterSecond)} duplicates`);
   const chesscom = await runImport("chesscom", "hikaru");
   const gamesAfterChesscom = (await apiCall("/v1/games")).body.length;
   check("Chess.com import finishes", chesscom.run && chesscom.run.state === "succeeded" && gamesAfterChesscom > gamesAfterSecond,
