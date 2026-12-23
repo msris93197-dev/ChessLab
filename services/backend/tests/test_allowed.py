@@ -7,6 +7,7 @@ import chess
 from app.analysis.detectors import Context, allowed_findings
 from app.analysis.engine import MATE_CP, MoveEval
 from app.analysis.mistakes import check_mistakes
+from app.config import get_settings
 
 # The move played in each position hands the opponent the tactic.
 FORK = ("4k3/8/8/8/1n6/8/8/R2QK3 w - - 0 1", "Qg4", "Qg4 Nc2+ Kd2 Nxa1")  # the queen stops guarding c2
@@ -84,7 +85,8 @@ def test_your_move_allowed_a_skewer():
     assert "allowed a skewer: the opponent's rook move Re8+ aims at your queen on e1" in finding["explanation"]
 
 
-def test_your_move_allowed_a_discovered_attack():
+def test_your_move_allowed_a_discovered_attack(monkeypatch):
+    monkeypatch.setattr(get_settings(), "disabled_detectors", "")  # switched off by default since P16.13
     [finding] = allowed(DISCOVERED, engine_for(DISCOVERED))
     assert finding["concept"] == "discovered_attack" and finding["material_gain"] == 6
     assert "allowed a discovered attack: the opponent's knight move Nf4+" in finding["explanation"]

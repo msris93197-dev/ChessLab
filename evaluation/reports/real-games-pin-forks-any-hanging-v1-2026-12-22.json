@@ -1,0 +1,37 @@
+{
+  "task": "pin_in_real_games",
+  "labels": "/evaluation/labels/pin_positions_v1.csv",
+  "n": 170,
+  "tp": 0,
+  "fp": 0,
+  "fn": 0,
+  "tn": 170,
+  "precision": NaN,
+  "precision_95ci": [
+    0.0,
+    1.0
+  ],
+  "recall": NaN,
+  "recall_95ci": [
+    0.0,
+    1.0
+  ],
+  "f1": NaN,
+  "uncertain": [
+    {
+      "position_id": "PN-050",
+      "predicted": false
+    }
+  ],
+  "errors": [],
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-22"
+}

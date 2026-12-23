@@ -1,0 +1,104 @@
+{
+  "task": "discovered_attack_in_real_games",
+  "labels": "/evaluation/labels/discovered_positions_v1.csv",
+  "n": 170,
+  "tp": 1,
+  "fp": 2,
+  "fn": 2,
+  "tn": 165,
+  "precision": 0.3333333333333333,
+  "precision_95ci": [
+    0.0614903152761605,
+    0.7923450448735121
+  ],
+  "recall": 0.3333333333333333,
+  "recall_95ci": [
+    0.0614903152761605,
+    0.7923450448735121
+  ],
+  "f1": 0.3333333333333333,
+  "uncertain": [
+    {
+      "position_id": "DA-055",
+      "predicted": true
+    },
+    {
+      "position_id": "DA-151",
+      "predicted": false
+    }
+  ],
+  "errors": [
+    {
+      "position_id": "DA-055",
+      "label": "?",
+      "notes": "Rxg2 (Qh4 Bc2): gap 143 cp, gain=2 captured=True; deciding gap within 30 cp of 150; same position and move as DA-151 (the same Lichess game was imported by two accounts)",
+      "found": [
+        {
+          "concept": "discovered_attack",
+          "kind": "missed_opportunity",
+          "candidate_san": "Rxg2",
+          "line_san": [
+            "Rxg2",
+            "Rxf6",
+            "Re2+",
+            "Kf1",
+            "R2xe4+",
+            "Kg2",
+            "Rxh4",
+            "Rf5",
+            "Rh6",
+            "Be4"
+          ],
+          "material_gain": 2
+        }
+      ]
+    },
+    {
+      "position_id": "DA-102",
+      "label": "1",
+      "notes": "Nxc7+ (kg8 rb5): gap 411 cp, gain=3 captured=True; line 41. Nxc7+ Rxd5+ 42. Nxd5 Ba5 43. Ke6 Bd2 44. Bf6 Kh7 45. a4 Be1",
+      "found": []
+    },
+    {
+      "position_id": "DA-125",
+      "label": "1",
+      "notes": "Ne4 (Nh4 Qd2): gap 229 cp, gain=3 captured=True; line 13...Ne4 14. Qb4 a5 15. Qb6 Qxh4 16. Bb5 Qd8 17. Qxd8 Rxd8 18. Bb6; worksheet suggested 0: its 10-ply material count (-6) stops before the recapture; with it the line wins 3",
+      "found": []
+    },
+    {
+      "position_id": "DA-126",
+      "label": "0",
+      "notes": "",
+      "found": [
+        {
+          "concept": "discovered_attack",
+          "kind": "missed_opportunity",
+          "candidate_san": "Nxf3+",
+          "line_san": [
+            "Nxf3+",
+            "gxf3",
+            "Rxe4",
+            "fxe4",
+            "Qf2+",
+            "Kh1",
+            "Qxb2",
+            "Rb1",
+            "Qxa2",
+            "e5"
+          ],
+          "material_gain": 2
+        }
+      ]
+    }
+  ],
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-22"
+}

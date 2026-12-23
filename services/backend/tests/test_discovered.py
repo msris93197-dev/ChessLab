@@ -7,6 +7,7 @@ from app.analysis.detectors import Context, discovered_findings
 from app.analysis.discovered import discovered_candidates
 from app.analysis.engine import MoveEval
 from app.analysis.mistakes import check_mistakes
+from app.config import get_settings
 
 ROOK_BEHIND_KNIGHT = "3q2k1/5ppp/8/3N4/8/8/5PPP/3R2K1 w - - 0 1"  # Nf6+ / Ne7+: check, and Rd1 now attacks Qd8
 CHECK_AND_CAPTURE = "4k3/8/8/2q5/4N3/8/8/4R1K1 w - - 0 1"  # Nxc5+: discovered check while the knight takes the queen
@@ -111,7 +112,15 @@ def test_the_capture_is_explained():
     assert finding["targets"][-1] == {"square": "c5", "piece": "queen", "role": "captured"}
 
 
-def test_the_mistake_check_names_a_missed_discovered_attack():
+def test_the_mistake_check_names_a_missed_discovered_attack(monkeypatch):
+    monkeypatch.setattr(get_settings(), "disabled_detectors", "")  # switched off by default since P16.13
     engine = FakeEvaluator({(ROOK_BEHIND_KNIGHT, "d5f6"): WINS_THE_QUEEN})
     result = check_mistakes(ROOK_BEHIND_KNIGHT, ["g1f1"], "white", {0: "blunder"}, engine)
     assert result.labels == {0: "discovered_attack"}
+
+
+def test_discovered_attacks_are_off_by_default():
+    """P16.13: below the ADR 0007 bar (evaluation/RESULTS.md Part 4), so the default switches them off."""
+    engine = FakeEvaluator({(ROOK_BEHIND_KNIGHT, "d5f6"): WINS_THE_QUEEN})
+    result = check_mistakes(ROOK_BEHIND_KNIGHT, ["g1f1"], "white", {0: "blunder"}, engine)
+    assert result.labels == {0: None}  # checked, no pattern identified

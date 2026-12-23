@@ -31,7 +31,8 @@ class Settings(BaseSettings):
     fork_pieces: str = "pawn,knight,bishop,rook,king"
     # P16.13: concepts whose measured precision misses the ADR 0007 bar (environment variable DISABLED_DETECTORS,
     # comma-separated, e.g. "skewer,discovered_attack"). Neither the missed nor the allowed direction is reported.
-    disabled_detectors: str = ""
+    # discovered_attack switched off after P16.13 (wrong reports in both runs, fewer than 10; evaluation/RESULTS.md Part 4).
+    disabled_detectors: str = "discovered_attack"
 
     # Imports
     max_import_games: int = 200

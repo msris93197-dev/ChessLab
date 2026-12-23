@@ -1,0 +1,123 @@
+{
+  "task": "discovered_attack_in_real_games",
+  "labels": "/evaluation/labels/discovered_positions_v1.csv",
+  "n": 170,
+  "tp": 2,
+  "fp": 3,
+  "fn": 1,
+  "tn": 164,
+  "precision": 0.4,
+  "precision_95ci": [
+    0.1176182311592533,
+    0.769280067791163
+  ],
+  "recall": 0.6666666666666666,
+  "recall_95ci": [
+    0.2076549551264879,
+    0.9385096847238394
+  ],
+  "f1": 0.5,
+  "uncertain": [
+    {
+      "position_id": "DA-055",
+      "predicted": true
+    },
+    {
+      "position_id": "DA-151",
+      "predicted": true
+    }
+  ],
+  "errors": [
+    {
+      "position_id": "DA-055",
+      "label": "?",
+      "notes": "Rxg2 (Qh4 Bc2): gap 143 cp, gain=2 captured=True; deciding gap within 30 cp of 150; same position and move as DA-151 (the same Lichess game was imported by two accounts)",
+      "found": [
+        {
+          "concept": "discovered_attack",
+          "kind": "missed_opportunity",
+          "candidate_san": "Rxg2",
+          "line_san": [
+            "Rxg2",
+            "Rxf6",
+            "Re2+",
+            "Kf1",
+            "R2xe4+",
+            "Kg2",
+            "Rxh4",
+            "Rf5",
+            "Rh6",
+            "Rd2"
+          ],
+          "material_gain": 2
+        }
+      ]
+    },
+    {
+      "position_id": "DA-102",
+      "label": "1",
+      "notes": "Nxc7+ (kg8 rb5): gap 411 cp, gain=3 captured=True; line 41. Nxc7+ Rxd5+ 42. Nxd5 Ba5 43. Ke6 Bd2 44. Bf6 Kh7 45. a4 Be1",
+      "found": []
+    },
+    {
+      "position_id": "DA-147",
+      "label": "0",
+      "notes": "",
+      "found": [
+        {
+          "concept": "discovered_attack",
+          "kind": "missed_opportunity",
+          "candidate_san": "Nd3+",
+          "line_san": [
+            "Nd3+",
+            "Kxf5",
+            "Rf4+",
+            "Kg5",
+            "f6+",
+            "Rxf6",
+            "gxf6+",
+            "Kh5",
+            "Nxc1",
+            "g3"
+          ],
+          "material_gain": 2
+        }
+      ]
+    },
+    {
+      "position_id": "DA-151",
+      "label": "?",
+      "notes": "Rxg2 (Qh4 Bc2): gap 146 cp, gain=2 captured=True; deciding gap within 30 cp of 150; same position and move as DA-055 (the same Lichess game was imported by two accounts)",
+      "found": [
+        {
+          "concept": "discovered_attack",
+          "kind": "missed_opportunity",
+          "candidate_san": "Rxg2",
+          "line_san": [
+            "Rxg2",
+            "Rxf6",
+            "Re2+",
+            "Kf1",
+            "R2xe4+",
+            "Kg2",
+            "Rxh4",
+            "Rf5",
+            "Rh6",
+            "Rd2"
+          ],
+          "material_gain": 2
+        }
+      ]
+    }
+  ],
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-22"
+}

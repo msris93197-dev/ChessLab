@@ -1,0 +1,32 @@
+{
+  "task": "skewer_in_real_games",
+  "labels": "/evaluation/labels/skewer_positions_v1.csv",
+  "n": 170,
+  "tp": 1,
+  "fp": 0,
+  "fn": 0,
+  "tn": 169,
+  "precision": 1.0,
+  "precision_95ci": [
+    0.20654329147389294,
+    1.0
+  ],
+  "recall": 1.0,
+  "recall_95ci": [
+    0.20654329147389294,
+    1.0
+  ],
+  "f1": 1.0,
+  "uncertain": [],
+  "errors": [],
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-22"
+}

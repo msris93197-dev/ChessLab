@@ -1,0 +1,158 @@
+{
+  "task": "mate_in_real_games",
+  "labels": "/evaluation/labels/mate_positions_v1.csv",
+  "n": 170,
+  "tp": 20,
+  "fp": 6,
+  "fn": 0,
+  "tn": 144,
+  "precision": 0.7692307692307693,
+  "precision_95ci": [
+    0.5794807424804321,
+    0.8896630031632332
+  ],
+  "recall": 1.0,
+  "recall_95ci": [
+    0.8388698745050667,
+    1.0
+  ],
+  "f1": 0.8695652173913044,
+  "uncertain": [
+    {
+      "position_id": "MT-015",
+      "predicted": false
+    },
+    {
+      "position_id": "MT-016",
+      "predicted": true
+    },
+    {
+      "position_id": "MT-024",
+      "predicted": true
+    },
+    {
+      "position_id": "MT-052",
+      "predicted": true
+    },
+    {
+      "position_id": "MT-105",
+      "predicted": true
+    },
+    {
+      "position_id": "MT-158",
+      "predicted": true
+    }
+  ],
+  "errors": [
+    {
+      "position_id": "MT-016",
+      "label": "?",
+      "notes": "the move played allows mate in 1, but the position before it was already lost to a forced mate (mate in 17 at depth 24 only; not seen at depth 14): borderline, Spec v4",
+      "found": [
+        {
+          "concept": "mate",
+          "kind": "allowed_tactic",
+          "candidate_san": "g3",
+          "line_san": [
+            "Rxh7",
+            "Rh1#"
+          ],
+          "material_gain": 0
+        }
+      ]
+    },
+    {
+      "position_id": "MT-024",
+      "label": "?",
+      "notes": "the move played allows mate in 1, but the position before it was already lost to a forced mate (mate in 12 at depth 20; not seen at depth 14): borderline, Spec v4",
+      "found": [
+        {
+          "concept": "mate",
+          "kind": "allowed_tactic",
+          "candidate_san": "Ke2",
+          "line_san": [
+            "Kc3",
+            "Qd4#"
+          ],
+          "material_gain": 0
+        }
+      ]
+    },
+    {
+      "position_id": "MT-052",
+      "label": "?",
+      "notes": "allowed mate in 1: 29. Kg3 Qg1# at depth 20, but at depth 24 the position before the move is already mated by force, so the move may not have allowed it; not seen at depth 14 either; worksheet suggested 1",
+      "found": [
+        {
+          "concept": "mate",
+          "kind": "allowed_tactic",
+          "candidate_san": "Kg2",
+          "line_san": [
+            "Kg3",
+            "Qg1#"
+          ],
+          "material_gain": 0
+        }
+      ]
+    },
+    {
+      "position_id": "MT-105",
+      "label": "?",
+      "notes": "Qb1# mates at once, but the move played (Be3) keeps a forced mate in 11 at depth 20 (a slower mate is not a miss, Part 6), not seen at depth 14: borderline, Spec v4. Changed from 0 to ? after reading the run-1 report, by the same rule as MT-015/016/024/158 (which were changed before reading it)",
+      "found": [
+        {
+          "concept": "mate",
+          "kind": "missed_opportunity",
+          "candidate_san": "Qb1#",
+          "line_san": [
+            "Qb1#"
+          ],
+          "material_gain": 0
+        }
+      ]
+    },
+    {
+      "position_id": "MT-158",
+      "label": "?",
+      "notes": "the move played allows mate in 1, but the position before it was already lost to a forced mate (mate in 33 at depth 20, not found at depth 24 in a re-check; not seen at depth 14): borderline, Spec v4; second pass labelled 1 (allowed mate in 1): at 3 s it did not see that the position was already lost",
+      "found": [
+        {
+          "concept": "mate",
+          "kind": "allowed_tactic",
+          "candidate_san": "Rh6",
+          "line_san": [
+            "Rg4",
+            "Qf2#"
+          ],
+          "material_gain": 0
+        }
+      ]
+    },
+    {
+      "position_id": "MT-169",
+      "label": "0",
+      "notes": "",
+      "found": [
+        {
+          "concept": "mate",
+          "kind": "missed_opportunity",
+          "candidate_san": "Rh5#",
+          "line_san": [
+            "Rh5#"
+          ],
+          "material_gain": 0
+        }
+      ]
+    }
+  ],
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-22"
+}

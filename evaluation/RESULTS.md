@@ -205,44 +205,72 @@ Run after P16.14 (the puzzle subset then has forks by every piece).
 
 # Part 4: pins, skewers, discovered attacks and mates (P16.13)
 
-Protocol: `SPEC.md`, "Spec v4". Fill in from the reports; do not change detector rules after seeing them.
+Protocol: `SPEC.md`, "Spec v4" (in the repository before any sample was drawn). Filled in from the reports; no detector rule was changed after seeing them.
 
-Run date: …  
-Engine: Stockfish 15.1, depth 14, 0.5 s per move  
-Detector code: commit … (`services/backend/app/analysis/`)
+Run date: 2026-12-22  
+Engine: Stockfish 15.1, depth 14, 0.5 s per move (the detectors' own limits)  
+Detector code: `services/backend/app/analysis/` as in the P16.12 commit plus the P16.13 switch (`DISABLED_DETECTORS`); `run_eval.py` runs each detector even when it is switched off. Unchanged between sampling, labelling and scoring.  
+Frame: player turns of 737 imported Lichess games of three players (`DrNykterstein`, `maia5`, `maia1`) with a succeeded `forks-any-hanging-v1` run (22,630 turns)
 
-| Concept | Sample (positions) | Labels 1 / 0 / ? | Labelled by | Second reviewer (n, kappa) | Report |
+| Concept | Sample (positions) | Labels 1 / 0 / ? | Labelled by | Second pass (n, agreement, kappa) | Report |
 | --- | --- | --- | --- | --- | --- |
-| pin | `labels/pin_positions_v1.csv` (…) | … | … | … | `reports/real-games-pin-….json` |
-| skewer | `labels/skewer_positions_v1.csv` (…) | … | … | … | … |
-| discovered_attack | `labels/discovered_positions_v1.csv` (…) | … | … | … | … |
-| mate | `labels/mate_positions_v1.csv` (…) | … | … | … | … |
+| pin | `labels/pin_positions_v1.csv` (170: 110 candidate of 7,876, 60 random) | 0 / 169 / 1 | AI, Stockfish-assisted | 50, 49/50, not meaningful (no positive in either pass) | `reports/real-games-pin-forks-any-hanging-v1-2026-12-22.json`, `-rerun1.json` |
+| skewer | `labels/skewer_positions_v1.csv` (170: 110 candidate of 2,652, 60 random) | 1 / 169 / 0 | AI, Stockfish-assisted | 50, 50/50, 1.00 | `reports/real-games-skewer-…-2026-12-22.json`, `-rerun1.json` |
+| discovered_attack | `labels/discovered_positions_v1.csv` (170: 110 candidate of 329, 60 random) | 3 / 165 / 2 | AI, Stockfish-assisted | 50, 49/50, 0.66 | `reports/real-games-discovered_attack-…-2026-12-22.json`, `-rerun1.json` |
+| mate | `labels/mate_positions_v1.csv` (170: 110 candidate of 368, 60 random) | 20 / 145 / 5 | AI, Stockfish-assisted | 50, 48/50, 0.80 (0.88 with `?` as 0) | `reports/real-games-mate-…-2026-12-22.json`, `-rerun1.json` |
+
+All reports were made on the local Docker stack (API image) on a Windows 11 host. The sample files `*_positions_v1.csv`, manifests and strata were drawn with `sample_positions.py --hard 110 --random 60 --seed 20261216`; the strata files were not opened during labelling.
+
+**How the labels were made.** As in Part 3: a script independent of the detector code (it does not import `app.analysis`) re-implemented the rules of taxonomy Parts 4 to 6. For pins, skewers and discovered attacks it listed every legal move with the geometry (no cap of 3 candidates), searched each candidate and the move played with Stockfish at depth 20 (`root_moves`), and applied Spec v4: the line captures a piece to win (followed when it moves) with a net gain of at least 2 pawns within 10 plies, or forces mate, and the gap is at least 150 cp. For mates it applied Part 6 (missed or allowed mate in 1 or 2, the line replayed to checkmate, a slower mate is not a miss, an already lost position is not "allowed"). Borderline rule, fixed before the run: `?` when the deciding gap is within 30 cp of 150 or the verdict changes at depth 24; for mates also when the deciding mate is not seen at depth 14 (Spec v4: "a mate the engine finds only at depth 20"). The geometry was first checked against every test and real example of taxonomy Parts 4 and 5. The engine worksheets (`*.engine.csv`, `label_assist_tactic.py`) were compared row by row; every `?`, every disagreement with `suggested` and every adjudication is explained in `notes`.
+
+**Changed labels.** Four mate rows were changed from 0 to `?` before the run-1 reports were read (MT-015, MT-016, MT-024, MT-158: the move played allows mate in 1, but the position was already lost to a forced mate the engine sees only at depth 20 or deeper, so the move may not have "allowed" it). One more, MT-105, was changed from 0 to `?` **after** reading the run-1 report, by the same rule (the move played keeps a mate in 11 that Stockfish does not find at depth 14 or, with a clear hash, at depth 20). The rerun uses the final labels. The primary metrics below do not depend on these changes (`?` rows are left out); the precision range does.
 
 ## Task G: real games
 
-| Concept | Reports | Precision (95% CI) | Labelled positives | Recall (95% CI) | Decision |
-| --- | --- | --- | --- | --- | --- |
-| pin | … | … | … | … | on / off / too few |
-| skewer | … | … | … | … | … |
-| discovered_attack | … | … | … | … | … |
-| mate | … | … | … | … | … |
+Primary metrics use the resolved labels (the `?` rows left out, as in Parts 1 to 3); the range shows precision with `?` scored as negative and as positive. Run 1 / rerun 1. Intervals are Wilson 95%.
+
+| Concept | Reports | Precision (95% CI) | Labelled positives | Recall (95% CI) | Precision range (`?` as 0 / 1) | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| pin | 0 / 0 | — | 0 | — | — | too few (no reports) → on, unmeasured |
+| skewer | 1 / 1 | 100% (21–100%) / 100% | 1 | 100% / 100% | 100% / 100% | too few; all correct → on |
+| discovered_attack | 3 / 5 | 50% (9–91%) / 67% (21–94%) | 3 | 33% (6–79%) / 67% (21–94%) | 33–67% / 40–80% | too few and not all correct → **off** |
+| mate (incl. back rank) | 25 / 26 | 100% (84–100%) / 95% (77–99%) | 20 (2 missed, 18 allowed) | 100% (84–100%) / 100% | 80–100% / 77–96% | at least 10 reports, above 85% → on; see below |
+
+**Discovered attacks: off.** `DISABLED_DETECTORS` default is now `discovered_attack` (`app/config.py`); set the same on Render. With fewer than 10 reports the rule keeps a concept on only if every report is correct, and each run has a wrong report (DA-126 in run 1, DA-147 in rerun 1). The allowed direction (P16.12) is switched off with it.
+
+**Mates: on, pending a human review of the five `?` rows.** The resolved precision is 100% and 95%, but every `?` row is a report (MT-016, MT-024, MT-052, MT-105, MT-158), so if all of them were wrong the precision would be 80% / 77%, below the bar. All five are positions where the depth-14 search misses a deep forced mate: either the position before the move was already lost, or the move played still mates more slowly.
+
+**Pins and skewers: on, but practically unmeasured.** No pin and one skewer were missed in 340 sampled turns (220 of them with a candidate), so the samples cannot measure these detectors. Their explanations still need the engine's confirmation, like every other concept.
+
+### Second pass (agreement check)
+
+The 50 positions per concept of `*_positions_v1.second.csv` (drawn at random, seed 20261216) were labelled again without looking at the first labels, by a separately written script (geometry re-implemented from the rule text with python-chess rays and newly attacked squares) using a fixed time per move (3 s, re-checked at 6 s) and a fresh engine per position, instead of depth 20/24. `?` when the gap is within 30 cp of 150 or the 3 s and 6 s verdicts differ. The second labels are in `second_reviewer_label`. Four disagreements in 200 positions:
+
+- **PN-050** (first `?`, second 0): Qe7 pins the knight on e5, verified at depth 20 but not at depth 24. Adjudicated `?` (unchanged).
+- **DA-016** (first 1, second 0): the second pass's 3 s search returned a one-move line, so nothing could be verified; a 6 s re-check verifies Na4 (gain 2, +2.12 against -1.64). Adjudicated 1 (unchanged).
+- **MT-158** (first `?`, second 1): at 3 s the second pass does not see that the position was already lost (mate in 33 at depth 20). Adjudicated `?`.
+- **MT-016** (first `?`, second 0): the second pass does not see that the position was already lost (mate in 17 at depth 24 only). Adjudicated `?`.
+
+This is a check of how stable the labels are under a different search, not agreement between two people: both passes were made by the same AI with the same engine family.
 
 ### Error review
 
-For every false positive and false negative: position id, what the detector reported (or missed), and why the label differs.
+- **DA-126 (label 0, run 1).** ...Nxf3+ uncovers Re8 on Re4 and gives check; at depth 14 the line wins 2, at depth 20 White answers ...Qxb2 with Qg1 and the gain is 1. Depth-dependent.
+- **DA-147 (label 0, rerun only).** Nd3+ is a real discovered attack, but the move played (g6) was the engine's best move at depth 20 (gap 25); at depth 14 the gap looked large. Depth-dependent.
+- **DA-102 (label 1, missed in both runs).** Nxc7+ gives a discovered check from Bd5 and attacks Rb5; the rook escapes with ...Rxd5+ and is taken on d5. The detector has the candidate, but its line check (`line_benefit`, shared with forks) counts only captures on a target's starting square, so a target that moves and is taken elsewhere is not counted. A known limitation, not changed after seeing the results.
+- **DA-125 (label 1, missed in run 1, found in rerun).** Ne4 (Qd8 uncovered on Nh4, the knight attacks Qd2), gain 3. Run-to-run variation at 0.5 s per move.
+- **MT-169 (label 0, rerun only).** The detector reports a missed Rh5#, but the move played (Re4+) keeps a forced mate in 8 (seen at depth 14 and 20): a slower mate is not a miss. Run-to-run variation at 0.5 s per move.
+- **Uncertain rows reported by the detector:** MT-016, MT-024, MT-052, MT-158 (allowed mate in 1 in positions already lost to a deep forced mate), MT-105 (missed Qb1#, but the played Be3 mates in 11), DA-055 and DA-151 (the same position, gap 143–146). PN-050 and MT-015 are uncertain and not reported.
 
 ## Task H: puzzle agreement
 
-| Concept | Eval puzzles of the concept | Agreement | Precision (95% CI) | Recall (95% CI) |
-| --- | --- | --- | --- | --- |
-| pin | … | … | … | … |
-| skewer | … | … | … | … |
-| discovered_attack | … | … | … | … |
-| mate (incl. back rank) | … | … | … | … |
+Run after P16.14 (the puzzle subset then has puzzles for every concept).
 
 ## Limitations (Part 4)
 
-- Who labelled, and the shared engine family between labels and detectors.
-- Candidate strata are over-sampled; metrics are not population-weighted.
-- Mates in 2 come only from the random stratum.
+- The labels were made by an AI assistant with Stockfish, not by a human, and the labels and the detectors use the same engine (deeper for the labels). Agreement may be overstated. The second pass was made by the same AI with a different method, so it is not an independent second reviewer. **To do:** a human review of every `1` and `?` and a sample of `0` labels, recorded in `notes`; first the five uncertain mate reports, which decide whether mates stay on.
+- Candidate strata are over-sampled; metrics are not population-weighted. Positives are rare: pins 0, skewers 1, discovered attacks 3, so those intervals are very wide.
+- Mates in 2 come only from the random stratum; all 20 labelled mates are mates in 1.
+- Some Lichess games were imported by two accounts, so a few positions appear twice in a sample (pin 1 pair, skewer 2, discovered 9, mate 2; listed in `notes`). They were labelled consistently and kept, as drawn.
 - These detectors run only on the player's mistakes in production; the sample includes every player turn, which is a harder test for precision (the 150 cp rule must reject the good moves).
+- The engine is not fully repeatable at 0.5 s per move: the two runs differ in 4 discovered-attack rows (DA-125, DA-126, DA-147, DA-151) and 1 mate row (MT-169).
