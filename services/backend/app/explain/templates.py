@@ -148,6 +148,39 @@ def explain_mate(*, ply: int, kind: str, mate_in: int, back_rank: bool, actual_s
     return " ".join(sentences)
 
 
+TACTIC_NAMES = {"fork": "fork", "pin": "pin", "skewer": "skewer", "discovered_attack": "discovered attack"}
+
+
+def explain_allowed(
+    *,
+    ply: int,
+    concept: str,
+    piece: str,
+    actual_san: str,
+    reply_san: str,
+    best_san: str,
+    targets: list[dict],
+    line_san: list[str],
+    material_gain: int,
+    mate: int | None,
+    depth: int,
+) -> str:
+    """P16.12: a tactic your move allowed the opponent, from the stored evidence only."""
+    sentences = [
+        f"On {move_phrase(ply)}, your move {actual_san} allowed a {TACTIC_NAMES[concept]}: the opponent's {piece} move "
+        f"{reply_san} aims at your {join_targets(targets)}."
+    ]
+    follow = " ".join(line_san[1:7])
+    if mate is not None and mate > 0:
+        sentences.append(f"After {follow}, they force checkmate in {mate}.")
+    else:
+        pawns = "pawn" if material_gain == 1 else "pawns"
+        sentences.append(f"After {follow}, they win about {material_gain} {pawns} of material.")
+    sentences.append(f"The engine preferred {best_san}, which avoided it.")
+    sentences.append(f"(Best line found at search depth {depth}; this is strong evidence, not a mathematical proof.)")
+    return " ".join(sentences)
+
+
 def explain_hanging(*, ply: int, piece: str, square: str, capturing_move: str, material_lost: int, line_san: list[str]) -> str:
     """Describe a verified hanging piece using only the stored evidence."""
     line = " ".join(line_san[:6])

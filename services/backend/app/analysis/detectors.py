@@ -16,12 +16,13 @@ from app.analysis.discovered import discovered_candidates
 from app.analysis.engine import Evaluator, MoveEval
 from app.analysis.forks import fork_candidates
 from app.analysis.hanging import find_hanging, hanging_candidate
-from app.analysis.mates import MateFinding, allowed_mate, missed_mate
+from app.analysis.mates import MAX_MATE, MateFinding, allowed_mate, missed_mate
 from app.analysis.pins import line_candidates
-from app.analysis.verify import VerifiedFork, verify_fork
+from app.analysis.verify import LINE_PLIES, MIN_MATERIAL_GAIN, MISS_THRESHOLD_CP, VerifiedFork, line_benefit, verify_fork
 from app.config import get_settings
 from app.explain.templates import (
     EXPLANATION_VERSION,
+    explain_allowed,
     explain_discovered,
     explain_fork,
     explain_hanging,
@@ -300,6 +301,91 @@ def discovered_findings(ctx: Context) -> list[dict]:
     return [discovered_record(ctx, found)] if found else []
 
 
+# P16.12: the opponent's side. Each entry lists the opponent's candidates in the position after your move, with the
+# same geometry as the missed detectors (it works for whichever side is to move).
+ALLOWED_GEOMETRY: dict[str, Callable[[Context, chess.Board], list]] = {
+    "fork": lambda ctx, after: fork_candidates(after, ctx.fork_pieces or enabled_fork_pieces()),
+    "pin": lambda ctx, after: [c for c in line_candidates(after) if c.kind == "pin"],
+    "skewer": lambda ctx, after: [c for c in line_candidates(after) if c.kind == "skewer"],
+    "discovered_attack": lambda ctx, after: discovered_candidates(after),
+}
+
+
+def allowed_findings(ctx: Context) -> list[dict]:
+    """P16.12: a tactic your move ALLOWED. No extra engine search: the engine's line for the move you played already
+    holds the opponent's best reply. If that reply is a fork, pin, skewer or discovered attack (the same geometry as
+    above, for the opponent) and the line wins one of its targets by at least MIN_MATERIAL_GAIN, and your move scored
+    at least MISS_THRESHOLD_CP worse than the best move, your move allowed it. Mates in 1 or 2 are mate_findings'."""
+    actual, best = ctx.actual_eval(), ctx.best_eval()
+    if best.cp - actual.cp < MISS_THRESHOLD_CP:
+        return []  # your move was about as good as the best one: whatever follows, it did not allow much
+    if actual.mate is not None and -MAX_MATE <= actual.mate < 0:
+        return []  # an allowed mate in 1 or 2: reported by mate_findings
+    line = actual.pv[: LINE_PLIES + 1]
+    if len(line) < 2 or line[0] != ctx.move:
+        return []
+    after = ctx.board.copy()
+    after.push(ctx.move)
+    reply = line[1]
+    for concept, geometry in ALLOWED_GEOMETRY.items():
+        candidate = next((c for c in geometry(ctx, after) if c.move == reply), None)
+        if candidate is None:
+            continue
+        benefit = line_benefit(after, candidate, line[1:])
+        if benefit is None:
+            return []  # the engine line is not legal: bad data
+        captured, gain = benefit
+        mates = actual.mate is not None and actual.mate < 0  # a longer forced mate for the opponent
+        if mates or (captured and gain >= MIN_MATERIAL_GAIN):
+            return [allowed_record(ctx, concept, candidate, line, gain)]
+    return []
+
+
+def allowed_record(ctx: Context, concept: str, candidate, line: list[chess.Move], gain: int) -> dict:
+    """fen_before, actual and candidate are about YOUR move (candidate = the engine's best move, which avoided it);
+    line = your move and then the opponent's line; targets = your pieces the tactic aims at."""
+    board, ply, actual = ctx.board, ctx.ply, ctx.move
+    actual_eval, best_eval = ctx.actual_eval(), ctx.best_eval()
+    best = best_eval.pv[0] if best_eval.pv else actual
+    line_san = san_line(board, line)
+    after = board.copy()
+    after.push(actual)
+    targets = [t.to_json() for t in candidate.targets]
+    record = {
+        "ply": ply,
+        "concept": concept,
+        "kind": "allowed_tactic",
+        "fen_before": board.fen(),
+        "actual_uci": actual.uci(),
+        "actual_san": line_san[0],
+        "candidate_uci": best.uci(),
+        "candidate_san": board.san(best),
+        "targets": targets,
+        "line_uci": [m.uci() for m in line],
+        "line_san": line_san,
+        "cp_actual": actual_eval.cp,
+        "cp_candidate": best_eval.cp,
+        "mate_candidate": best_eval.mate,
+        "material_gain": gain,
+        "engine_limits": ctx.evaluator.limits,
+        "explanation_version": EXPLANATION_VERSION,
+    }
+    record["explanation"] = explain_allowed(
+        ply=ply,
+        concept=concept,
+        piece=chess.piece_name(after.piece_type_at(line[1].from_square)),
+        actual_san=line_san[0],
+        reply_san=line_san[1],
+        best_san=record["candidate_san"],
+        targets=targets,
+        line_san=line_san,
+        material_gain=gain,
+        mate=-actual_eval.mate if actual_eval.mate is not None else None,
+        depth=ctx.evaluator.limits.get("depth", 0),
+    )
+    return record
+
+
 def hanging_findings(ctx: Context) -> list[dict]:
     if not hanging_candidate(ctx.board, ctx.move):
         return []
@@ -353,6 +439,7 @@ DETECTORS: dict[str, Detector] = {
     "pin": pin_findings,  # P16.09
     "skewer": skewer_findings,  # P16.09
     "discovered_attack": discovered_findings,  # P16.10
+    "allowed": allowed_findings,  # P16.12: reports fork, pin, skewer or discovered_attack with kind allowed_tactic
     "hanging_piece": hanging_findings,
 }
 

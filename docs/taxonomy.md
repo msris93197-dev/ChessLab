@@ -8,6 +8,7 @@ This document defines exactly what ChessLab reports for each concept. The code i
 - Part 4: Pins and skewers (`pin`, `skewer`), P16.09.
 - Part 5: Discovered attacks (`discovered_attack`), P16.10.
 - Part 6: Missed and allowed mates (`mate`, `back_rank_mate`), P16.11.
+- Part 7: Tactics your move allowed (`kind: allowed_tactic` for `fork`, `pin`, `skewer`, `discovered_attack`), P16.12.
 
 # Part 1: Missed knight forks (`knight_fork`)
 
@@ -444,3 +445,46 @@ So Ra8# against a king on g8 behind its own f7, g7 and h7 pawns is a back-rank m
 | `4r1kq/1p2R3/p3Q1p1/1b1p2N1/8/4P3/P5KP/1R6 b - - 2 29` | Kf8 | *real*: every move gets mated (the engine's best is also mated in 1) |
 
 The engine is not perfectly repeatable at 0.5 s per move: one real position (`8/p6p/7P/1p3p2/1P6/P4P2/2k1K3/3q4 w`, Ke3?? Qd2#) was rejected by one run and reported by the next, so it is not used as an example. P16.13 measures precision and recall on real games.
+
+# Part 7: Tactics your move allowed (`allowed_tactic`, P16.12)
+
+Parts 3 to 5 report tactics **you missed**. Many of the worst mistakes are the other way round: your move lets the opponent play one. Part 7 reports those with the same concepts and `kind: allowed_tactic`. Mates are already covered both ways by Part 6, and a piece you left hanging by Part 2.
+
+## 1. The finding
+
+| Field | Value |
+|---|---|
+| `concept` | `fork`, `pin`, `skewer` or `discovered_attack` |
+| `kind` | `allowed_tactic` |
+| `actual` | your move |
+| `candidate` | the engine's best move in the position before your move: the one that avoided it |
+| `line` | your move, then the engine's line for the opponent (from the position before your move) |
+| `targets` | your pieces the tactic wins or attacks (for a fork its targets; for a pin the pinned piece; for a skewer the piece behind; for a discovered attack the discovered, second and captured targets) |
+
+## 2. The rules
+
+All of these must hold, on one of the moves the mistake check examines (P16.05: your mistakes and blunders, and mate plies):
+
+1. **Your move was clearly worse:** it scores at least 150 centipawns (`MISS_THRESHOLD_CP`) below the engine's best move.
+2. **The opponent's best reply is the tactic:** the second move of the engine's line for your move is a candidate of that concept for the opponent, by exactly the same geometry as Parts 3 to 5 (the code runs the same functions on the position after your move, where the opponent is to move).
+3. **It wins material:** the opponent's line (10 plies) is legal and captures one of the targets with a net gain of at least 2 pawns, or forces mate in 3 or more. Mates in 1 or 2 are reported by Part 6 instead.
+4. The concepts are tried in the order fork, pin, skewer, discovered attack; the first that matches is reported (one allowed finding per move).
+
+No extra engine search is needed: the line of the move you played is already computed for every detector.
+
+In the mistake check, missed tactics come first (`DETECTORS`: mate, fork, pin, skewer, discovered attack, allowed, hanging piece), so a move that both missed a fork and allowed a pin is named "Fork"; both findings are stored and shown.
+
+## 3. Explanation
+
+"On move 34 (Black), your move Kf7 allowed a pin: the opponent's bishop move Bc4 aims at your rook on d5. After Bc4 Ke7 Bxd5 …, they win about 5 pawns of material. The engine preferred Rxc5, which avoided it."
+
+## 4. Example positions (unit tests in `tests/test_allowed.py`)
+
+| Concept | FEN | Move played | Opponent's reply | Source |
+|---|---|---|---|---|
+| fork | `4k3/8/8/8/1n6/8/8/R2QK3 w - - 0 1` | Qg4 (the queen stops guarding c2) | Nc2+ then Nxa1 | *test*; with Stockfish 15.1 depth 14: reported as a fork, wins 5 |
+| pin | `8/4k3/R4p2/pBPr1p1p/P6P/5P2/2b3P1/6K1 b - - 0 34` | Kf7 (onto the bishop's diagonal) | Bc4 then Bxd5 | *test*, a real-game position one move earlier; Stockfish: reported, wins 5 (Rxc5 was best) |
+| skewer | `r5k1/8/8/8/8/3K4/8/4Q3 w - - 0 1` | Ke3 (in front of the queen) | Re8+ then Rxe1 | *test*; Stockfish: reported, wins 4 |
+| discovered attack | `3r2k1/8/8/3n4/8/8/8/3Q3K w - - 0 1` | Kg2 | Nf4+ uncovering Rd8 on Qd1 | *test* with a scripted line; Stockfish's own best reply here is Ne3+, so the real engine reports it as an allowed **fork** |
+
+Negative tests: a move within 150 cp of the best one; a line that never captures the target; a reply that is not a tactic; an allowed mate in 2 (left to Part 6).
