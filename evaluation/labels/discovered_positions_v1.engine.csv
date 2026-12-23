@@ -1,0 +1,171 @@
+position_id,move_san,best_san,score_played,score_best,gap_cp,mate_best,mate_played,gain10,new_attacks,line_san,played_line_san,suggested
+DA-001,Bc5,Bc5,599,601,2,,,6,,20...Bc5 21. Qxc5 Qxc5+ 22. Kh1 Qd4 23. Ne2 Qf2 24. Ng1 Nh5 25. Nh3,20...Bc5 21. Qxc5 Qxc5+ 22. Kh1 Qd4 23. Ne4,0
+DA-002,Rxc6,Nxc6,-49,18,67,,,3,rook@a3<-bishop@e7,15...Nxc6 16. d5 Nxd5 17. Bxd5 exd5 18. Rxd5 Qc7 19. Bxe7 Nxe7 20. Rd1,15...Rxc6 16. Bxf6 Bxf6 17. d5 exd5 18. Nxd5,0
+DA-003,Rb2,Bf6,462,526,64,,,1,,27...Bf6 28. Rd1 Kg7 29. Rd6 Bh4 30. Rd4 Rxf2+ 31. Kg1 Bg3 32. Re4,27...Rb2 28. Rxb2 Bxb2 29. Kg2 Kg7 30. Kg3,0
+DA-004,c5,a5,0,14,14,,,0,,38...a5 39. a3 c5 40. Ke3 a4 41. dxc5 Kxe5 42. b4 axb3 43. cxb3,38...c5 39. c3 b6 40. a4 cxd4 41. cxd4,0
+DA-005,c2,c2,-99996,-99996,0,-4,-4,0,,64...c2 65. Qd4+ Kb1 66. Rb6+ Kc1 67. Qe3+ Kd1 68. Rd6#,64...c2 65. Qd4+ Kb1 66. Rb6+ Kc1 67. Qe3+,0
+DA-006,gxf3,gxf3,250,244,-6,,,7,,22. gxf3 Nf4 23. Bxf4 exf4 24. c5 Be5 25. Bxa6 Bxh3 26. cxd6 cxd6,22. gxf3 Qh4 23. c5 Qxh3 24. Ng5 Qh4,0
+DA-007,Bxb8,Bxb8,917,1181,264,,,7,,32. Bxb8 Bc5 33. Rd1 a5 34. gxh5 a4 35. hxg6 Bf8 36. Be5 a3,32. Bxb8 Bc5 33. Rd1 a5 34. gxh5 c3,?
+DA-008,Nd4,Nd4,171,166,-5,,,-5,,12. Nd4 Nc6 13. a3 Rd8 14. axb4 Rxd4 15. Nb5 Rxd2 16. Nxc7 Rxd1+,12. Nd4 Nc6 13. a3 Bxc3 14. Qxc3 Nxd4,0
+DA-009,Nxf5,Nxf5,432,423,-9,,,0,,20. Nxf5 Nxf5 21. Rd7 Rac8 22. Qd3 Nh6 23. Bf3 a5 24. Kg2 a4,20. Nxf5 Nxf5 21. Rd7 Rac8 22. e3 a5,0
+DA-010,Bc6,Rde8,55,75,20,,,0,,22...Rde8 23. a3 c5 24. b3 b5 25. g4 Bc6 26. Rf1 Kc7 27. Kb2,22...Bc6 23. Kc1 Rde8 24. Kd2 R8e7 25. b3,0
+DA-011,Be2,Nbd2,31,29,-2,,,0,,5. Nbd2 e5 6. h3 Bd7 7. Qb3 Qb6 8. Nc4 Qxb3 9. axb3 Nc6,5. Be2 Nc6 6. O-O e5 7. h3 Bd7,0
+DA-012,fxg3,fxg3,-22,-26,-4,,,3,,34. fxg3 Nf3 35. Bg1 Ng5 36. Bc5 Rg8 37. Rc1 h6 38. Bd4 Re2,34. fxg3 Nf3 35. Bg1 Kg8 36. Rf1 Ng5,0
+DA-013,Bxe3,Bxe3,423,412,-11,,,2,,30...Bxe3 31. Re1 Bxg2 32. Kxg2 Bd4 33. Qa2 Rc5 34. Kh2 Qxd5 35. Qb1+,30...Bxe3 31. Re1 Bxg2 32. Kxg2 Bd4 33. Qa2,0
+DA-014,exd4,Bxc3,37,293,256,,,2,bishop@d2<-bishop@c3,10...Bxc3 11. bxc3 e4 12. Be2 Bg4 13. Rfe1 exf3 14. gxf3 Bh5 15. e4,10...exd4 11. Nxd4 Nxd4 12. exd4 c6 13. a3,?
+DA-015,Kc2,Kc2,27,48,21,,,-4,,31. Kc2 Ra2+ 32. Kb3 Be2 33. Qc3 Bxc3 34. Nxc3 Bxc4+ 35. Bxc4 Ra5,31. Kc2 Ra2+ 32. Kb3 Be2 33. Qc3 Bxc3,0
+DA-016,Bxa7,Na4,-159,192,351,,,2,rook@b2<-knight@a4 bishop@c4<-rook@c1,21. Na4 Bxd5 22. Nxb2 Bxb2 23. Rc2 Be5 24. Rd2 Bc4 25. Bxa7 Bd6,21. Bxa7 Bh6 22. Rd1 Bxa2 23. Nxa2 Rxa2,?
+DA-017,g4,g4,72,74,2,,,0,,8. g4 e6 9. c4 Nf6 10. Bg5 Qc7 11. e3 d4 12. Bxc6+ Qxc6,8. g4 Qd7 9. c4 d4 10. Nd2 Nf6,0
+DA-018,Rxd5,Rf7,-99991,-4075,95916,,-9,-1,,37...Rf7 38. Qc7+ Rxc7 39. bxc7 h6 40. c8=Q Kxd5 41. Qf5+ Kc6 42. Qe6+,37...Rxd5 38. Qc7+ Kf5 39. b7 Rd8 40. Qxd8,0
+DA-019,Nxc6,Ndb5,8,33,25,,,0,,6. Ndb5 d6 7. Bg5 a6 8. Na3 b5 9. Bxf6 gxf6 10. Nd5 f5,6. Nxc6 bxc6 7. Bc4 Bb4 8. Bg5 Bxc3+,0
+DA-020,Kxd8,Kxd8,-569,-574,-5,,,1,,10...Kxd8 11. Rxe7 Kxe7 12. Qe1+ Kf8 13. Qa5 Bh3 14. gxh3 Kg8 15. Qxc7,10...Kxd8 11. Rxe7 Kxe7 12. Qe1+ Kf8 13. Qa5,0
+DA-021,Bf5,Nb6,-122,-57,65,,,0,knight@a4<-knight@b6 bishop@c4<-knight@b6,15...Nb6 16. Bb3 Bf5 17. Rde1 Nxa4 18. Qxa4 Rad8 19. g4 Bc8 20. Qe4,15...Bf5 16. g4 Be6 17. Nc5 Rad8 18. Nxe6,0
+DA-022,c5,c5,-55,-41,14,,,1,,12...c5 13. Be3 Ne5 14. Qg2 Nfxg4 15. Bg5 Qd7 16. Be2 h6 17. Bd2,12...c5 13. Bxf6 Bxf6 14. Nd5 Bg7 15. g5,0
+DA-023,Rac1,Rab1,170,187,17,,,-1,,22. Rab1 Bxb4 23. Rfc1 h6 24. a6 bxa6 25. Qxe7 Bxe7 26. Rxc6 a5,22. Rac1 Qxb4 23. Rb1 Qxa5 24. Qxb7 Qa8,0
+DA-024,Nc5+,Nc5+,396,390,-6,,,1,,15...Nc5+ 16. Bxd4 Nxb3+ 17. Bxb3 Qd7 18. Kc2 Qf5+ 19. Kd2 Bc5 20. Rae1,15...Nc5+ 16. Bxd4 Nxb3+ 17. Bxb3 Qd7 18. Kc2,0
+DA-025,Be3+,Be6,618,642,24,,,0,bishop@c4<-bishop@e6,17...Be6 18. Bxe6 fxe6 19. Kb1 Rfd8 20. Ngf3 Rd1+ 21. Ka2 Rxa1+ 22. Bxa1,17...Be3+ 18. Kb1 Be6 19. Bxe6 fxe6 20. Ngf3,0
+DA-026,Kf3,Rd4,-44,-17,27,,,-1,rook@c4<-rook@d4,33. Rd4 Rxd4 34. cxd4 Rxd5 35. Rd3 Be7 36. Kg3 Bf6 37. Nxf6+ gxf6,33. Kf3 Rxa4 34. Nf2 Rxe3+ 35. Kxe3 Be7,0
+DA-027,Nf6,Rc8,-151,-98,53,,,-1,,17...Rc8 18. Rc1 b5 19. Rxc8 Qxc8 20. axb5 axb5 21. Qxb5 Qc3 22. Qa6,17...Nf6 18. Qxb6 Qxb6 19. Rxb6 Rec8 20. Kf1,0
+DA-028,Nxf4,Nxf4,85,103,18,,,4,,29...Nxf4 30. Red2 Qg5+ 31. Kf1 Qh4 32. Ne3 Nxd3 33. Rxd3 Qxh2 34. Rd4,29...Nxf4 30. Red2 Qg5+ 31. Kf1 Qh4 32. Na5,0
+DA-029,Be7,Be7,-39,-52,-13,,,0,,8...Be7 9. Nxe7 Qxe7 10. Re1 Rd8 11. d5 Nb4 12. Bxd7+ Rxd7 13. Nd4,8...Be7 9. Nxe7 Qxe7 10. Re1 Rd8 11. dxe5,0
+DA-030,Rc1,Rc1,45,46,1,,,0,,16. Rc1 Ned7 17. Qd2 Rc7 18. Ba5 b6 19. Rxc7 Qxc7 20. Bc3 Rc8,16. Rc1 Ned7 17. Qa4 a6 18. Ba5 b6,0
+DA-031,Bh4+,Bh4+,73,71,-2,,,0,,4...Bh4+ 5. Kd2 d6 6. Bd3 c5 7. c3 cxd4 8. cxd4 Nc6 9. Nc3,4...Bh4+ 5. Kd2 d6 6. Bd3 Nh6 7. Nxh4,0
+DA-032,Bxg7,Bxg7,150,170,20,,,-3,,28. Bxg7 Rhg8 29. Bc3 Rgf8 30. f4 exf3 31. b3 cxb3+ 32. R5xb3 Rxc3+,28. Bxg7 Rhg8 29. Bc3 hxg4 30. hxg4 Rgf8,0
+DA-033,a4,a4,-98,-96,2,,,0,,14. a4 Bc7 15. Nd3 Rc8 16. Bxc7 Qxc7 17. Ne2 Rfd8 18. c3 e5,14. a4 Bc7 15. Nd3 Rc8 16. Bxc7 Qxc7,0
+DA-034,Bf5,Bd7,118,135,17,,,0,bishop@h4<-rook@b4,44...Bd7 45. Bg5 Bd4 46. Ra3 Bc6+ 47. Kf1 Rb2 48. Be3 Bg7 49. Ra5,44...Bf5 45. Bg3 Rb5 46. f3 Kf7 47. Bd6,0
+DA-035,axb3,Bh6,162,239,77,,,4,queen@e4<-rook@e1 rook@f8<-bishop@h6,24. Bh6 Qb4 25. axb3 Rxb3 26. Bxf8 Kxf8 27. Qd2 Qc5+ 28. Kh1 Kg7,24. axb3 Qc6 25. Bh6 Re8 26. Rd3 b5,0
+DA-036,Nxd3+,Nxd3+,476,463,-13,,,1,,16...Nxd3+ 17. Ke2 Rxc3 18. Kd2 Rxa3 19. Nc2 Ne4+ 20. Rxe4 Ra5 21. Rxe6+,16...Nxd3+ 17. Ke2 Rxc3 18. Kd2 Rxa3 19. Nc2,0
+DA-037,bxc6,dxc6,-164,-83,81,,,3,queen@d4<-queen@d8,8...dxc6 9. Qxd8+ Kxd8 10. Nc3 Bd7 11. Bg5 Kc8 12. Bxf6 gxf6 13. f3,8...bxc6 9. e5 Nd5 10. Qg4 Kf8 11. Re1,0
+DA-038,Rd2,Re1,95,529,434,,,-7,,55...Re1 56. Kf4 Kd6 57. Kg5 Rxe4 58. f6 Rd4 59. f7 Ke7 60. f8=Q+,55...Rd2 56. Kf6 Kd6 57. Kg7 Rg2+ 58. Kf7,0
+DA-039,Bb6,Ncxb4,-581,-524,57,,,-2,,13...Ncxb4 14. Nh4 O-O 15. Nxg6 Rf7 16. O-O b6 17. cxb4 Bxb4 18. Qc2,13...Bb6 14. Nh4 Bxd4 15. Bxd4 Nde7 16. Na3,0
+DA-040,Bxf4,Bxf4,-711,-715,-4,,,-3,,19. Bxf4 Rxa1 20. Be3 Nf5 21. Bc5 Rxa2 22. Ba3 Nd6 23. Bf3 Ne4+,19. Bxf4 Rxa1 20. Bd2 Rxa2 21. Bc3 Re4,0
+DA-041,Be4,Bc4,102,339,237,,,0,,24...Bc4 25. Ba3 h6 26. Re3 g5 27. Be7 Rg8 28. h5 Be6 29. Re5,24...Be4 25. Rxf7 Rd7 26. Rf8+ Kb7 27. Ba3,0
+DA-042,Qxf4+,Qxf4+,606,626,20,,,3,,30...Qxf4+ 31. Kg1 Qe3+ 32. Kg2 h5 33. Rd3 Qg5+ 34. Kh2 Kg8 35. Qg2,30...Qxf4+ 31. Kg1 g5 32. a4 Qe3+ 33. Kg2,0
+DA-043,Bxg4,Bxg4,724,765,41,,,8,,13...Bxg4 14. hxg3 Qxh1 15. Nxg4 Qf3 16. Bc3 Nc4 17. Bxc4 dxc4 18. Kd2,13...Bxg4 14. hxg3 Qxh1 15. Nxg4 Qf3 16. Be2,0
+DA-044,fxe5,fxe5,434,431,-3,,,3,,4...fxe5 5. Nc3 Nf6 6. O-O Nc6 7. d3 Bg4 8. Qe1 exd3 9. Bxd3,4...fxe5 5. Nc3 Nf6 6. O-O Bf5 7. d3,0
+DA-045,h5,h5,230,217,-13,,,0,,15. h5 a5 16. Bg5 Qe8 17. h6 Bh8 18. Qe4 Na6 19. a3 Ra7,15. h5 gxh5 16. Bf4 f6 17. exf6 Bxf6,0
+DA-046,Bh4,Bh4,0,0,0,,,0,,12. Bh4 Re8 13. f4 Nbd7 14. Qd3 Qc7 15. Rae1 Bb4 16. Qf5 Qc8,12. Bh4 Re8 13. f4 Nbd7 14. Qd3 Qc7,0
+DA-047,Qf6+,Qf6+,660,704,44,,,-2,,45...Qf6+ 46. Kb1 Qxf4 47. Rxd5 g5 48. Rd3 g4 49. Bd1 g3 50. Bf3,45...Qf6+ 46. Kb1 Qxf4 47. Rxd5 g5 48. Rd3,0
+DA-048,exd4,exd4,-11,-16,-5,,,1,,24. exd4 Nhf4 25. Qe3 Qe6 26. d5 Qe7 27. g3 Nh5 28. Qd4 Re8,24. exd4 Nhf4 25. Qe3 Kg8 26. Ncd2 Nd5,0
+DA-049,Rf2,Kf5,38,34,-4,,,-1,,54...Kf5 55. Bd4 Rf2 56. Bc3 d5 57. Rb1 Kg4 58. Rb6 Ra2 59. Rxa6,54...Rf2 55. Bd4+ Kf5 56. Bc3 d5 57. Rb1,0
+DA-050,Bxe3,Bxe3,451,457,6,,,0,,30...Bxe3 31. Re1 Qxd5 32. Qxd5 Bxd5 33. Rxe3 Rc2 34. b3 Rb2 35. Bxe5,30...Bxe3 31. Rxc8 Qxc8 32. Qxb4 Bd4 33. d6,0
+DA-051,Be7,Be7,523,519,-4,,,2,,24. Be7 Rae8 25. Bxf8 Rxf8 26. Rb6 a4 27. Rfb1 Qd3 28. Rd1 Qf5,24. Be7 Rae8 25. Bxf8 Rxf8 26. Rb6 a4,0
+DA-052,Qe2,Qc2,122,168,46,,,0,,20. Qc2 a5 21. Qxc4 Rab8 22. Nc3 Rfd8 23. Rab1 Qg6 24. b5 cxb5,20. Qe2 Be6 21. Nc3 Rfe8 22. Rac1 Rad8,0
+DA-053,h6,Rfe8,399,431,32,,,0,,17...Rfe8 18. Nxg6 hxg6 19. Rfe1 Bf8 20. Rxe8 Rxe8 21. Bxf6 gxf6 22. Rd7,17...h6 18. Bh4 Bc2 19. Rc1 Bh7 20. f4,0
+DA-054,Qc5,Qc5,470,511,41,,,0,,40...Qc5 41. Rbd3 e6 42. Ne4 Bxe4 43. fxe4 Nb6 44. Kb1 Nc4 45. Bb3,40...Qc5 41. Rbd3 e6 42. Ne4 Bxe4 43. Rd8+,0
+DA-055,Qc3+,Rxg2,-116,37,153,,,2,bishop@c2<-rook@g2 queen@h4<-queen@f6,30...Rxg2 31. Rxf6 Re2+ 32. Kf1 R2xe4+ 33. Kg2 Rxh4 34. Rf5 Rh6 35. Rd2,30...Qc3+ 31. Kf2 Rg6 32. R6d2 Rb6 33. e5,?
+DA-056,Nxe5,Nxe5,147,169,22,,,2,,11. Nxe5 dxe5 12. Bxa8 c6 13. Qa4 Qc8 14. b4 e4 15. Rac1 exd3,11. Nxe5 dxe5 12. Bxa8 c6 13. Qa4 Qd7,0
+DA-057,Rh4,Rh4,749,768,19,,,0,,32...Rh4 33. Kg2 b5 34. Ra2 b4 35. Rb2 Rc4 36. Rb1 Rc2+ 37. Kf1,32...Rh4 33. Kg2 b5 34. Ra1 b4 35. Rb1,0
+DA-058,Nf6,Nxd4,-31,52,83,,,0,knight@f3<-knight@d4 bishop@b5<-knight@d4 bishop@b5<-bishop@d7,7...Nxd4 8. Bxd7+ Qxd7 9. Nxd4 c6 10. Nc3 Nxc3 11. bxc3 exd4 12. Qxd4,7...Nf6 8. Bg5 Be7 9. Nxe7 Qxe7 10. Re1,0
+DA-059,h4,Ng2,417,466,49,,,0,bishop@g5<-bishop@c1,21. Ng2 Rg7 22. h4 Bxc1 23. N6f4 Qf8 24. Rxc1 Ne7 25. a4 Nbc6,21. h4 Bxf4 22. Nxf4 Qg7 23. b3 Nc6,0
+DA-060,exf5,exf5,0,-6,-6,,,0,,19...exf5 20. Qxf5 O-O 21. Rf4 Qc6 22. Bd3 g6 23. Qg4 Nc5 24. Rf6,19...exf5 20. Qxf5 O-O 21. Rf4 Qc6 22. Bd3,0
+DA-061,Kg2,Ke1,-99997,-99997,0,-3,-3,0,,62. Ke1 Qc2 63. Kf1 Kf3 64. Kg1 Qg2#,62. Kg2 Qc2+ 63. Kh3 Qe2 64. Kh4 Qh2#,0
+DA-062,e3,Nb5,-26,8,34,,,1,,4. Nb5 Bb4+ 5. c3 Ba5 6. e3 a6 7. Na3 c5 8. dxc5 Nc6,4. e3 Bb4 5. Ne2 O-O 6. Ng3 Be7,0
+DA-063,Nf6,Nxd4,-33,47,80,,,0,knight@f3<-knight@d4 bishop@b5<-knight@d4 bishop@b5<-bishop@d7,7...Nxd4 8. Bxd7+ Qxd7 9. Nxd4 c6 10. Nc3 Nxc3 11. bxc3 exd4 12. Qxd4,7...Nf6 8. Bg5 Be7 9. Nxe7 Qxe7 10. Re1,0
+DA-064,Kf5,Kf5,0,0,0,,,0,,44...Kf5 45. Kf3 Kg5 46. Kg3,44...Kf5 45. Kf3 Kg5 46. Kg3 Kf5,0
+DA-065,Qc8,Qe8,-647,-547,100,,,6,,20...Qe8 21. e6 Nd6 22. Rf1 f6 23. Nh4 Nb5 24. Qd7 Nxd7 25. exd7+,20...Qc8 21. Qxe7 Qe8 22. Qxe8 Rxe8 23. O-O,0
+DA-066,Nxh8+,Nxh8+,2082,4327,2245,,,9,,12. Nxh8+ Ke7 13. Qxc5+ d6 14. Qg5+ Kd7 15. Qxg7+ Kc6 16. Nf7 Bd7,12. Nxh8+ g6 13. Qxh7 d5 14. Qf7+ Kd8,?
+DA-067,Qxe4,Qxe4,28,26,-2,,,2,,19...Qxe4 20. Qe3 Qd5 21. Qf3 Qxd4+ 22. Be3 Qc4 23. cxb6 axb6 24. a4,19...Qxe4 20. Qe3 Qd5 21. Qf3 Qxd4+ 22. Be3,0
+DA-068,Nf3,Nf3,-335,-334,1,,,-3,,16. Nf3 Rfe8 17. Na3 d4 18. Nc4 Qc5 19. Nce5 Rxe5 20. Rxe5 Nxe5,16. Nf3 Rfe8 17. Na3 Rad8 18. Rxe8+ Rxe8,0
+DA-069,Nxc4,bxc4,-142,-68,74,,,3,,20. bxc4 Qb2 21. Ng4 Bc8 22. Nh6+ Kh8 23. e5 a5 24. Qf3 a4,20. Nxc4 Bxc4 21. bxc4 Bc3 22. Rdd1 a5,0
+DA-070,Qxd1,Qf6,181,300,119,,,0,queen@d1<-rook@d8,14...Qf6 15. Qc2 Bd6 16. Rfe1 h5 17. Rac1 Rhe8 18. Rcd1 a5 19. Rd2,14...Qxd1 15. Rfxd1 Bd6 16. Bd4 f6 17. Bf5,0
+DA-071,Rbd1,Rbd1,-150,-167,-17,,,-1,,28. Rbd1 Rxb7 29. Rxd3 Rb2 30. Rd7 Rxa2 31. Kh1 Kg8 32. Re7 Rf6,28. Rbd1 Rxb7 29. Rxd3 Rb2 30. Rd7 Rxa2,0
+DA-072,Qd4+,Qd4+,-737,-708,29,,,-2,,21. Qd4+ Kg8 22. Rf2 Bxh3 23. Kh2 Raf8 24. Raf1 Bxg2 25. Rxf7 Rxf7,21. Qd4+ Kg8 22. Rf3 Bxh3 23. Rxh3 Nf4,0
+DA-073,Nxf6+,Nxf6+,105,90,-15,,,9,,11. Nxf6+ Bxf6 12. Rxd1 Bd7 13. Be3 O-O-O 14. Nc5 Kc7 15. c3 Bc8,11. Nxf6+ Bxf6 12. Rxd1 Bd7 13. Be3 O-O-O,0
+DA-074,Nc3,Bd2,-167,-164,3,,,0,,11. Bd2 Nc6 12. Nc3 Qd7 13. Nb5 Nf6 14. c3 h6 15. Nxd6 Qxd6,11. Nc3 Nc6 12. Bd2 Qd7 13. Nb5 Nf6,0
+DA-075,Kg6,Kg6,-845,-99983,-99138,-17,,-8,,55. Kg6 Kf4 56. Kf7 f2 57. Ke6 Ke4 58. Kd6 f1=Q 59. Ke6 Qc4+,55. Kg6 Kf4 56. Kf6 Ke4 57. Ke6 Kd4,0
+DA-076,Nxb2,Ndxe5,-569,-454,115,,,-2,rook@d1<-rook@d8 knight@f3<-knight@e5,26...Ndxe5 27. Rxd8+ Rxd8 28. Nxe5 Nxe5 29. Qxe5 Rd1+ 30. Kh2 g6 31. Qe8+,26...Nxb2 27. Rxd8+ Rxd8 28. e6 Nd3 29. exf7+,0
+DA-077,h3,Re1,-18,27,45,,,-2,,11. Re1 Nh6 12. d4 cxd4 13. Nbd2 Nf5 14. Nb3 b4 15. Bb1 bxa3,11. h3 Nh6 12. c3 Nf5 13. Nbd2 Bb7,0
+DA-078,Bf4,Re1,429,647,218,,,2,bishop@e6<-rook@e1,17. Re1 Rd6 18. Nh5 g5 19. Ng7 g4 20. Nxe6 Rxe6 21. Rxe6 gxf3,17. Bf4 Qxd1 18. Raxd1 Bd6 19. Nh5 g6,?
+DA-079,Nxc6+,Nxc6+,494,483,-11,,,7,,7. Nxc6+ Be6 8. Nxd8 Rxd8 9. d4 Be7 10. O-O Bc4 11. Qe1 Rd7,7. Nxc6+ Be6 8. Nxd8 Rxd8 9. d4 Be7,0
+DA-080,cxd4,cxd4,-99994,-99994,0,-6,-6,5,,17. cxd4 Nxf2+ 18. Kc2 Bf5+ 19. Ne4 Rxe4 20. Qb1 Re2+ 21. Kc1 Ba3+,17. cxd4 Nxf2+ 18. Kc2 Bf5+ 19. Ne4 Rxe4,0
+DA-081,O-O,Be6,-43,-44,-1,,,0,,7...Be6 8. Qd2 Nc6 9. Rd1 h6 10. Be3 Nd7 11. b3 a5 12. Nge2,7...O-O 8. Qd2 Be6 9. h4 Nbd7 10. h5,0
+DA-082,Bf6,Bf6,674,687,13,,,3,,30...Bf6 31. Bxb7 Nxe4+ 32. Kb1 Nc3+ 33. Kb2 Bxg5 34. Bxc8 Rxc8 35. Rd6,30...Bf6 31. Rd6 Nxd5+ 32. Rxf6 Nxf6 33. Kb2,0
+DA-083,bxc4,bxc4,-168,-156,12,,,2,,21. bxc4 Bc3 22. Rdd1 Bd4 23. Rc1 a5 24. e5 Qb2 25. Rb1 Qxc2,21. bxc4 Bc3 22. Rdd1 Bd4 23. Rc1 Qb2,0
+DA-084,e6,Kd4,-99998,-574,99424,,-2,-2,,46. Kd4 Rb4+ 47. Kc5 Nd3+ 48. Kc6 Nxe5+ 49. Kc7 Rc4+ 50. Kb6 Rxa4,46. e6 Ke5 47. Ra6 Re2#,0
+DA-085,Bg5,h3,9,19,10,,,0,,10. h3 h6 11. Qf3 c6 12. a3 Bd6 13. Bf4 Be6 14. b4 a5,10. Bg5 c6 11. Qf3 Be6 12. h3 h6,0
+DA-086,Qg3,Qd2,-1040,-1011,29,,,0,,27. Qd2 Rfe7 28. Rf1 Qxd2 29. Rxd2 Be2 30. Rf4 Ng4 31. b4 Re3,27. Qg3 Rfe7 28. Rf1 Nd5 29. Rh2 Re3,0
+DA-087,Kf3,Rd4,-36,0,36,,,-1,rook@c4<-rook@d4,33. Rd4 Rxd4 34. cxd4 Rxd5 35. Rd3 Be7 36. Kf2 Kf8 37. Ke3 Bg5+,33. Kf3 Rxa4 34. Nf2 Rxe3+ 35. Kxe3 Be7,0
+DA-088,Nd2,Nh2,107,106,-1,,,0,bishop@g4<-knight@h2 queen@d5<-bishop@g2,17. Nh2 Qxd3 18. cxd3 Bc8 19. Rfc1 h6 20. Bxe7 Rxe7 21. Be4 Kf7,17. Nd2 Qxd3 18. cxd3 c6 19. Rfc1 Bf8,0
+DA-089,Rd2,Re4,-410,-422,-12,,,-4,knight@d4<-rook@e4,29. Re4 e5 30. Rg4 Nf5 31. Rd7 Rf8 32. Rxc7 Rac8 33. Rc5 Rxc5,29. Rd2 Kf8 30. Rd7 Nc6 31. Ne4 Ne5,0
+DA-090,Rag1,Kd2,357,389,32,,,-1,knight@e3<-king@d2,29. Kd2 h6 30. a6 Kg7 31. Rh2 g5 32. hxg5 Bxg5 33. Bd3 Nxg4,29. Rag1 Bg7 30. Kd2 Rfb8 31. Ba4 Nxd5,0
+DA-091,Kxd1,h4,14,29,15,,,0,,10. h4 Nxf2 11. Kxf2 Bc5+ 12. Kg3 d5 13. Bxd5 Bd6+ 14. Bf4 Bxf4+,10. Kxd1 c6 11. Be3 d5 12. Bd3 Bf5,0
+DA-092,gxf3,gxf3,267,261,-6,,,6,,22. gxf3 Nxb4 23. Rxb4 Bxh3 24. Qd2 Qf7 25. Qd1 Qf5 26. Rb3 Rf8,22. gxf3 Nxb4 23. Rxb4 Bxh3 24. Bg5 Qf7,0
+DA-093,e3,e3,-582,-588,-6,,,-1,,54...e3 55. Re8 a5 56. Qh1 Rf2 57. Qh7+ Kc4 58. Rxe3 Rf1+ 59. Re1,54...e3 55. Re8 a5 56. Qh1 Rf2 57. Qh7+,0
+DA-094,Qa4,Qf3,225,264,39,,,0,,29. Qf3 Qb6 30. Bc4 Kh8 31. g3 Re7 32. Re5 Rfe8 33. Rb5 Qc6,29. Qa4 Qb6 30. Bc4 Kh8 31. g3 Rd8,0
+DA-095,Bxe7,Bxe7,25,22,-3,,,-1,,10. Bxe7 Qxe7 11. Nbd2 Bb7 12. Re1 Nh6 13. Nb3 d4 14. c4 bxc4,10. Bxe7 Qxe7 11. Re1 Nh6 12. Nbd2 Nf5,0
+DA-096,Bc4+,Bc4+,99998,99998,0,2,2,0,,27...Bc4+ 28. Kb4 Ra4#,27...Bc4+ 28. Kb4 Ra4#,0
+DA-097,Nc6,Nc6,-37,-25,12,,,0,,5...Nc6 6. Bb5 Qd7 7. Qe2 a6 8. Bc4 Nxe5 9. Nxe5 dxe5 10. Qxe5,5...Nc6 6. Bb5 Bd7 7. Qe2 a6 8. Bd3,0
+DA-098,Rxc6,Nxc6,-39,14,53,,,3,rook@a3<-bishop@e7,15...Nxc6 16. d5 Nxd5 17. Bxd5 exd5 18. Rxd5 Qc7 19. Bxe7 Nxe7 20. Rd1,15...Rxc6 16. Bxf6 Bxf6 17. d5 exd5 18. Nxd5,0
+DA-099,Qxf8,Be5+,108,138,30,,,3,king@h2<-bishop@e5 knight@c3<-bishop@e5,24...Be5+ 25. Kh1 Kxf8 26. Qf2 f6 27. Nd5 Kg7 28. Qe1 Ra8 29. a3,24...Qxf8 25. Nd5 Be5+ 26. Kh1 h5 27. Qd2,0
+DA-100,e4,Rf1,109,121,12,,,0,,51...Rf1 52. Kd2 Rh1 53. Ke2 e4 54. Rb4 Rh2+ 55. Ke1 Ra2 56. Bc7,51...e4 52. Rd4+ Ke5 53. Rd1 Rh3 54. Ba7,0
+DA-101,bxa8=Q,bxa8=Q,99983,99985,2,15,17,20,,11. bxa8=Q Nc7 12. Qxa7 Nd7 13. Ng5 g6 14. Nxf7+ Ke8 15. Nxh8 Kd8,11. bxa8=Q Nb8 12. Qxb8 e5 13. Nxe5 h6,0
+DA-102,Ke4,Nxc7+,139,548,409,,,3,rook@b5<-knight@c7 king@g8<-bishop@d5,41. Nxc7+ Rxd5+ 42. Nxd5 Bd4 43. Ke6 Kh7 44. Bf6 Bf2 45. a4 Kg6,41. Ke4 Kh7 42. Nd8 Kg6 43. Nc6 Rb1,?
+DA-103,dxc5,dxc5,555,589,34,,,-1,,23. dxc5 Qf7 24. Nb6 Rf8 25. cxd6 Qb7 26. d7 Qxb6 27. Rc8 Kh7,23. dxc5 Qf7 24. Nb6 Rf8 25. cxd6 Qb7,0
+DA-104,Rxd7,Rxd7,-181,-190,-9,,,3,,22. Rxd7 Qc6 23. Red1 Nc5 24. R7d5 Ne6 25. c3 Rfd8 26. c4 Qc7,22. Rxd7 Qc6 23. Rdd1 Nc5 24. c4 Rfd8,0
+DA-105,Bxa4,Bxa4,513,519,6,,,4,,21...Bxa4 22. Qxa4 Qb8 23. Bc3 Qb7 24. Rhe1 Ra8 25. Qxa8+ Qxa8 26. a3,21...Bxa4 22. Qxa4 Qb8 23. Bc3 Qb7 24. a3,0
+DA-106,Kg3,Bf1,-114,-42,72,,,0,,33. Bf1 Rf4 34. Ke3 g5 35. Be2 Rh4 36. Rc7 Rh3 37. Kf2 g4,33. Kg3 g5 34. Bg4 Nxg4 35. fxg4 Kf6,0
+DA-107,f5,Bd5,532,560,28,,,1,bishop@c4<-bishop@d5,23...Bd5 24. Bb5 Ra1 25. Bc6 Be6 26. Kg3 Rxa2 27. Kh4 h6 28. Bd7,23...f5 24. Bg8 Bd5 25. Bxh7 Bf7 26. f3,0
+DA-108,b4,d5,-24,18,42,,,0,,16. d5 cxd5 17. Nxd5 Bc5 18. b4 Bxe3 19. Nxe3 b6 20. Qc2 e4,16. b4 exd4 17. Bxd4 Qe7 18. a3 a5,0
+DA-109,Rxa4,Rdd8,0,31,31,,,1,,29...Rdd8 30. Rac4 Nxf4 31. Ke1 Rb5 32. Rc8 Rf8 33. Rxf8+ Kxf8 34. Rc8+,29...Rxa4 30. bxa4 Nxf4 31. Nc4 Rb4 32. Nb6,0
+DA-110,Kb2,Kb1,560,621,61,,,2,,17. Kb1 N6d5 18. Ne2 Ra8 19. c3 Nf6 20. cxb4 Ne4 21. Rd5 Nxf2,17. Kb2 Ra8 18. Nf3 Ra2+ 19. Kc3 N6d5+,0
+DA-111,Qd7,Qd7,281,291,10,,,-2,,10...Qd7 11. Qxf6 Rg8 12. Nd2 Rxg2 13. Ng3 Qd8 14. Qf3 Rxd2 15. Kxd2,10...Qd7 11. Qxf6 Rg8 12. Nbc3 Rg6 13. Qf3,0
+DA-112,Qxf2+,Qxg4,-573,-345,228,,,-2,bishop@g5<-queen@g4,17...Qxg4 18. Ne4 Bb6 19. Be3 c6 20. a3 Rd8 21. Be2 Qf5 22. Bxb6,17...Qxf2+ 18. Qxf2 Bxf2+ 19. Kxf2 h6 20. Bf4,0
+DA-113,c4,Qa5,95,81,-14,,,2,,29...Qa5 30. Qd7 Kf8 31. Qc8+ Kg7 32. Qd7 Bf8 33. Bxg6 Kxg6 34. f5+,29...c4 30. Qd4 Qa5 31. Qxc4 Kg7 32. a4,0
+DA-114,c5,c5,-6,0,6,,,0,,27...c5 28. f4 Rg6 29. Qxf6 Rxf6 30. Rxd6 cxb4 31. axb4 Rxf4+ 32. Ke2,27...c5 28. f4 Rg6 29. Qxf6 Rxf6 30. Rxd6,0
+DA-115,Bxf4,O-O,125,246,121,,,0,,11...O-O 12. Bh6 Qf6 13. Bg5 Qg6 14. Be3 Qxg4 15. hxg4 e5 16. Be2,11...Bxf4 12. Qxf4 Qd6 13. Qxd6 cxd6 14. Bc4,0
+DA-116,Kg7,Nxc3,-140,-59,81,,,0,,16...Nxc3 17. Qxc3 Kg7 18. Qd2 a5 19. h3 Qc7 20. c4 Rhb8 21. Qc3,16...Kg7 17. Na4 Nd6 18. Nc5 Re8 19. Nxa6,0
+DA-117,Qf6,c5,121,281,160,,,-2,knight@d4<-pawn@c5,21...c5 22. Nf3 Nxf3+ 23. Qxf3 Bd4 24. e5 dxe5 25. Bxe5 Bxf2+ 26. Qxf2,21...Qf6 22. Nxc6 Nxc6 23. Qd7 Kf8 24. Qxc6,0
+DA-118,Na4+,Ne2,497,569,72,,,2,rook@d4<-knight@e2,39...Ne2 40. Rdd3 Qf4 41. Rd1 Bxb3 42. Bxb3 e6 43. Ne4 Qe5+ 44. Ka2,39...Na4+ 40. Kc1 Qe5 41. Rbd3 Qe1+ 42. Rd1,0
+DA-119,c6,Nbd7,17,31,14,,,0,,6...Nbd7 7. Bb2 Bd6 8. O-O O-O 9. Nbd2 c5 10. Re1 Rc8 11. Bf1,6...c6 7. Bd3 Bb4+ 8. c3 Bd6 9. O-O,0
+DA-120,Qc7,a5,-106,-16,90,,,0,,25. a5 Kh7 26. Qc7 Nd7 27. Bc3 Rxe1+ 28. Bxe1 Be2 29. b3 Qb1,25. Qc7 Qc2 26. Re3 Ne4 27. Bg3 f6,0
+DA-121,f4,f4,0,5,5,,,-8,,15. f4 Rad8 16. Qd2 Bg4 17. Nec3 Ne7 18. Qf2 b6 19. fxe5 Qxf2+,15. f4 Bg4 16. Nac3 Rad8 17. Qe1 Bxe2,0
+DA-122,e5,e5,-16,-16,0,,,0,,6...e5 7. Nb3 Be6 8. Be3 Be7 9. f3 Nbd7 10. Qd2 h5 11. O-O-O,6...e5 7. Nb3 Be6 8. Be3 Nbd7 9. f3,0
+DA-123,Kc6,Ke6,-749,-741,8,,,-3,,27...Ke6 28. Nxc4 f5 29. Ra6+ Kf7 30. Nd6+ Ke6 31. Nxf5+ Kxf5 32. Rb6,27...Kc6 28. Nxc4 Kc5 29. Nd2 Kb6 30. Nxb3,0
+DA-124,Qe3,Ng3,415,596,181,,,-1,rook@d2<-queen@f2 queen@h5<-knight@g3,22...Ng3 23. Rxf2 Nxh5 24. Rxf6 Nxf6 25. Rxc7 Rf7 26. Rc8+ Kh7 27. Kc2,22...Qe3 23. Qxe2 Qxe2 24. Rxe2 Rf1 25. b4,0
+DA-125,b5,Ne4,222,462,240,,,-6,queen@d2<-knight@e4 knight@h4<-queen@d8,13...Ne4 14. Qb4 a5 15. Qb6 Qxh4 16. Bd3 Nc5 17. Bb5 Qd8 18. Qxd8,13...b5 14. Bd3 Ng4 15. g3 Nxe3 16. fxe3,0
+DA-126,Qf5,Nxf3+,-196,360,556,,,1,king@g1<-knight@f3 rook@e4<-rook@e8,19...Nxf3+ 20. gxf3 Rxe4 21. fxe4 Qf2+ 22. Kh1 Qxb2 23. Qg1 Qe5 24. Re1,19...Qf5 20. Qe2 Qg5 21. Bxe5 Rxe5 22. Rxe5,0
+DA-127,Kc1,Kc1,149,165,16,,,1,,12. Kc1 c4 13. Bxe7 Kxe7 14. Rb1 c5 15. bxc4 Bc6 16. Re1 Nh6,12. Kc1 c4 13. Bxe7 Kxe7 14. Rb1 c5,0
+DA-128,axb4,axb4,22,26,4,,,0,,13...axb4 14. axb4 Ng5 15. Bc1 Bg4 16. Qc2 h5 17. h4 Ne6 18. Nb3,13...axb4 14. axb4 Ng5 15. h4 Ne6 16. Nf3,0
+DA-129,Rxe3,Rxe3,66,70,4,,,3,,27. Rxe3 Rb8 28. c4 Re7 29. g4 g6 30. Kf2 f5 31. gxf5 gxf5,27. Rxe3 Rc8 28. Nd2 Re7 29. Kf2 h5,0
+DA-130,Rb1,Re1,-257,-240,17,,,0,rook@e3<-rook@e1,39. Re1 Rxe1 40. Kxe1 Rd3 41. Ke2 Re3+ 42. Kf2 Kf7 43. Bc5 Rd3,39. Rb1 Rde8 40. Nf1 Rd3 41. Rb2 Be5,0
+DA-131,d5,d5,-80,-80,0,,,-2,,30. d5 Qc5+ 31. Qd4 fxg5 32. Qxc5 bxc5 33. Rg4 exd5 34. Bb5 Re5,30. d5 Qc5+ 31. Qd4 fxg5 32. Rg4 exd5,0
+DA-132,Qe7,Qe7,-37,-40,-3,,,0,,15...Qe7 16. Nec3 Rb8 17. Rde1 Bd7 18. e4 fxe4 19. Qd2 h6 20. Nxe4,15...Qe7 16. Nec3 Rb8 17. Rde1 Bd7 18. f3,0
+DA-133,Bd5,Nd5,-356,-263,93,,,-1,knight@e5<-bishop@g7 bishop@b6<-knight@d5,23...Nd5 24. Bxc7 Qxc7 25. Qg3 Bxe5 26. fxe5 Qxd7 27. Nc5 Qa7 28. Qf2,23...Bd5 24. Nc5 Qe7 25. Nxg6 fxg6 26. d8=B,0
+DA-134,Nf6,Rg8,-99988,-99987,1,-13,-12,-8,,23...Rg8 24. e7 Bd5 25. Bxd5 Nd6 26. Ne5 f4 27. Qxg8+ Qxg8 28. Bxg8,23...Nf6 24. Bxf6 Rg8 25. e7 Bd5 26. Bxd5,0
+DA-135,Nc6,g6,77,77,0,,,0,,6...g6 7. d3 Bg7 8. c4 Na6 9. Qa4+ c6 10. Nc3 O-O 11. Be2,6...Nc6 7. Bb5 Bd7 8. Bxc6 Bxc6 9. d3,0
+DA-136,c4,Re1,539,545,6,,,0,,14. Re1 Kb8 15. c4 dxc3 16. Bxc3 Qxd3 17. Qxd3 Rxd3 18. Bxg7 Rg8,14. c4 dxc3 15. Bxc3 Qxd3 16. Qc1 Rhe8,0
+DA-137,Bd5,Nd5,-320,-271,49,,,-1,knight@e5<-bishop@g7 bishop@b6<-knight@d5,23...Nd5 24. Bxc7 Qxc7 25. Qd4 Bxe5 26. fxe5 Qxd7 27. Nc5 Qc6 28. Rd2,23...Bd5 24. Nc5 Qb8 25. Bxc7 Qxc7 26. Qe3,0
+DA-138,axb3,Bh6,146,253,107,,,3,queen@e4<-rook@e1 rook@f8<-bishop@h6,24. Bh6 Qb4 25. axb3 Re8 26. Kh1 Qb5 27. Rd8 e6 28. Rxe8+ Qxe8,24. axb3 Qc6 25. Bh6 Re8 26. Rd3 Ra2,0
+DA-139,Rf6,Rxg6,-99993,-530,99463,,-7,1,,44. Rxg6 Rc1 45. Ra6 Rc4+ 46. Kg3 Rc3 47. Kg2 e4 48. Re6 g5,44. Rf6 gxf6 45. Kg3 Rc2 46. Kg4 e4,0
+DA-140,Ne4,Nf7,-488,49,537,,,0,bishop@e5<-knight@f7 rook@c6<-rook@h6,30. Nf7 Bf6 31. Ne5 Rb6 32. Ng4 Bg7 33. Rxb6 axb6 34. a3 Rf8,30. Ne4 Rxh6 31. Rf1 Rb6 32. Nd2 Rxb2,0
+DA-141,Qxc2+,Qxc2+,876,908,32,,,1,,20...Qxc2+ 21. Kg1 Qd3 22. Rbe1 a5 23. h4 a4 24. Kh2 a3 25. Kh3,20...Qxc2+ 21. Kg1 Qd3 22. Rbe1 a5 23. Rf2,0
+DA-142,Nxd8+,Nxd8+,1141,1157,16,,,13,,12. Nxd8+ Kxd8 13. Qxb7 Kd7 14. Qxa8 Rd8 15. Qxa7 Nbc6 16. Qa4 Rb8,12. Nxd8+ Kxd8 13. Qxb7 Kd7 14. Qxa8 Rd8,0
+DA-143,Nb3,Nxf3,434,469,35,,,-1,queen@d2<-knight@f3,20...Nxf3 21. Qc2 Ne1 22. Bxh7+ Kh8 23. Qf5 Qh4 24. Qxf7 R3e7 25. Qf1,20...Nb3 21. Qc2 Nxa1 22. Kxa1 Rxf3 23. Bxh7+,0
+DA-144,fxg5,Bd3,-85,-8,77,,,3,queen@c6<-rook@c1,29. Bd3 Nf3+ 30. Kf2 Qd5 31. Qxf3 Qxf3+ 32. Kxf3 Bb7+ 33. Ke3 f5,29. fxg5 Bb7 30. d5 Qc5+ 31. Qd4 fxg5,0
+DA-145,Bxg7,Qc1,589,616,27,,,4,bishop@c6<-queen@c1,14. Qc1 Bxe4 15. dxe4 Ne7 16. Qxc7 Rc8 17. Qxa7 O-O 18. Bf3 Qc5,14. Bxg7 Bxe4 15. Bxe4 Be5 16. Bc6+ Ke7,0
+DA-146,Rg4,Rg4,558,575,17,,,4,,41...Rg4 42. Qh3 Bg3 43. Rf3 Rh4 44. a3 Rxh3+ 45. Bxh3 Be5 46. b4,41...Rg4 42. Qh3 Bg3 43. Rf3 Rh4 44. Kg1,0
+DA-147,g6,g6,1083,1360,277,,,0,,35...g6 36. Kf3 Re1 37. g4 Rfe5 38. Ra3 g5 39. Rc3 Rf1+ 40. Kg3,35...g6 36. Kf3 Re1 37. g4 Rfe5 38. Ra2,0
+DA-148,Qxb2,Qxb2,-539,-585,-46,,,2,,36. Qxb2 Bxb2 37. Rxb2 Na4 38. Rd2 Nxc3 39. Nf4 Ne7 40. Nf1 Ne4,36. Qxb2 Bxb2 37. Rxb2 Na4 38. Rf2 Nxc3,0
+DA-149,c5,Bg2,-104,-10,94,,,1,bishop@h4<-rook@h1,24. Bg2 bxc4 25. Rxh4 Rb8 26. b3 cxb3 27. axb3 Rxb3 28. Kf3 Ra7,24. c5 Ke7 25. Bf1 Bxg5 26. Rg1 Bh4,0
+DA-150,Qxd4+,Bb7,488,99995,99507,5,,6,,20...Bb7 21. Rf3 Qxf3 22. c6 Bxc6 23. d5 Bxd5 24. fxe6 Qh1#,20...Qxd4+ 21. Qe3 Nxc1 22. Qxd4 Ne2+ 23. Kg2,?
+DA-151,Qc3+,Rxg2,-110,35,145,,,2,bishop@c2<-rook@g2 queen@h4<-queen@f6,30...Rxg2 31. Rxf6 Re2+ 32. Kf1 R2xe4+ 33. Kg2 Rxh4 34. Rf5 Rh6 35. Rd2,30...Qc3+ 31. Kf2 Rg6 32. R6d2 Bb3 33. Rd8,0
+DA-152,f3,Rd3,0,18,18,,,0,,19. Rd3 Nf6 20. a4 b5 21. axb5 axb5 22. Nxf6+ Bxf6 23. Qe4 c5,19. f3 Nf6 20. Rd3 Nxe4 21. Qxe4 c5,0
+DA-153,Nxd5,Nxd5,235,250,15,,,3,,12. Nxd5 c6 13. Nf4 Nh6 14. a4 b4 15. h3 Nf7 16. Qe2 c5,12. Nxd5 c6 13. Nf4 Nh6 14. a4 b4,0
+DA-154,dxc3+,dxc3+,770,802,32,,,2,,12...dxc3+ 13. Kh1 cxb2 14. Rab1 a5 15. a4 Nh5 16. Bd2 Qc5 17. Bb3,12...dxc3+ 13. Kh1 cxb2 14. Rab1 a5 15. a4,0
+DA-155,Bxa7,Bxa7,-376,-347,29,,,1,,21. Bxa7 Qd7 22. Bd4 Ne4 23. Rxc8 Rxc8 24. Bxg7 Kxg7 25. b5 Qa7,21. Bxa7 Qd7 22. Bd4 Qa4 23. b5 Rc4,0
+DA-156,Nxd7,Rfd8,-610,-1,609,,,-9,knight@d7<-rook@d8,19...Rfd8 20. Nxc5 Rxd1+ 21. Rxd1 Qxc5 22. Qg4 Qd5 23. Ng5 Qf5 24. Qxf5,19...Nxd7 20. Qxe7 Rxc1 21. Rxc1 Rc8 22. Qxe6+,0
+DA-157,g4,g4,805,858,53,,,-1,,31...g4 32. Rg3 R5f6 33. Rxg4 Qxe4 34. Rxe4 d3 35. Kf2 Rg6 36. Rh4,31...g4 32. Rg3 R5f6 33. Rxg4 Qxe4 34. Rxe4,0
+DA-158,Rxa1,dxe4,157,158,1,,,3,queen@d3<-pawn@e4 queen@d3<-queen@d8 bishop@f3<-pawn@e4,20...dxe4 21. Qxd8 exf3+ 22. Rxf3 Rxd8 23. Rxa3 Bxa3 24. Bc3 Nd5 25. Rd3,20...Rxa1 21. Rxa1 dxe4 22. Qxd8 exf3+ 23. Kxf3,0
+DA-159,Kf6,Kf6,0,0,0,,,1,,22...Kf6 23. f4 Nxe4 24. Qh4+ Kg7 25. Qh7+ Kf6 26. Qh4+,22...Kf6 23. f4 Nxe4 24. Qh4+ Kg7 25. Qh7+,0
+DA-160,Qxe5,Qxe5,106,85,-21,,,0,,31...Qxe5 32. Bxf5 Rxf5 33. Rxe3 Rf2+ 34. Rxf2 Rxf2+ 35. Kg1 Qb2 36. Qe4,31...Qxe5 32. Bxf5 Rxf5 33. Rxf5 Rxf5 34. Kg2,0
+DA-161,Be7,h6,-28,-25,3,,,0,bishop@g5<-pawn@h6,8...h6 9. Bxf6 gxf6 10. Nh4 a6 11. Bxc6 bxc6 12. Ne3 h5 13. f4,8...Be7 9. Nxe7 Qxe7 10. Re1 O-O-O 11. c4,0
+DA-162,Nf7+,Nf7+,1817,3262,1445,,,8,,11. Nf7+ Ke7 12. Nxh8 Ba3 13. bxa3 Kd8 14. d4 h6 15. Qf7 d5,11. Nf7+ Ke8 12. Nxh8+ Ke7 13. Qxc5+ d6,?
+DA-163,Rh4,Qxe5,371,639,268,,,3,rook@a1<-queen@e5,32...Qxe5 33. Rab1 Qf4 34. Qxf4 Rxf4 35. Rxb6 Rxa4 36. Rfb1 g6 37. g3,32...Rh4 33. Qxh5 Rxh5 34. Bd4 Nd5 35. Rfb1,?
+DA-164,Qxe7,Qxe7,1105,1154,49,,,-1,,17. Qxe7 a6 18. Bd4 Rb8 19. Qxf8+ Kxf8 20. Nd2 Rd8 21. a4 Kg8,17. Qxe7 h5 18. Qxf8+ Kxf8 19. Bd4 a5,0
+DA-165,Qf4,Qf4,-139,-155,-16,,,0,,23. Qf4 g5 24. Qg4 Bc8 25. Qh5 Bf5 26. Bc3 Bg6 27. Qh3 Bg7,23. Qf4 Bg7 24. Bxg7 Kxg7 25. Bxe4 dxe4,0
+DA-166,Nf5,Rb8,41,64,23,,,0,bishop@b7<-rook@b8,14...Rb8 15. exd4 Rxb7 16. Kh1 c6 17. Qf3 Qb6 18. Na4 Qa6 19. Rad1,14...Nf5 15. Rxf5 Rb8 16. Rb5 Bxc3 17. Rc1,0
+DA-167,Nf6,Nd6,4,20,16,,,-1,bishop@b5<-knight@d6,7...Nd6 8. Bxc6 Bxc6 9. Nxe5 Qe7 10. O-O Bd7 11. Re1 O-O-O 12. Qe3,7...Nf6 8. Bxc6 Bxc6 9. Nxe5 Be7 10. Bg5,0
+DA-168,b5,Kg6,7,278,271,,,1,,41...Kg6 42. Kg3 Kf6 43. h4 Ke7 44. Rg8 g6 45. h5 Kxd7 46. Rb8,41...b5 42. Rb8 Rxd7 43. Rxb5 Kg6 44. Rb6+,0
+DA-169,Re8,Bc5,118,262,144,,,-1,,8...Bc5 9. Ne3 c6 10. d3 Nf6 11. c3 d5 12. Bb3 d4 13. cxd4,8...Re8 9. Nxf2 d5 10. Bxd5 Nc3+ 11. Kf1,0
+DA-170,Re3,Rf1,-77,-34,43,,,0,,48. Rf1 Rg7 49. Rf3 Kc7 50. Rfe3 Kb7 51. Re7+ Rc7 52. Rxg7 Rxg7,48. Re3 Re8 49. Rxe8 Kxe8 50. g4 Re5+,0
