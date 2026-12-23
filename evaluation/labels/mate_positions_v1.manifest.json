@@ -1,0 +1,32 @@
+{
+  "sample": "mate_positions_v1.csv",
+  "concept": "mate",
+  "created": "2026-12-22",
+  "seed": 20261216,
+  "pipeline_version_for_strata": "forks-any-hanging-v1",
+  "frame": "player turns in imported Lichess games with a succeeded forks-any-hanging-v1 analysis run",
+  "games": 737,
+  "players": {
+    "DrNykterstein": 268,
+    "maia5": 239,
+    "maia1": 230
+  },
+  "frame_size": {
+    "random": 22262,
+    "candidate": 368,
+    "positive": 0
+  },
+  "sample_size": {
+    "random": 60,
+    "candidate": 110
+  },
+  "settings": {
+    "positives": "all",
+    "hard": 110,
+    "contact": 0,
+    "random": 60,
+    "per_game": 2,
+    "min_ply": 6
+  },
+  "note": "Detector positives and hard negatives are over-sampled; weight by frame_size / sample_size per stratum when estimating rates for the whole frame."
+}

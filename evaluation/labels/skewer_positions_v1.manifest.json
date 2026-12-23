@@ -1,0 +1,32 @@
+{
+  "sample": "skewer_positions_v1.csv",
+  "concept": "skewer",
+  "created": "2026-12-22",
+  "seed": 20261216,
+  "pipeline_version_for_strata": "forks-any-hanging-v1",
+  "frame": "player turns in imported Lichess games with a succeeded forks-any-hanging-v1 analysis run",
+  "games": 737,
+  "players": {
+    "DrNykterstein": 268,
+    "maia5": 239,
+    "maia1": 230
+  },
+  "frame_size": {
+    "random": 19978,
+    "candidate": 2652,
+    "positive": 0
+  },
+  "sample_size": {
+    "candidate": 110,
+    "random": 60
+  },
+  "settings": {
+    "positives": "all",
+    "hard": 110,
+    "contact": 0,
+    "random": 60,
+    "per_game": 2,
+    "min_ply": 6
+  },
+  "note": "Detector positives and hard negatives are over-sampled; weight by frame_size / sample_size per stratum when estimating rates for the whole frame."
+}
