@@ -32,7 +32,7 @@ Versions recorded from `apps/web/package-lock.json`, `services/backend/uv.lock`,
 | `python-chess` (`chess`) | 1.11.2 | GPLv3 | https://github.com/niklasf/python-chess | Rules, PGN, engine I/O |
 | `chess.js` | 1.4.0 | BSD-2-Clause | https://github.com/jhlywa/chess.js | Browser rules |
 | `react-chessboard` | 4.7.3 | MIT | https://github.com/Clariity/react-chessboard | Board UI |
-| Lichess puzzle database | `lichess-puzzles-2026-12-03-seed42` (3,982 rows) | CC0 | https://database.lichess.org/#puzzles | Practice exercises |
+| Lichess puzzle database | `lichess-puzzles-2026-12-22-seed42` (12,952 rows; `lichess-puzzles-2026-12-03-seed42`, 3,982 rows, before P16.14) | CC0 | https://database.lichess.org/#puzzles | Practice exercises |
 | Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) | 4.3.5 | MIT | https://tailwindcss.com | Styling |
 | `lucide-react` | 1.87.0 | ISC | https://lucide.dev | UI icons |
 | `@fontsource-variable/inter`, `@fontsource-variable/newsreader` | 5.3.0 | SIL OFL 1.1 | https://fontsource.org | Self-hosted fonts |

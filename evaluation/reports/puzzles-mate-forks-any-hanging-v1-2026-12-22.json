@@ -1,0 +1,31 @@
+{
+  "task": "mate_theme_agreement_on_lichess_eval_pool",
+  "dataset": "/data/puzzles_subset.csv",
+  "n": 1338,
+  "tp": 264,
+  "fp": 0,
+  "fn": 27,
+  "tn": 1047,
+  "precision": 1.0,
+  "precision_95ci": [
+    0.9856571944014672,
+    1.0
+  ],
+  "recall": 0.9072164948453608,
+  "recall_95ci": [
+    0.8683712693836647,
+    0.9354501723667532
+  ],
+  "f1": 0.9513513513513514,
+  "caveat": "Lichess themes are machine-generated; this is agreement, not ground truth.",
+  "pipeline_version": "forks-any-hanging-v1",
+  "thresholds": "MISS_THRESHOLD_CP=150, MIN_MATERIAL_GAIN=2, LINE_PLIES=10",
+  "engine": "Stockfish 15.1",
+  "limits": {
+    "depth": 14,
+    "time_s": 0.5,
+    "threads": 1,
+    "hash_mb": 32
+  },
+  "date": "2026-12-22"
+}

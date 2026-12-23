@@ -37,7 +37,8 @@ test("play, resign, review, practice", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Your progress" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Forks" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Hanging pieces" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Real-game findings" })).toHaveCount(2);
+    await expect(page.getByRole("heading", { level: 2, name: "Pins" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Real-game findings" })).toHaveCount(7); // P16.14: all seven concepts
 });
 
 test("public demo works without a session", async ({ page }) => {

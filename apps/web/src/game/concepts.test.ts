@@ -33,7 +33,8 @@ describe("findingSummary", () => {
 });
 
 describe("PRACTICE_CONCEPTS", () => {
-  it("lists only concepts with puzzles", () => {
-    expect([...PRACTICE_CONCEPTS]).toEqual(["fork", "hanging_piece"]);
+  it("lists every concept with puzzles (P16.14)", () => {
+    expect([...PRACTICE_CONCEPTS]).toEqual(["fork", "pin", "skewer", "discovered_attack", "mate", "back_rank_mate", "hanging_piece"]);
+    expect(PRACTICE_CONCEPTS.has("knight_fork")).toBe(false);
   });
 });

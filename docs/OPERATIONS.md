@@ -217,6 +217,14 @@ Depth 14 was chosen: the same depth as the server, and still well under a minute
 - Switching a detector off (P16.13, when its measured precision misses the ADR 0007 bar): set `DISABLED_DETECTORS` on Render to a comma-separated list of concepts (`pin`, `skewer`, `discovered_attack`, `mate`, `allowed`, …) and redeploy; both directions of that concept stop being reported in new mistake checks. Stored findings stay until the game is checked again. The whole-game scan is not affected: forks there are limited with `FORK_PIECES` (P16.08). Since P16.13 the default is `discovered_attack` (below the bar, `evaluation/RESULTS.md` Part 4): set `DISABLED_DETECTORS=discovered_attack` on Render too.
 - The migration `a4658e934177` adds `kind` to the evidence key `uq_evidence_ply`, because one move can both miss a mate and allow one. Render runs it on deploy. Its downgrade deletes the `allowed_tactic` rows that would break the old key.
 
+## Puzzles for every concept (P16.14, 2026-12-22)
+- `data/puzzles_subset.csv` is now `lichess-puzzles-2026-12-22-seed42`: 12,952 puzzles (about 2,000 per concept; back-rank mates 1,219), from the 6,217,718-row Lichess dump with the same filters as before. Counts per concept and pool are in `data/manifests/lichess-puzzles-2026-12-22-seed42.json`; the old manifest (`lichess-puzzles-2026-12-03-seed42`, v1.1.0) is kept. Building it reads the whole 300 MB dump and took about 40 minutes on a laptop.
+- A puzzle tagged with several themes goes to one concept: a mate in 1 or 2 first (`back_rank_mate` if also tagged `backRankMate`, else `mate`), then fork, pin, skewer, discovered attack, hanging piece.
+- Seed from a laptop, as before: `DATABASE_URL="$NEON_URL" uv run python -m app.seed puzzles ../../data/puzzles_subset.csv`. Seeding is idempotent (`ON CONFLICT DO NOTHING`), so puzzles that are already stored keep their concept and pool; the new file only adds puzzles. On the local dev database it added 12,713 puzzles in 15 s.
+- Size (local dev database, 2026-12-22): the `puzzles` table grew from 2.7 MB (3,982 puzzles) to 7.3 MB (16,695); the database from 16 to 20 MB. Neon Free allows 0.5 GB. Neon after seeding: fill in (`select pg_size_pretty(pg_total_relation_size('puzzles')), pg_size_pretty(pg_database_size(current_database()));` in the Neon SQL Editor).
+- Blind assessment now picks the concept with the fewest finished blind attempts (ties at random), so a player is tested on every idea in turn.
+- Discovered attacks are switched off in reviews (P16.13), but their puzzles stay: practising the idea does not depend on the detector.
+
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
 

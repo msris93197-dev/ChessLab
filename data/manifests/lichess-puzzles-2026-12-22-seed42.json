@@ -1,0 +1,53 @@
+{
+  "dataset_version": "lichess-puzzles-2026-12-22-seed42",
+  "source": "https://database.lichess.org/#puzzles",
+  "license": "CC0",
+  "input_file": "lichess_db_puzzle.csv.zst",
+  "rows_scanned": 6217718,
+  "rows_written": 12952,
+  "filters": {
+    "per_concept": 2000,
+    "min_plays": 300,
+    "max_deviation": 90,
+    "min_popularity": 80,
+    "seed": 42
+  },
+  "counts": {
+    "pin": {
+      "practice": 1562,
+      "assessment": 211,
+      "eval": 218
+    },
+    "fork": {
+      "practice": 1605,
+      "eval": 200,
+      "assessment": 186
+    },
+    "skewer": {
+      "assessment": 203,
+      "practice": 1555,
+      "eval": 219
+    },
+    "discovered_attack": {
+      "practice": 1600,
+      "eval": 181,
+      "assessment": 210
+    },
+    "back_rank_mate": {
+      "practice": 984,
+      "eval": 121,
+      "assessment": 114
+    },
+    "mate": {
+      "practice": 1433,
+      "assessment": 189,
+      "eval": 170
+    },
+    "hanging_piece": {
+      "practice": 1569,
+      "eval": 229,
+      "assessment": 193
+    }
+  },
+  "sha256": "32ba036927eb0fc4bd77fcc8bfea539e2c77f072ecdfdbeedd84c3e5c6d7c97c"
+}

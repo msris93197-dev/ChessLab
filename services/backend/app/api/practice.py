@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import ApiError
 from app.learning import elo
-from app.learning.selector import CONCEPT_LABELS, CONCEPTS, choose, concept_rating
+from app.learning.selector import CONCEPT_LABELS, CONCEPTS, assessment_concept, choose, concept_rating
 from app.models import PracticeEvent, PracticeSession, Puzzle, TacticalEvidence, Visitor
 from app.practice.grading import IllegalMove, board_at, grade_move, hint_for
 from app.security import current_visitor
@@ -21,7 +21,7 @@ MAX_HINT_LEVEL = 3
 
 
 class StartIn(BaseModel):
-    concept: Literal["fork", "hanging_piece"] | None = None
+    concept: Literal[CONCEPTS] | None = None  # P16.14: every concept in selector.CONCEPTS
     evidence_id: uuid.UUID | None = None  # "Practice this idea" from a review finding
     mode: Literal["practice", "assessment"] = "practice"
 
@@ -95,6 +95,8 @@ def _session_out(s: PracticeSession, p: Puzzle) -> SessionOut:
 @router.post("/sessions", response_model=SessionOut, status_code=201)
 def start(body: StartIn, visitor: Visitor = Depends(current_visitor), db: Session = Depends(get_db)) -> SessionOut:
     concept = body.concept or CONCEPTS[0]
+    if body.mode == "assessment" and body.concept is None and body.evidence_id is None:
+        concept = assessment_concept(db, visitor.id)  # P16.14: blind tests cover every concept
     if body.evidence_id is not None:
         evidence = db.get(TacticalEvidence, body.evidence_id)
         if evidence is None:

@@ -23,12 +23,25 @@ import zstandard
 RATING_BINS = list(range(600, 2800, 200))  # 600-800, 800-1000, ... 2600-2800
 
 
+# P16.14: Lichess theme -> concept, in priority order (a puzzle tagged with several themes gets the first match).
+# Mates first, and only mates in 1 or 2, like the detector (MAX_MATE = 2); a back-rank mate is its own concept.
+THEME_ORDER = [
+    ("fork", "fork"),
+    ("pin", "pin"),
+    ("skewer", "skewer"),
+    ("discoveredAttack", "discovered_attack"),
+    ("hangingPiece", "hanging_piece"),
+]
+SHORT_MATES = {"mateIn1", "mateIn2"}
+
+
 def concept_of(board_after_setup: chess.Board, solver_first: chess.Move, themes: set[str]) -> str | None:
-    """P16.07: a "fork" puzzle counts whatever piece forks (knights only before). P16.14 adds the other concepts."""
-    if "fork" in themes:
-        return "fork"
-    if "hangingPiece" in themes:
-        return "hanging_piece"
+    """P16.07: a "fork" puzzle counts whatever piece forks (knights only before). P16.14: every concept."""
+    if themes & SHORT_MATES:
+        return "back_rank_mate" if "backRankMate" in themes else "mate"
+    for theme, concept in THEME_ORDER:
+        if theme in themes:
+            return concept
     return None
 
 

@@ -194,7 +194,19 @@ One disagreement, FK-056 (first `?`, second `1`): the second pass did not find t
 
 ## Task F: puzzle agreement per piece
 
-Run after P16.14 (the puzzle subset then has forks by every piece).
+Run 2026-12-22 on the P16.14 puzzle subset (`lichess-puzzles-2026-12-22-seed42`), the 1,338 held-out `eval` puzzles of every concept: does the scan's fork check find a beneficial fork in the puzzle position (after the setup move), against the Lichess `fork` theme? Report: `reports/puzzles-fork-forks-any-hanging-v1-2026-12-22.json` (one run). All six pieces are checked here, the queen included, so the queen row can be measured again. Per piece, a fork puzzle belongs to the piece that makes the first solving move; a report on a non-fork puzzle counts for the forking piece the detector names.
+
+| Forking piece | Fork puzzles (theme) | Reports | Precision (95% CI) | Recall (95% CI) |
+| --- | --- | --- | --- | --- |
+| all pieces | 200 | 169 | 50% (43–58%) | 42% (36–49%) |
+| pawn | 20 | 5 | 80% (38–96%) | 20% (8–42%) |
+| knight | 56 | 94 | 44% (34–54%) | 73% (60–83%) |
+| bishop | 18 | 14 | 50% (27–73%) | 39% (20–61%) |
+| rook | 43 | 14 | 29% (12–55%) | 9% (4–22%) |
+| queen | 61 | 41 | 68% (53–80%) | 46% (34–58%) |
+| king | 2 | 1 | 100% (21–100%) | 50% (9–91%) |
+
+Lichess themes are machine-made, so this is agreement, not accuracy: a "false positive" is often a real fork in a puzzle whose tag is another idea (a puzzle goes to one concept only, P16.14), and a "false negative" is often a fork the puzzle reaches only after several moves, which a one-move check cannot see. The decisions in Task E (real games, labelled) stand; these numbers do not change them.
 
 ## Limitations (Part 3)
 
@@ -264,7 +276,16 @@ This is a check of how stable the labels are under a different search, not agree
 
 ## Task H: puzzle agreement
 
-Run after P16.14 (the puzzle subset then has puzzles for every concept).
+Run 2026-12-22 on the 1,338 held-out `eval` puzzles of `lichess-puzzles-2026-12-22-seed42` (P16.14), one run per concept: the detector is asked "does the idea exist here?" in the puzzle position and compared with the concept the puzzle was given from its Lichess themes (P16.14 mapping). Reports: `reports/puzzles-<concept>-forks-any-hanging-v1-2026-12-22.json`. Discovered attacks are measured although they are switched off.
+
+| Concept | Eval puzzles of the concept | Agreement | Precision (95% CI) | Recall (95% CI) |
+| --- | --- | --- | --- | --- |
+| pin | 218 | 1125/1338 | 55% (41–68%) | 13% (9–18%) |
+| skewer | 219 | 1180/1338 | 80% (71–86%) | 37% (31–44%) |
+| discovered_attack | 181 | 1196/1338 | 73% (63–81%) | 34% (28–41%) |
+| mate (incl. back rank) | 291 | 1311/1338 | 100% (99–100%) | 91% (87–94%) |
+
+Agreement with machine-made tags, not accuracy. Low recall is expected for the line tactics: many Lichess pin, skewer and discovered-attack puzzles reach the idea only after a forcing first move, and the detector looks one move deep. Mates agree almost perfectly because the proof (the line replayed to checkmate) does not depend on a pattern.
 
 ## Limitations (Part 4)
 

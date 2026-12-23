@@ -6,6 +6,11 @@ import chess
 
 CONCEPT_HINTS = {
     "fork": "Look for one move that attacks two pieces at once.",
+    "pin": "Look for a piece that cannot move without exposing a more valuable piece behind it.",
+    "skewer": "Attack a valuable piece so that the piece behind it is left exposed.",
+    "discovered_attack": "Move one of your pieces out of the way so that another one attacks, and make a threat with it.",
+    "mate": "There is a forced checkmate. Look at every check first.",
+    "back_rank_mate": "The king is shut in on its back rank by its own pieces.",
     "hanging_piece": "One of your opponent's pieces is not properly protected.",
 }
 

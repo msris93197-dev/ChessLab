@@ -9,9 +9,9 @@ export const CONCEPT_LABEL: Record<string, string> = {
   hanging_piece: "Hanging piece",
 };
 
-/** Concepts with puzzles to practise. P16.14 adds the new concepts once their puzzles are seeded; until then the
- * review hides "Practice this idea" for the others (the server would refuse them). */
-export const PRACTICE_CONCEPTS = new Set(["fork", "hanging_piece"]);
+/** Concepts with puzzles to practise (the server's selector.CONCEPTS). The review hides "Practice this idea" for any
+ * other concept, because the server would refuse it. P16.14: every concept the review can name. */
+export const PRACTICE_CONCEPTS = new Set(["fork", "pin", "skewer", "discovered_attack", "mate", "back_rank_mate", "hanging_piece"]);
 
 /** How a finding is summed up in the review's list (P16.11: tactics your move allowed, not only ones you missed). */
 export function findingSummary(f: { concept: string; kind: string; candidate_san: string; actual_san: string }): string {
