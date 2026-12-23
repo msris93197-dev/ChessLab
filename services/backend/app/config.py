@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # (environment variable FORK_PIECES, comma-separated) and the Methodology page says so.
     # Queen removed after P16.08 (precision 40-60% on 5 reports; evaluation/RESULTS.md Part 3).
     fork_pieces: str = "pawn,knight,bishop,rook,king"
+    # P16.13: concepts whose measured precision misses the ADR 0007 bar (environment variable DISABLED_DETECTORS,
+    # comma-separated, e.g. "skewer,discovered_attack"). Neither the missed nor the allowed direction is reported.
+    disabled_detectors: str = ""
 
     # Imports
     max_import_games: int = 200

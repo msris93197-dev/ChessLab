@@ -7,6 +7,9 @@
   uv run python ../../evaluation/run_eval.py puzzles-hanging ../../data/puzzles_subset.csv
   uv run python ../../evaluation/run_eval.py real-games-fork ../../evaluation/labels/fork_positions_v1.csv
   uv run python ../../evaluation/run_eval.py puzzles-fork ../../data/puzzles_subset.csv
+  uv run python ../../evaluation/run_eval.py real-games-pin ../../evaluation/labels/pin_positions_v1.csv
+  uv run python ../../evaluation/run_eval.py puzzles-pin ../../data/puzzles_subset.csv
+  (and the same for skewer, discovered_attack and mate)
 
 Four DIFFERENT tasks, reported separately (evaluation/SPEC.md):
   real-games:         A. "was a beneficial knight fork MISSED at this player turn?"   (labelled positions)
@@ -15,6 +18,9 @@ Four DIFFERENT tasks, reported separately (evaluation/SPEC.md):
   puzzles-hanging:    D. "did the puzzle's setup move leave a piece hanging?"        (agreement with Lichess themes)
   real-games-fork:    E. "was a beneficial fork by ANY piece missed?", overall and per piece (P16.08)
   puzzles-fork:       F. "does a beneficial fork exist?" on fork puzzles, per forking piece (P16.08)
+  real-games-<c>:     G. "did the detector for concept c (pin, skewer, discovered_attack, mate) find what the label
+                      says?" (P16.13; for mate: a missed OR allowed mate in 1 or 2)
+  puzzles-<c>:        H. "does the detector find the idea?" on held-out puzzles of concept c (after P16.14)
 """
 import csv
 import json
@@ -36,7 +42,7 @@ elif Path("/app/app").is_dir():
     sys.path.insert(0, "/app")
 from metrics import Confusion  # noqa: E402
 
-from app.analysis.detectors import Context, best_fork  # noqa: E402
+from app.analysis.detectors import DETECTORS, Context, best_fork  # noqa: E402
 from app.analysis.engine import MoveEval  # noqa: E402
 from app.analysis.forks import ALL_PIECES, fork_candidates, knight_fork_candidates  # noqa: E402
 from app.analysis.hanging import detect_hanging  # noqa: E402
@@ -189,10 +195,63 @@ def puzzles_fork(path: str) -> dict:
             "caveat": "Lichess themes are machine-generated; this is agreement, not ground truth."}
 
 
+TACTICS = {  # P16.13: concept -> (label column, concepts the detector may report for it)
+    "pin": ("label_missed_pin", {"pin"}),
+    "skewer": ("label_missed_skewer", {"skewer"}),
+    "discovered_attack": ("label_missed_discovered", {"discovered_attack"}),
+    "mate": ("label_mate", {"mate", "back_rank_mate"}),
+}
+
+
+def real_games_tactic(concept: str, path: str) -> dict:
+    """Task G (P16.13). Runs the concept's detector exactly as the mistake check does (missed direction; for mate
+    both directions) on every labelled turn. '?' labels count as negative and are listed in `uncertain`."""
+    label_column, reported = TACTICS[concept]
+    ev, confusion, errors, uncertain = evaluator(), Confusion(), [], []
+    detect = DETECTORS[concept]
+    for row in csv.DictReader(open(path, encoding="utf-8")):
+        board = board_from(row)
+        findings = [f for f in detect(Context(board, 0, chess.Move.from_uci(row["actual_uci"]), ev)) if f["concept"] in reported]
+        label = row[label_column].strip()
+        found = bool(findings)
+        confusion.add(found, label == "1")
+        if label == "?":
+            uncertain.append({"position_id": row["position_id"], "predicted": found})
+        if found != (label == "1"):
+            errors.append({"position_id": row["position_id"], "label": label, "notes": row.get("notes", ""),
+                           "found": [{k: f[k] for k in ("concept", "kind", "candidate_san", "line_san", "material_gain")}
+                                     for f in findings]})
+    return {"task": f"{concept}_in_real_games", "labels": path, **confusion.report(), "uncertain": uncertain,
+            "errors": errors}
+
+
+def puzzles_tactic(concept: str, path: str) -> dict:
+    """Task H (P16.13). Positives: eval-pool puzzles whose concept is one of the concept's reported concepts;
+    negatives: the other eval-pool puzzles. The detector is asked "does the idea exist?": the move played is scored as
+    hopeless (cp -1,000,000), which isolates the geometry and the engine verification, as in Task B."""
+    _, reported = TACTICS[concept]
+    ev, confusion = evaluator(), Confusion()
+    worst = MoveEval(cp=-10**6, mate=None, pv=[])
+    detect = DETECTORS[concept]
+    for row in csv.DictReader(open(path, encoding="utf-8")):
+        if row["pool"] != "eval":
+            continue
+        board = chess.Board(row["playable_fen"])
+        null = next(iter(board.legal_moves))  # any move: its score is replaced by `worst`
+        ctx = Context(board, 0, null, ev, _actual=worst)
+        found = any(f["concept"] in reported for f in detect(ctx))
+        confusion.add(found, row["concept"] in reported)
+    return {"task": f"{concept}_theme_agreement_on_lichess_eval_pool", "dataset": path, **confusion.report(),
+            "caveat": "Lichess themes are machine-generated; this is agreement, not ground truth."}
+
+
 if __name__ == "__main__":
     mode, path = sys.argv[1], sys.argv[2]
     tasks = {"real-games": real_games, "puzzles": puzzles, "real-games-hanging": real_games_hanging,
              "puzzles-hanging": puzzles_hanging, "real-games-fork": real_games_fork, "puzzles-fork": puzzles_fork}
+    for concept in TACTICS:  # P16.13
+        tasks[f"real-games-{concept}"] = lambda p, c=concept: real_games_tactic(c, p)
+        tasks[f"puzzles-{concept}"] = lambda p, c=concept: puzzles_tactic(c, p)
     report = tasks[mode](path)
     thresholds = FROZEN_HANGING if mode.endswith("-hanging") else FROZEN_THRESHOLDS
     suffix = sys.argv[3] if len(sys.argv) > 3 else ""  # e.g. "-rerun1"

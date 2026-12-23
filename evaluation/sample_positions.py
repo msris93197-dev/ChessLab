@@ -21,6 +21,13 @@ Strata for hanging_piece (Task C):
   contact   turns after which the opponent can capture one of our non-pawn pieces but the filter
             rejects it (defended pieces, equal trades, the known first-capture limitation)
   random    other player turns, uniformly at random
+Strata for pin, skewer, discovered_attack and mate (P16.13): these run only in the mistake check, so no findings are
+stored to draw positives from. Instead:
+  candidate  player turns where the detector's cheap geometry has a candidate (evaluation/find_examples.py geometry():
+             for mate, a mate in 1 on the board or a move played that allows one); --hard of them
+  random     other player turns, uniformly at random
+The detector itself runs at scoring time (run_eval.py real-games-<concept>), so precision and recall are measured
+on the same rows. Mates in 2 are only in the random stratum, so recall for them rests on few rows: say so.
 Strata for fork (Task E, P16.08: forks by any piece):
   positive  stored fork findings (detector positives), --positives of them at random
   hard-<piece>  player turns with a geometric fork candidate (best target set first) that was NOT reported, split
@@ -47,6 +54,8 @@ from sqlalchemy import select
 
 # `python path/to/script.py` puts the SCRIPT's folder on sys.path, not the current folder: add the backend.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "backend"))
+from find_examples import geometry  # noqa: E402  (this folder is on sys.path: the script's own folder)
+
 from app.analysis.forks import fork_candidates, knight_fork_candidates  # noqa: E402
 from app.analysis.hanging import hanging_candidate  # noqa: E402
 from app.analysis.pipeline import PIPELINE_VERSION  # noqa: E402
@@ -74,7 +83,12 @@ LABEL_COLUMNS = {
     "knight_fork": "label_missed_knight_fork",
     "hanging_piece": "label_left_piece_hanging",
     "fork": "label_missed_fork",
+    "pin": "label_missed_pin",  # P16.13
+    "skewer": "label_missed_skewer",
+    "discovered_attack": "label_missed_discovered",
+    "mate": "label_mate",  # missed OR allowed mate in 1 or 2
 }
+TACTICS = ("pin", "skewer", "discovered_attack", "mate")  # P16.13: strata from geometry, no stored positives
 PIECES = ["pawn", "knight", "bishop", "rook", "queen", "king"]
 
 
@@ -94,7 +108,7 @@ def hanging_stratum(board: chess.Board, move: chess.Move) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--concept", choices=["knight_fork", "hanging_piece", "fork"], default="knight_fork")
+    ap.add_argument("--concept", choices=["knight_fork", "hanging_piece", "fork", *TACTICS], default="knight_fork")
     ap.add_argument("--positives", type=int, default=0, help="how many detector positives (0 = all)")
     ap.add_argument("--pipeline-version", default=PIPELINE_VERSION, help="runs (and findings) of this version only")
     ap.add_argument("--contact", type=int, default=0, help="hanging_piece: size of the contact stratum")
@@ -142,6 +156,8 @@ def main() -> None:
                     stratum = "positive"
                 elif args.concept == "knight_fork":
                     stratum = "hard" if knight_fork_candidates(board) else "random"
+                elif args.concept in TACTICS:
+                    stratum = "candidate" if geometry(args.concept, board, chess.Move.from_uci(uci)) else "random"
                 elif args.concept == "fork":
                     move = chess.Move.from_uci(uci)
                     others = [c for c in fork_candidates(board) if c.move != move]
@@ -189,6 +205,8 @@ def main() -> None:
             picked = draw(stratum, share, used)
             sample += [dict(r, stratum=stratum) for r in picked]
             left -= len(picked)
+    elif args.concept in TACTICS:
+        sample += [dict(r, stratum="candidate") for r in draw("candidate", args.hard, used)]
     else:
         sample += [dict(r, stratum="hard") for r in draw("hard", args.hard, used)]
     if args.contact:

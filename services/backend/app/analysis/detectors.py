@@ -311,6 +311,11 @@ ALLOWED_GEOMETRY: dict[str, Callable[[Context, chess.Board], list]] = {
 }
 
 
+def disabled_concepts() -> set[str]:
+    """P16.13: the DISABLED_DETECTORS setting, e.g. {"skewer"}."""
+    return {name.strip() for name in get_settings().disabled_detectors.split(",") if name.strip()}
+
+
 def allowed_findings(ctx: Context) -> list[dict]:
     """P16.12: a tactic your move ALLOWED. No extra engine search: the engine's line for the move you played already
     holds the opponent's best reply. If that reply is a fork, pin, skewer or discovered attack (the same geometry as
@@ -327,7 +332,10 @@ def allowed_findings(ctx: Context) -> list[dict]:
     after = ctx.board.copy()
     after.push(ctx.move)
     reply = line[1]
+    off = disabled_concepts()
     for concept, geometry in ALLOWED_GEOMETRY.items():
+        if concept in off:
+            continue
         candidate = next((c for c in geometry(ctx, after) if c.move == reply), None)
         if candidate is None:
             continue
@@ -445,8 +453,11 @@ DETECTORS: dict[str, Detector] = {
 
 
 def detect_all(ctx: Context, detectors: dict[str, Detector] | None = None) -> list[dict]:
-    """Runs every detector on one position and returns all verified findings."""
+    """Runs every detector on one position and returns all verified findings. Detectors switched off with
+    DISABLED_DETECTORS (P16.13) are skipped; 'mate' also covers back_rank_mate."""
+    off = disabled_concepts()
     findings: list[dict] = []
-    for detect in (detectors or DETECTORS).values():
-        findings.extend(detect(ctx))
+    for name, detect in (detectors or DETECTORS).items():
+        if name not in off:
+            findings.extend(f for f in detect(ctx) if f["concept"] not in off)
     return findings

@@ -3,10 +3,11 @@ mistake check use a scripted engine, so these run in CI without Stockfish."""
 
 import chess
 
-from app.analysis.detectors import Context, pin_findings, skewer_findings
+from app.analysis.detectors import Context, detect_all, pin_findings, skewer_findings
 from app.analysis.engine import MoveEval
 from app.analysis.mistakes import check_mistakes
 from app.analysis.pins import line_candidates
+from app.config import get_settings
 
 ABSOLUTE_PIN = "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1"  # Bb5 pins the knight on c6 to the king
 RELATIVE_PIN = "3qk3/8/8/3n4/8/8/8/R3K3 w - - 0 1"  # Rd1 pins the knight on d5 to the queen
@@ -116,3 +117,11 @@ def test_the_mistake_check_names_a_missed_pin():
     engine = FakeEvaluator({(ABSOLUTE_PIN, "f1b5"): MoveEval(cp=320, mate=None, pv=line(ABSOLUTE_PIN, "Bb5 Kd8 Bxc6"))})
     result = check_mistakes(ABSOLUTE_PIN, ["e1d2"], "white", {0: "blunder"}, engine)
     assert result.labels == {0: "pin"}
+
+
+def test_a_switched_off_detector_reports_nothing(monkeypatch):
+    engine = FakeEvaluator({(ABSOLUTE_PIN, "f1b5"): MoveEval(cp=320, mate=None, pv=line(ABSOLUTE_PIN, "Bb5 Kd8 Bxc6"))})
+    ctx = Context(chess.Board(ABSOLUTE_PIN), 0, chess.Move.from_uci("e1d2"), engine)
+    assert [f["concept"] for f in detect_all(ctx)] == ["pin"]
+    monkeypatch.setattr(get_settings(), "disabled_detectors", "pin")  # P16.13: DISABLED_DETECTORS=pin
+    assert detect_all(Context(chess.Board(ABSOLUTE_PIN), 0, chess.Move.from_uci("e1d2"), engine)) == []

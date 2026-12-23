@@ -110,3 +110,39 @@ Drawn by `sample_positions.py --concept fork --positives 60 --hard 90 --random 6
 
 For each forking piece with at least 10 detector reports in the sample: if its precision point estimate is below 85%, remove it from `FORK_PIECES` and say so on the Methodology page. A piece with fewer than 10 reports is reported as "too few to measure" and stays on only if the reports it has are all correct; otherwise it is switched off until more data exists.
 
+## Spec v4: pins, skewers, discovered attacks and mates (P16.13)
+
+Written before the detectors are run on the samples. Tasks A to F are unchanged. These detectors run only in the mistake check (P16.05), never in the whole-game scan, so the explanation and detector code (not `PIPELINE_VERSION`) define what is measured: record the commit hash of `app/analysis/` in each report's notes.
+
+### Task G: the detector on real games, per concept
+
+At a player's turn in a real game, label it with the taxonomy rules, without the detector's output:
+
+| Concept | Label column | `1` when (docs/taxonomy.md) |
+| --- | --- | --- |
+| `pin` | `label_missed_pin` | Part 4: a legal bishop, rook or queen move other than the one played pins a non-pawn piece to a more valuable one, the best line wins the pinned piece with a net gain of at least 2 pawns within 10 plies (or forces mate), and it scores at least 150 cp more than the move played |
+| `skewer` | `label_missed_skewer` | Part 4, the same with the front piece worth more and the piece behind won |
+| `discovered_attack` | `label_missed_discovered` | Part 5: moving a piece off the line of our bishop, rook or queen makes two threats (the uncovered one and one by the moving piece), wins at least 2 pawns within 10 plies or forces mate, and scores at least 150 cp more than the move played |
+| `mate` | `label_mate` | Part 6: the player had a forced mate in 1 or 2 and did not play a mating move, OR the move played allows the opponent a forced mate in 1 or 2 when another move did not |
+
+Use `?` for borderline cases (gap near 150, gain near 2, a mate the engine finds only at depth 20) and explain them in `notes`. Report precision and recall with Wilson 95% intervals for each concept separately (`run_eval.py real-games-<concept>`); `?` counts as negative and is listed.
+
+### Task H: puzzle agreement, per concept
+
+Held-out `eval` puzzles of the concept (after P16.14 maps the Lichess themes `pin`, `skewer`, `discoveredAttack`, `mateIn1`, `mateIn2` and `backRankMate`) against the other eval puzzles; the detector answers "does the idea exist here?" (`run_eval.py puzzles-<concept>`). Agreement with machine-made tags, not accuracy.
+
+### Frozen settings
+
+As Spec v3, plus the rules of taxonomy Parts 4 to 6 and `MAX_MATE = 2`. The detectors run with Stockfish 15.1 at depth 14 / 0.5 s.
+
+### Samples (Task G)
+
+One sample per concept, drawn by `sample_positions.py --concept <concept> --hard 110 --random 60` (seed `20261216`, prefixes `PN`, `SK`, `DA`, `MT`) from player turns of imported Lichess games, committed before labelling. Strata: `candidate` (turns where the detector's cheap geometry has a candidate; for mate, a mate in 1 on the board or a move that allows one) and `random`; at most 2 per game. At least 150 labelled positions per concept (the ADR 0007 bar). Mates in 2 appear only in the random stratum, so their recall rests on few rows: report that.
+
+### Labelling (Task G)
+
+`label_assist_tactic.py <concept>` computes, without importing the detector, Stockfish 15.1 depth-20 facts for each turn: the best move and line, the gap, mate scores for the best and the played move, material gained in 10 plies, and the enemy pieces newly attacked after the best move (which shows a pin, skewer or discovered attack as a line piece newly attacking). It suggests `1`/`0` for mates and `?`/`0` for the line tactics; the labeller decides every label on the board and explains disagreements. Record who labelled; a second person labels at least 50 positions per concept blind.
+
+### Decision rule (ADR 0007, section 5)
+
+For each concept: if the detector made at least 10 reports in its sample and the precision point estimate is below 85%, add the concept to `DISABLED_DETECTORS` (Render environment and the `config.py` default) and say so on the Methodology page; the allowed direction (P16.12) is switched off with it. With fewer than 10 reports, report "too few to measure"; the concept stays on only if all its reports were correct.

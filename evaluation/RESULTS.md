@@ -202,3 +202,47 @@ Run after P16.14 (the puzzle subset then has forks by every piece).
 - Strata are over-sampled; metrics are not population-weighted.
 - Pieces with few reports have wide intervals. Bishop and king have no reports at all in this sample: they stay on but are unmeasured.
 - Run-to-run variation at depth 14 changes which knight and queen rows are reported (two runs differ on 4 rows).
+
+# Part 4: pins, skewers, discovered attacks and mates (P16.13)
+
+Protocol: `SPEC.md`, "Spec v4". Fill in from the reports; do not change detector rules after seeing them.
+
+Run date: …  
+Engine: Stockfish 15.1, depth 14, 0.5 s per move  
+Detector code: commit … (`services/backend/app/analysis/`)
+
+| Concept | Sample (positions) | Labels 1 / 0 / ? | Labelled by | Second reviewer (n, kappa) | Report |
+| --- | --- | --- | --- | --- | --- |
+| pin | `labels/pin_positions_v1.csv` (…) | … | … | … | `reports/real-games-pin-….json` |
+| skewer | `labels/skewer_positions_v1.csv` (…) | … | … | … | … |
+| discovered_attack | `labels/discovered_positions_v1.csv` (…) | … | … | … | … |
+| mate | `labels/mate_positions_v1.csv` (…) | … | … | … | … |
+
+## Task G: real games
+
+| Concept | Reports | Precision (95% CI) | Labelled positives | Recall (95% CI) | Decision |
+| --- | --- | --- | --- | --- | --- |
+| pin | … | … | … | … | on / off / too few |
+| skewer | … | … | … | … | … |
+| discovered_attack | … | … | … | … | … |
+| mate | … | … | … | … | … |
+
+### Error review
+
+For every false positive and false negative: position id, what the detector reported (or missed), and why the label differs.
+
+## Task H: puzzle agreement
+
+| Concept | Eval puzzles of the concept | Agreement | Precision (95% CI) | Recall (95% CI) |
+| --- | --- | --- | --- | --- |
+| pin | … | … | … | … |
+| skewer | … | … | … | … |
+| discovered_attack | … | … | … | … |
+| mate (incl. back rank) | … | … | … | … |
+
+## Limitations (Part 4)
+
+- Who labelled, and the shared engine family between labels and detectors.
+- Candidate strata are over-sampled; metrics are not population-weighted.
+- Mates in 2 come only from the random stratum.
+- These detectors run only on the player's mistakes in production; the sample includes every player turn, which is a harder test for precision (the 150 cp rule must reject the good moves).
