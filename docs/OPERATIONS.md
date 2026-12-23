@@ -208,11 +208,11 @@ Depth 14 was chosen: the same depth as the server, and still well under a minute
 ## Forks by any piece (P16.07)
 - `PIPELINE_VERSION` is now `forks-any-hanging-v1`: after deploying, run `python -m app.backfill` once on each database (as for v1.1.0, see "Analysis throughput with hanging pieces"), or old games show as unanalysed.
 - The migration `d0a20607c84b` renames the concept `knight_fork` to `fork` in findings, puzzles, practice sessions, ratings and mistake labels. Render runs it on deploy. Check on Neon afterwards: `select concept, count(*) from concept_ratings group by concept;` shows no `knight_fork`.
-- The candidate cap per position is unchanged (3), so the engine time per game should stay about the same; P16.16 measures it.
+- The candidate cap per position is unchanged (3), but many more positions now have a candidate: on the 840 imported games of the local database the scan took 3.03 s per game (p90 6.30 s) instead of 1.06 s (p90 2.34 s), and found 29 forks instead of 11 (P16.08). See "Performance and free-tier check (P16.16)".
 
 ## Pins, skewers, discovered attacks and mates (P16.09 to P16.11)
 - These run only in the `check_mistakes` job, never in the whole-game scan, so `PIPELINE_VERSION` does not change and no backfill is needed. They name mistakes in games whose scores are saved after the deploy; to name older mistakes, open the game and choose "Check every move" again.
-- Engine cost per checked move: the two shared searches (the move played and the best move, also used by the mate check), plus at most 3 candidate searches for each of fork, pin, skewer and discovered attack (12), plus the hanging-piece check when its cheap filter passes. Each search is limited to depth 14 / 0.5 s. Most positions have few or no candidates. P16.16 measures the real cost.
+- Engine cost per checked move: the two shared searches (the move played and the best move, also used by the mate check), plus at most 3 candidate searches for each of fork, pin, skewer and discovered attack (12), plus the hanging-piece check when its cheap filter passes. Each search is limited to depth 14 / 0.5 s. Most positions have few or no candidates. Measured cost: see "Performance and free-tier check (P16.16)".
 - Mates: a move where the browser's scores show a missed or allowed mate in 1 or 2 is checked even if it is only an inaccuracy, and before blunders, inside the same `MAX_MISTAKES_CHECKED` budget.
 - Switching a detector off (P16.13, when its measured precision misses the ADR 0007 bar): set `DISABLED_DETECTORS` on Render to a comma-separated list of concepts (`pin`, `skewer`, `discovered_attack`, `mate`, `allowed`, …) and redeploy; both directions of that concept stop being reported in new mistake checks. Stored findings stay until the game is checked again. The whole-game scan is not affected: forks there are limited with `FORK_PIECES` (P16.08). Since P16.13 the default is `discovered_attack` (below the bar, `evaluation/RESULTS.md` Part 4): set `DISABLED_DETECTORS=discovered_attack` on Render too.
 - The migration `a4658e934177` adds `kind` to the evidence key `uq_evidence_ply`, because one move can both miss a mate and allow one. Render runs it on deploy. Its downgrade deletes the `allowed_tactic` rows that would break the old key.
@@ -224,6 +224,39 @@ Depth 14 was chosen: the same depth as the server, and still well under a minute
 - Size (local dev database, 2026-12-22): the `puzzles` table grew from 2.7 MB (3,982 puzzles) to 7.3 MB (16,695); the database from 16 to 20 MB. Neon Free allows 0.5 GB. Neon after seeding: fill in (`select pg_size_pretty(pg_total_relation_size('puzzles')), pg_size_pretty(pg_database_size(current_database()));` in the Neon SQL Editor).
 - Blind assessment now picks the concept with the fewest finished blind attempts (ties at random), so a player is tested on every idea in turn.
 - Discovered attacks are switched off in reviews (P16.13), but their puzzles stay: practising the idea does not depend on the detector.
+
+## Performance and free-tier check (P16.16, DATE)
+Local numbers were measured on a 12-thread laptop (Compose stack, Stockfish 15.1 at depth 14 / 0.5 s, 1 thread). Live numbers are filled in after the P16 deploy; the queries are below.
+
+| What | Where | Measured |
+|---|---|---|
+| Every-move analysis in the browser, 67 plies, depth 14 | laptop, headless Chromium (P16.02) | 7.7 s (slowest position 0.36 s) |
+| Every-move analysis in the browser, 40-move game | mid-range phone, live site | fill in after the deploy |
+| Whole-game scan per game (`forks-any-hanging-v1`) | local Compose, 840 games, 3 workers (P16.08) | 3.03 s (p90 6.30 s); was 1.06 s (p90 2.34 s) with knight forks only |
+| Mistake check per game (discovered attacks off) | local, 30 games, `evaluation/measure_mistake_check.py` | FILL IN: p50 … s, p90 … s, max … s; … mistakes checked (… s each), … named |
+| Mistake check per game | Render, from `jobs.result` | fill in after the deploy |
+| Puzzles table / whole database | local dev database (P16.14) | 7.3 MB / 20 MB |
+| Puzzles table / whole database | Neon | fill in after seeding |
+
+Measure the mistake check yourself, after `docker compose up --build -d` so the image has the current code (from the repo root; in Git Bash put `MSYS_NO_PATHCONV=1` in front; nothing is written to the database):
+
+    docker compose run --rm -e PYTHONPATH=/app -v "$(pwd)/evaluation:/ev" api python /ev/measure_mistake_check.py --games 30
+
+It scores each game with the server's Stockfish at depth 14 in place of the browser, then times only `check_mistakes`.
+
+On Render, every finished job records its engine time in `jobs.result` (`seconds`, from P16.16). In the Neon SQL Editor:
+
+    select kind, count(*), percentile_cont(0.5) within group (order by (result->>'seconds')::float) as p50,
+           percentile_cont(0.9) within group (order by (result->>'seconds')::float) as p90, max((result->>'seconds')::float)
+    from jobs where status = 'succeeded' and result ? 'seconds' group by kind;
+
+Free-plan budget:
+- Render Free: 750 instance hours a month per workspace and the API sleeps when idle, so one service cannot run out. Check Render > Workspace > Billing > Free usage once a month.
+- Neon Free: 0.5 GB of storage and 100 compute hours a month. Storage after P16.14 is about 20 MB plus games; compute: Neon > Project > Monitoring.
+- Vercel Hobby: the site is static files; the browser engine (Stockfish WASM) is downloaded once per visitor and cached.
+- If the mistake check is too slow on Render (p90 over about 30 s), lower `MAX_MISTAKES_CHECKED` (default 12) or `MAX_CANDIDATES_PER_POSITION` (default 3) on Render; if the browser analysis is too slow on phones, lower `ANALYSIS_DEPTH` in `apps/web/src/game/analyseGame.ts` (ADR 0007 explains the trade-off).
+
+Decision: FILL IN (for example "no change: local p90 … s").
 
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.

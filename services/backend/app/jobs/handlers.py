@@ -96,6 +96,7 @@ def handle_analyze_game(job: ClaimedJob) -> dict:
         beat({"positions_analyzed": done, "positions_total": total})
         return True
 
+    start = time.monotonic()  # P16.16: engine time, read back from jobs.result (OPERATIONS.md)
     try:
         result = analyze_game(
             parsed.initial_fen, parsed.moves_uci, player_color, ev, should_continue, get_settings().max_candidates_per_position
@@ -119,7 +120,8 @@ def handle_analyze_game(job: ClaimedJob) -> dict:
             )
         )
         db.commit()
-    return {"analysis_run_id": str(run_id), "findings": len(result.findings)}
+    seconds = round(time.monotonic() - start, 1)
+    return {"analysis_run_id": str(run_id), "findings": len(result.findings), "seconds": seconds}
 
 
 def handle_check_mistakes(job: ClaimedJob) -> dict:
@@ -162,6 +164,7 @@ def handle_check_mistakes(job: ClaimedJob) -> dict:
         beat({"mistakes_checked": done, "mistakes_total": total})
         return True
 
+    start = time.monotonic()  # P16.16
     try:
         result = check_mistakes(
             parsed.initial_fen,
@@ -187,7 +190,14 @@ def handle_check_mistakes(job: ClaimedJob) -> dict:
             )
         db.commit()
     named = sum(1 for c in result.labels.values() if c)
-    return {"checked": len(result.labels), "named": named, "skipped": len(result.skipped), "findings": len(result.findings)}
+    seconds = round(time.monotonic() - start, 1)
+    return {
+        "checked": len(result.labels),
+        "named": named,
+        "skipped": len(result.skipped),
+        "findings": len(result.findings),
+        "seconds": seconds,
+    }
 
 
 def import_games(job: ClaimedJob, source: str, provider: ModuleType) -> dict:

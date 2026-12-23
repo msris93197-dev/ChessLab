@@ -112,6 +112,9 @@ def run_jobs(kind: str) -> list[dict]:
         if job.kind == kind:
             result = handlers.HANDLERS[kind](job)
             queue.complete(job, result)
+            # P16.16: every result records the engine time; it varies, so check it and leave it out of comparisons.
+            if "checked" in result or "analysis_run_id" in result:
+                assert result.pop("seconds") >= 0
             results.append(result)
         else:
             queue.complete(job, {"skipped": "not under test"})
