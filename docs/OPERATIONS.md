@@ -225,7 +225,7 @@ Depth 14 was chosen: the same depth as the server, and still well under a minute
 - Blind assessment now picks the concept with the fewest finished blind attempts (ties at random), so a player is tested on every idea in turn.
 - Discovered attacks are switched off in reviews (P16.13), but their puzzles stay: practising the idea does not depend on the detector.
 
-## Performance and free-tier check (P16.16, DATE)
+## Performance and free-tier check (P16.16, 2026-12-23)
 Local numbers were measured on a 12-thread laptop (Compose stack, Stockfish 15.1 at depth 14 / 0.5 s, 1 thread). Live numbers are filled in after the P16 deploy; the queries are below.
 
 | What | Where | Measured |
@@ -233,7 +233,7 @@ Local numbers were measured on a 12-thread laptop (Compose stack, Stockfish 15.1
 | Every-move analysis in the browser, 67 plies, depth 14 | laptop, headless Chromium (P16.02) | 7.7 s (slowest position 0.36 s) |
 | Every-move analysis in the browser, 40-move game | mid-range phone, live site | fill in after the deploy |
 | Whole-game scan per game (`forks-any-hanging-v1`) | local Compose, 840 games, 3 workers (P16.08) | 3.03 s (p90 6.30 s); was 1.06 s (p90 2.34 s) with knight forks only |
-| Mistake check per game (discovered attacks off) | local, 30 games, `evaluation/measure_mistake_check.py` | FILL IN: p50 … s, p90 … s, max … s; … mistakes checked (… s each), … named |
+| Mistake check per game (discovered attacks off) | local, 30 games, `evaluation/measure_mistake_check.py` | p50 0.3 s, p90 2.3 s, max 3.7 s; 50 mistakes checked (0.41 s each), 2 named. 13 of the 30 games had no player mistake to check (several are 1–3-ply test games), which pulls the median down |
 | Mistake check per game | Render, from `jobs.result` | fill in after the deploy |
 | Puzzles table / whole database | local dev database (P16.14) | 7.3 MB / 20 MB |
 | Puzzles table / whole database | Neon | fill in after seeding |
@@ -256,7 +256,7 @@ Free-plan budget:
 - Vercel Hobby: the site is static files; the browser engine (Stockfish WASM) is downloaded once per visitor and cached.
 - If the mistake check is too slow on Render (p90 over about 30 s), lower `MAX_MISTAKES_CHECKED` (default 12) or `MAX_CANDIDATES_PER_POSITION` (default 3) on Render; if the browser analysis is too slow on phones, lower `ANALYSIS_DEPTH` in `apps/web/src/game/analyseGame.ts` (ADR 0007 explains the trade-off).
 
-Decision: FILL IN (for example "no change: local p90 … s").
+Decision (2026-12-23): no change. Locally the mistake check takes at most 3.7 s per game (p90 2.3 s), far under the 30 s limit above. Render Free has a fraction of one processor, so expect it to be several times slower there: check the Render rows after the deploy (P16.17) before calling this settled.
 
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
