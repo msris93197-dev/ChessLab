@@ -6,11 +6,12 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from types import ModuleType
 
+import chess
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.analysis.engine import EngineUnavailable, StockfishEvaluator
-from app.analysis.mistakes import check_mistakes
+from app.analysis.mistakes import check_mistakes, mate_plies
 from app.analysis.pipeline import PIPELINE_VERSION, analyze_game
 from app.config import get_settings
 from app.db import SessionLocal
@@ -130,7 +131,11 @@ def handle_check_mistakes(job: ClaimedJob) -> dict:
         game = db.get(Game, game_id)
         if game is None:
             return {"skipped": "game_deleted"}
-        classes = {r.ply: r.move_class for r in db.scalars(select(MoveEval).where(MoveEval.game_id == game_id))}
+        rows = list(db.scalars(select(MoveEval).where(MoveEval.game_id == game_id)))
+        classes = {r.ply: r.move_class for r in rows}
+        # P16.11: moves where the browser saw a mate in 1 or 2 missed or allowed are checked whatever their class.
+        white_starts = chess.Board(game.initial_fen).turn == chess.WHITE
+        mates = mate_plies({r.ply: (r.mate_before, r.mate_after) for r in rows}, white_starts)
         if not classes:
             return {"skipped": "no_move_scores"}
         try:
@@ -167,6 +172,7 @@ def handle_check_mistakes(job: ClaimedJob) -> dict:
             settings.max_mistakes_checked,
             settings.max_candidates_per_position,
             should_continue=should_continue,
+            mates=mates,
         )
     except EngineUnavailable as exc:
         raise RetryableError("ENGINE_UNAVAILABLE", str(exc)) from exc

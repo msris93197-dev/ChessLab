@@ -128,6 +128,26 @@ def explain_discovered(
     return " ".join(sentences)
 
 
+def explain_mate(*, ply: int, kind: str, mate_in: int, back_rank: bool, actual_san: str, line_san: list[str], depth: int) -> str:
+    """P16.11: a missed or allowed checkmate in 1 or 2, from the stored line (which ends in checkmate on the board)."""
+    moves = "1 move" if mate_in == 1 else f"{mate_in} moves"
+    if kind == "missed":
+        sentences = [
+            f"On {move_phrase(ply)}, you had a forced checkmate in {moves}: {' '.join(line_san)}.",
+            f"You played {actual_san} instead.",
+        ]
+    else:
+        sentences = [
+            f"On {move_phrase(ply)}, your move {actual_san} allowed checkmate in {moves}: {' '.join(line_san[1:])}.",
+            "A different move would have avoided it.",
+        ]
+    if back_rank:
+        whose = "the" if kind == "missed" else "your"
+        sentences.append(f"It is a back-rank mate: {whose} king is shut in by its own pieces on the rank in front of it.")
+    sentences.append(f"(Line found at search depth {depth} and replayed to checkmate on the board.)")
+    return " ".join(sentences)
+
+
 def explain_hanging(*, ply: int, piece: str, square: str, capturing_move: str, material_lost: int, line_san: list[str]) -> str:
     """Describe a verified hanging piece using only the stored evidence."""
     line = " ".join(line_san[:6])

@@ -23,6 +23,7 @@ class EvidenceOut(BaseModel):
     id: uuid.UUID
     ply: int
     concept: str
+    kind: str  # missed_opportunity | left_piece_capturable (hanging) | allowed_tactic (P16.11)
     fen_before: str
     actual_san: str
     actual_uci: str

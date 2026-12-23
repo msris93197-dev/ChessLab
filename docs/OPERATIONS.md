@@ -210,6 +210,12 @@ Depth 14 was chosen: the same depth as the server, and still well under a minute
 - The migration `d0a20607c84b` renames the concept `knight_fork` to `fork` in findings, puzzles, practice sessions, ratings and mistake labels. Render runs it on deploy. Check on Neon afterwards: `select concept, count(*) from concept_ratings group by concept;` shows no `knight_fork`.
 - The candidate cap per position is unchanged (3), so the engine time per game should stay about the same; P16.16 measures it.
 
+## Pins, skewers, discovered attacks and mates (P16.09 to P16.11)
+- These run only in the `check_mistakes` job, never in the whole-game scan, so `PIPELINE_VERSION` does not change and no backfill is needed. They name mistakes in games whose scores are saved after the deploy; to name older mistakes, open the game and choose "Check every move" again.
+- Engine cost per checked move: the two shared searches (the move played and the best move, also used by the mate check), plus at most 3 candidate searches for each of fork, pin, skewer and discovered attack (12), plus the hanging-piece check when its cheap filter passes. Each search is limited to depth 14 / 0.5 s. Most positions have few or no candidates. P16.16 measures the real cost.
+- Mates: a move where the browser's scores show a missed or allowed mate in 1 or 2 is checked even if it is only an inaccuracy, and before blunders, inside the same `MAX_MISTAKES_CHECKED` budget.
+- The migration `a4658e934177` adds `kind` to the evidence key `uq_evidence_ply`, because one move can both miss a mate and allow one. Render runs it on deploy. Its downgrade deletes the `allowed_tactic` rows that would break the old key.
+
 ## Troubleshooting: Vitest says "no tests" on Windows (P15.15)
 Symptom: `npx vitest run` in `apps/web` fails every file with `TypeError: Cannot read properties of undefined (reading 'config')` at the first `describe`, and the summary says `Tests  no tests`. The same command works in another terminal.
 

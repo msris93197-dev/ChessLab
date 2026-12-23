@@ -34,17 +34,33 @@ from app.jobs.handlers import evaluator  # noqa: E402
 from app.models import Game  # noqa: E402
 
 
+def gives_mate(board: chess.Board, move: chess.Move) -> bool:
+    board.push(move)
+    try:
+        return board.is_checkmate()
+    finally:
+        board.pop()
+
+
 def geometry(concept: str, board: chess.Board, played: chess.Move) -> list[str]:
     """SAN of the cheap candidates for `concept` in this position (not the move played)."""
     if concept in ("pin", "skewer"):
         moves = [c.move for c in line_candidates(board) if c.kind == concept]
     elif concept == "discovered_attack":
         moves = [c.move for c in discovered_candidates(board)]
+    elif concept == "mate":
+        # Cheap filter (mate in 1 only; mates in 2 need the engine on every move): a mate in 1 was on the board, or
+        # the move played lets the opponent mate in 1. The detector, with the engine, then decides.
+        moves = [m for m in board.legal_moves if gives_mate(board, m)]
+        after = board.copy(stack=False)
+        after.push(played)
+        if any(gives_mate(after, m) for m in after.legal_moves):
+            moves.append(played)  # "allowed": listed as the move played
     elif concept == "fork":
         moves = [c.move for c in fork_candidates(board)]
     else:
         raise SystemExit(f"no geometry helper for {concept}: add one here")
-    return sorted({board.san(m) for m in moves if m != played})
+    return sorted({board.san(m) for m in moves if m != played or concept == "mate"})
 
 
 def main() -> None:

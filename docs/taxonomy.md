@@ -7,6 +7,7 @@ This document defines exactly what ChessLab reports for each concept. The code i
 - Part 3: Forks by any piece (`fork`), P16.07. It replaces Part 1's `knight_fork`; Part 1's rules still apply unless Part 3 changes them.
 - Part 4: Pins and skewers (`pin`, `skewer`), P16.09.
 - Part 5: Discovered attacks (`discovered_attack`), P16.10.
+- Part 6: Missed and allowed mates (`mate`, `back_rank_mate`), P16.11.
 
 # Part 1: Missed knight forks (`knight_fork`)
 
@@ -375,3 +376,71 @@ As for forks (Part 1, sections 3 and 4): the engine line (10 plies) must be lega
 | `rnbqr1k1/ppp3pp/5p2/8/3P1B2/PQP1nN2/4B1PP/R4RK1 b - - 3 15` | Nd5 | *real*: Re8 now attacks Be2 and the knight attacks Bf4, but nothing is won (played: Kh8) |
 
 P16.13 measures precision and recall on real games.
+
+# Part 6: Missed and allowed mates (`mate`, `back_rank_mate`, P16.11)
+
+## 1. The finding
+
+| Field | Value |
+|---|---|
+| `concept` | `back_rank_mate` when the final position is a back-rank mate (section 3), otherwise `mate` |
+| `kind` | `missed_opportunity`: you had a forced mate in 1 or 2 and did not play it. `allowed_tactic`: your move let the opponent mate in 1 or 2. One move can be both, so `kind` is part of the evidence key (`uq_evidence_ply` = run, ply, concept, kind). |
+| `candidate` | missed: the first mating move. allowed: the engine's best move, the one that avoided it. |
+| `line` | missed: the mating line. allowed: your move, then the opponent's mating line. Both start from the position before your move and end in checkmate. |
+| `targets` | one entry: the mated king, `role: mated` |
+
+## 2. The rules
+
+No candidate geometry: the proof is the engine line itself, replayed move by move on the board.
+
+- **Missed:** the engine's best line in the position before your move is a forced mate in 1 or 2 (`MAX_MATE = 2`) for you; you played another move; the move you played does not itself keep a forced mate (a slower mate is not a miss); and the line, replayed, is legal and ends in checkmate.
+- **Allowed:** after your move the engine finds a forced mate in 1 or 2 for the opponent, the line (your move, then theirs) replays to checkmate, and the position before your move was not already lost to a forced mate (then every move gets mated and your move did not allow it).
+- Mates in 3 or more are not reported: the scores still show them on the graph, but the explanation would be too long to check.
+- **Which moves are checked:** the mistake check (P16.05) on the player's moves. A move where the browser's scores show a missed or allowed mate in 1 or 2 is checked even if it is only an inaccuracy (Lichess's rules make a lost mate at least an inaccuracy), and before blunders. The server's engine then confirms it: the browser's scores only choose which moves to check.
+- Mate comes first in `DETECTORS`, so a move that both misses a mate and a fork is named by the mate.
+- A move that gives checkmate is never reported as a pin, skewer, discovered attack or fork candidate (Parts 4 and 5): it is a mate.
+
+## 3. Back-rank mate
+
+The final position is a back-rank mate when all of these hold:
+
+1. the mated king stands on its own first rank (rank 1 for White, rank 8 for Black);
+2. every piece giving check is a rook or a queen standing on that same rank;
+3. on the rank in front of the king, the squares next to and in front of it are each either occupied by the king's own pieces (at least one of them) or attacked by the opponent.
+
+So Ra8# against a king on g8 behind its own f7, g7 and h7 pawns is a back-rank mate; Rh8# against a bare king on a8 with the other king covering a7 and b7 is a plain `mate`.
+
+## 4. Explanations
+
+- missed: "On move 3 (White), you had a forced checkmate in 1 move: Qh5#. You played Nc3 instead. (Line found at search depth 14 and replayed to checkmate on the board.)"
+- allowed: "On move 20 (White), your move Rd7 allowed checkmate in 2 moves: Ra1+ Rd1 Rxd1#. A different move would have avoided it. It is a back-rank mate: your king is shut in by its own pieces on the rank in front of it. (…)"
+
+## 5. Example positions
+
+*test*: unit tests in `tests/test_mates.py` (scripted engine). *real*: imported Lichess games, found with `evaluation/find_examples.py mate` (it pre-filters with python-chess for mates in 1) and checked with Stockfish 15.1 at depth 14 / 0.5 s in the API image on 2026-12-14.
+
+### Positive (must be reported)
+
+| FEN | Move played | Finding | Source |
+|---|---|---|---|
+| `6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1` | h3 | missed `back_rank_mate`: Ra8# | *test* |
+| `k7/8/1K6/8/8/8/8/7R w - - 0 1` | Rh2 | missed `mate` (not back rank: no own pieces shut the king in): Rh8# | *test* |
+| `k7/8/2K5/8/8/8/8/7R w - - 0 1` | Rh2 | missed `mate` in 2: Kb6 Kb8 Rh8# | *test* |
+| `r5k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1` | Rd7 | allowed `back_rank_mate` in 2: Ra1+ Rd1 Rxd1# (h3 was safe) | *test* |
+| `4rrk1/R6p/3p2pb/1p3q2/2p5/2P2P2/1P3Q1P/3K1B1R b - - 1 27` | Be3 | missed `mate`: Qb1# | *real* |
+| `6k1/1R3ppp/3N4/r3p3/P7/6PK/2n2r1P/R7 b - - 0 29` | Nxa1 | allowed `back_rank_mate`: Rb8# | *real* |
+| `3r2k1/ppp2ppp/8/8/6b1/2NB2B1/PP3KP1/4R3 b - - 3 21` | Rxd3 | allowed `back_rank_mate`: Re8# | *real* |
+| `r1b2rk1/ppp2ppp/3p4/6N1/4Q1B1/1PP5/P4PPP/R1B3K1 b - - 1 17` | Bxg4 | allowed `mate`: Qxh7# | *real* |
+| `2kr4/ppp2Rpp/4p3/1P2q3/8/7P/6P1/2Q3K1 b - - 7 30` | Qxb5 | allowed `mate`: Qxc7# | *real* |
+
+### Negative (must not be reported)
+
+| FEN | Move played | Why not |
+|---|---|---|
+| `k7/8/2K5/8/8/8/8/7R w - - 0 1` | Rh7 | *test*: the move played still mates by force (in 3): a slower mate is not a miss |
+| `k7/8/2K5/8/8/8/8/7R w - - 0 1` | Rh2 | *test*, with a corrupted engine line (Kb6 Kb8 Rh7) that does not end in mate: nothing is stored |
+| `r5k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1` | Rd7 | *test*, with every move scored as mated: the position was already lost, the move did not allow it |
+| `6k1/5p2/3pp3/pp4P1/2B1PK2/r5P1/2P4n/3R4 b - - 0 37` | Rf3# | *real*: the player found the mate |
+| `4r1kq/1p2R3/p3Q1p1/1b1p2N1/8/4P3/P5KP/1R6 b - - 2 29` | Kf8 | *real*: every move gets mated (the engine's best is also mated in 1) |
+
+The engine is not perfectly repeatable at 0.5 s per move: one real position (`8/p6p/7P/1p3p2/1P6/P4P2/2k1K3/3q4 w`, Ke3?? Qd2#) was rejected by one run and reported by the next, so it is not used as an example. P16.13 measures precision and recall on real games.

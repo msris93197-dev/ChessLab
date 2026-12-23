@@ -7,7 +7,7 @@ import { ApiError, post } from "../api/client";
 import type { Evidence, PracticeSession, Review } from "../api/types";
 import type { GameAnalysis } from "../game/analyseGame";
 import { positionsFromPgn } from "../game/chessHelpers";
-import { conceptLabel } from "../game/concepts";
+import { conceptLabel, findingSummary, PRACTICE_CONCEPTS } from "../game/concepts";
 import type { MoveClass } from "../game/moveClasses";
 import { CLASS_LABEL, countClasses, formatScore, MARK, moveLabel, sanOf } from "../game/moveMarks";
 import { cn } from "../lib/cn";
@@ -124,7 +124,7 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
 
         <Panel title="Findings">
           {review.findings.length === 0 && review.analysis_state === "succeeded" && (
-            <p className="text-sm text-muted">No verified mistakes of the kinds ChessLab checks (forks, hanging pieces)</p>
+            <p className="text-sm text-muted">No verified mistakes of the kinds ChessLab checks (forks, pins, skewers, discovered attacks, mates, hanging pieces)</p>
           )}
           <ol className="flex flex-col gap-2">
             {review.findings.map((f) => (
@@ -132,7 +132,7 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
                 f.id === active?.id ? "border-brand-600 bg-brand-50/60" : "border-line bg-panel")}>
                 <button className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-sm" onClick={() => selectFinding(f)}>
                   <Crosshair aria-hidden="true" className={cn("size-4 shrink-0", f.id === active?.id ? "text-brand-400" : "text-muted")} />
-                  <span className="min-w-0 flex-1 font-medium">Move {Math.floor(f.ply / 2) + 1}: {f.concept === "hanging_piece" ? `left a piece hanging to ${f.candidate_san}` : `missed ${f.candidate_san}`}</span>
+                  <span className="min-w-0 flex-1 font-medium">Move {Math.floor(f.ply / 2) + 1}: {findingSummary(f)}</span>
                   <Badge tone="brand">{conceptLabel(f.concept)}</Badge>
                 </button>
                 {f.id === active?.id && (
@@ -146,9 +146,11 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
                             lineStep === i + 1 ? "bg-brand-500 text-surface" : "text-ink hover:bg-ink/5")}>{san}</button>
                       ))}
                     </div>
-                    <Button size="sm" className="mt-4" onClick={() => practice(f)}>
-                      <Target aria-hidden="true" className="size-4" />Practice this idea
-                    </Button>
+                    {PRACTICE_CONCEPTS.has(f.concept) && (
+                      <Button size="sm" className="mt-4" onClick={() => practice(f)}>
+                        <Target aria-hidden="true" className="size-4" />Practice this idea
+                      </Button>
+                    )}
                   </div>
                 )}
               </li>
@@ -190,7 +192,7 @@ export function ReviewView({ review, moves = null, movesNote }: { review: Review
                       (<span className="font-mono">{formatScore(focused.best_score)}</span>).</>
                   )}
                 </p>
-                {moves.coverage && focused.color === review.player_color && focused.class !== "inaccuracy" && (
+                {moves.coverage && focused.color === review.player_color && (focused.class !== "inaccuracy" || focused.tactic) && (
                   <p className="mt-1" data-testid="mistake-tactic">
                     {focused.tactic ? (
                       <>Tactic: <span className="font-medium">{conceptLabel(focused.tactic)}</span>. The finding above shows the line that proves it.</>

@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.analysis.mistakes import mate_plies
 from app.analysis.move_classes import Score, classify_move, game_accuracy
 from app.api.games import get_owned_game
 from app.db import get_db
@@ -173,10 +174,6 @@ def _response(game: Game, rows: list[MoveEval]) -> MoveEvalsOut:
     response_model=MoveEvalsOut,
     dependencies=[Depends(body_limit), Depends(limit("move-evals", max_calls=30, per_seconds=60))],
 )
-# In save_move_evals, two changes.
-
-# 1. The function header gets a query parameter, background (default false), and a docstring:
-
 def save_move_evals(
     game_id: uuid.UUID,
     body: MoveEvalsIn,
@@ -229,7 +226,8 @@ def save_move_evals(
     db.execute(delete(MoveEval).where(MoveEval.game_id == game.id))
     db.add_all(rows)
     first_is_player = board_white_starts(game) == (game.player_color == "white")  # does ply 0 belong to the player?
-    if any(r.move_class in ("mistake", "blunder") and (r.ply % 2 == 0) == first_is_player for r in rows):
+    mates = mate_plies({r.ply: (r.mate_before, r.mate_after) for r in rows}, board_white_starts(game))  # P16.11
+    if any((r.move_class in ("mistake", "blunder") or r.ply in mates) and (r.ply % 2 == 0) == first_is_player for r in rows):
         priority = 0 if background else 10
         enqueue(db, kind="check_mistakes", payload={"game_id": str(game.id)}, owner_id=visitor.id, priority=priority)
     db.commit()

@@ -16,6 +16,7 @@ from app.analysis.discovered import discovered_candidates
 from app.analysis.engine import Evaluator, MoveEval
 from app.analysis.forks import fork_candidates
 from app.analysis.hanging import find_hanging, hanging_candidate
+from app.analysis.mates import MateFinding, allowed_mate, missed_mate
 from app.analysis.pins import line_candidates
 from app.analysis.verify import VerifiedFork, verify_fork
 from app.config import get_settings
@@ -25,6 +26,7 @@ from app.explain.templates import (
     explain_fork,
     explain_hanging,
     explain_line_tactic,
+    explain_mate,
 )
 
 
@@ -188,6 +190,54 @@ def skewer_findings(ctx: Context) -> list[dict]:
     return [line_record(ctx, found)] if found else []
 
 
+def mate_record(ctx: Context, found: MateFinding) -> dict:
+    """P16.11. missed: candidate = the first mating move, line = the mating line. allowed: candidate = the engine's best
+    move (what avoided it), line = the move played and then the opponent's mate, both from the position before."""
+    board, ply, actual = ctx.board, ctx.ply, ctx.move
+    actual_eval, best_eval = ctx.actual_eval(), ctx.best_eval()
+    candidate = found.line[0] if found.kind == "missed" else (best_eval.pv[0] if best_eval.pv else actual)
+    line_san = san_line(board, found.line)
+    mated = found.final.king(found.final.turn)
+    record = {
+        "ply": ply,
+        "concept": found.concept,
+        "kind": "missed_opportunity" if found.kind == "missed" else "allowed_tactic",
+        "fen_before": board.fen(),
+        "actual_uci": actual.uci(),
+        "actual_san": board.san(actual),
+        "candidate_uci": candidate.uci(),
+        "candidate_san": board.san(candidate),
+        "targets": [{"square": chess.square_name(mated), "piece": "king", "role": "mated"}],
+        "line_uci": [m.uci() for m in found.line],
+        "line_san": line_san,
+        "cp_actual": actual_eval.cp,
+        "cp_candidate": best_eval.cp,
+        "mate_candidate": best_eval.mate,
+        "material_gain": 0,
+        "engine_limits": ctx.evaluator.limits,
+        "explanation_version": EXPLANATION_VERSION,
+    }
+    record["explanation"] = explain_mate(
+        ply=ply,
+        kind=found.kind,
+        mate_in=found.mate_in,
+        back_rank=found.back_rank,
+        actual_san=record["actual_san"],
+        line_san=line_san,
+        depth=ctx.evaluator.limits.get("depth", 0),
+    )
+    return record
+
+
+def mate_findings(ctx: Context) -> list[dict]:
+    """P16.11: a forced mate in 1 or 2 you missed, and one your move allowed (both can happen on the same move). The
+    proof is the engine line, replayed to checkmate on the board (mates.py). Costs no extra search: the two scores are
+    the ones every detector shares."""
+    actual, best = ctx.actual_eval(), ctx.best_eval()
+    found = [missed_mate(ctx.board, ctx.move, actual, best), allowed_mate(ctx.board, ctx.move, actual, best)]
+    return [mate_record(ctx, f) for f in found if f is not None]
+
+
 def best_discovered(ctx: Context) -> VerifiedFork | None:
     """P16.10: the verified discovered attack with the biggest gap (verify_fork again: the line must win one of the
     targets, the discovered one or one the moving piece attacks)."""
@@ -298,6 +348,7 @@ Detector = Callable[[Context], list[dict]]
 # Every shipped detector, in the order a mistake is labelled when several match (the first one names it).
 # P16.07 to P16.12 add entries here; a detector that misses the ADR 0007 shipping bar is simply left out.
 DETECTORS: dict[str, Detector] = {
+    "mate": mate_findings,  # P16.11, first: a missed or allowed mate outweighs any material (concept mate or back_rank_mate)
     "fork": fork_findings,
     "pin": pin_findings,  # P16.09
     "skewer": skewer_findings,  # P16.09

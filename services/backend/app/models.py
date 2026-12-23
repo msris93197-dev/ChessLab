@@ -163,14 +163,16 @@ class TacticalEvidence(Base):
     """A versioned, structured record of what was observed and verified. Prose is derived from it."""
 
     __tablename__ = "tactical_evidence"
-    __table_args__ = (UniqueConstraint("analysis_run_id", "ply", "concept", name="uq_evidence_ply"),)
+    # P16.11: kind is part of the key: one move can both miss a mate and allow one.
+    __table_args__ = (UniqueConstraint("analysis_run_id", "ply", "concept", "kind", name="uq_evidence_ply"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     analysis_run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("analysis_runs.id", ondelete="CASCADE"))
     game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), index=True)
     ply: Mapped[int] = mapped_column(Integer)  # 0-based index of the move in the game
-    concept: Mapped[str] = mapped_column(String(32))  # fork | hanging_piece (knight_fork until P16.07)
-    kind: Mapped[str] = mapped_column(String(32), default="missed_opportunity")
+    # fork | pin | skewer | discovered_attack | mate | back_rank_mate | hanging_piece (knight_fork until P16.07)
+    concept: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(32), default="missed_opportunity")  # or left_piece_capturable, allowed_tactic
     fen_before: Mapped[str] = mapped_column(Text)
     actual_uci: Mapped[str] = mapped_column(String(8))
     actual_san: Mapped[str] = mapped_column(String(12))

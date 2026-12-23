@@ -23,6 +23,7 @@ export type Evidence = {
     id: string;
     ply: number;
     concept: string;
+    kind: string; // P16.11: missed_opportunity | left_piece_capturable | allowed_tactic
     fen_before: string;
     actual_san: string;
     actual_uci: string;
